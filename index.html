@@ -1,3 +1,7 @@
+
+index_rapor_pai_supabase-v2.html
+
+100%
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -316,6 +320,7 @@
 
       <!-- Quick Utility Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="topbar-class-wrap" class="flex items-center"></div>
         <div id="topbar-user-badge" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-xs">
           <i class="fa-solid fa-user-circle text-blue-700"></i>
           <div class="leading-tight">
@@ -397,13 +402,24 @@ const ROLE_LABELS = {
   koordinator: 'Koord. Kokurikuler'
 };
 
+const JENJANG_LIST = ['VII', 'VIII', 'IX'];
+
+function getDefaultClasses() {
+  return [
+    { id: 'k_7a', jenjang: 'VII',  nama: 'VII-A',  waliNama: 'Wali Kelas VII-A, S.Pd.',  waliNip: '19890203 20230422 2 001' },
+    { id: 'k_8a', jenjang: 'VIII', nama: 'VIII-A', waliNama: 'Wali Kelas VIII-A, S.Pd.', waliNip: '19900514 20230422 2 002' },
+    { id: 'k_9a', jenjang: 'IX',   nama: 'IX-A',   waliNama: 'Wali Kelas IX-A, S.Pd.',   waliNip: '19881120 20230422 2 003' }
+  ];
+}
+
 function getDefaultUsers() {
   return [
-    { id: 'u_admin', username: 'admin', password: 'admin123', nama: 'Operator Sekolah (Admin)', role: 'admin', mapels: [] },
-    { id: 'u_wali',  username: 'walikelas', password: 'wali123', nama: 'Nama Wali Kelas, S.Pd.', role: 'walikelas', mapels: [] },
-    { id: 'u_mtk',   username: 'guru_mtk', password: 'guru123', nama: 'Guru Matematika, S.Pd.', role: 'guru', mapels: ['mtk'] },
-    { id: 'u_pai',   username: 'guru_pai', password: 'guru123', nama: 'Guru PAI BP, S.Pd.I.', role: 'guru', mapels: ['agama_islam'] },
-    { id: 'u_koku',  username: 'koordinator', password: 'koku123', nama: 'Koordinator Kokurikuler', role: 'koordinator', mapels: [] }
+    { id: 'u_admin',  username: 'admin',       password: 'admin123', nama: 'Operator Sekolah (Admin)',  role: 'admin',       mapels: [], kelas: '' },
+    { id: 'u_wali',   username: 'walikelas',   password: 'wali123',  nama: 'Wali Kelas VII-A, S.Pd.',   role: 'walikelas',   mapels: [], kelas: 'VII-A' },
+    { id: 'u_wali8a', username: 'wali_8a',     password: 'wali123',  nama: 'Wali Kelas VIII-A, S.Pd.',  role: 'walikelas',   mapels: [], kelas: 'VIII-A' },
+    { id: 'u_mtk',    username: 'guru_mtk',    password: 'guru123',  nama: 'Guru Matematika, S.Pd.',    role: 'guru',        mapels: ['mtk'], kelas: '' },
+    { id: 'u_pai',    username: 'guru_pai',    password: 'guru123',  nama: 'Guru PAI BP, S.Pd.I.',      role: 'guru',        mapels: ['agama_islam'], kelas: '' },
+    { id: 'u_koku',   username: 'koordinator', password: 'koku123',  nama: 'Koordinator Kokurikuler',   role: 'koordinator', mapels: [], kelas: '' }
   ];
 }
 
@@ -433,6 +449,7 @@ const MAPEL_MASTER = [
 ];
 
 const SISWA_COLUMNS = [
+  { key: 'kelas', label: 'Kelas' },
   { key: 'nis', label: 'NIS' },
   { key: 'nisn', label: 'NISN' },
   { key: 'nama', label: 'Nama Siswa' },
@@ -566,7 +583,7 @@ function createEmptyTP() {
 function getDefaultState() {
   const students = [
     {
-      id: 's1', nis: '4444', nisn: '1010101010', nama: 'Ahmad Fauzan Pratama', panggilan: 'Fauzan',
+      id: 's1', kelas: 'VII-A', nis: '4444', nisn: '1010101010', nama: 'Ahmad Fauzan Pratama', panggilan: 'Fauzan',
       tempatLahir: 'Gemahripah', tanggalLahir: '2013-11-10', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '3', dusun: 'Mawacara', rt: '01', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -576,7 +593,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's2', nis: '4445', nisn: '1010101011', nama: 'Daniel Kurniawan', panggilan: 'Daniel',
+      id: 's2', kelas: 'VII-A', nis: '4445', nisn: '1010101011', nama: 'Daniel Kurniawan', panggilan: 'Daniel',
       tempatLahir: 'Gemahripah', tanggalLahir: '2013-11-11', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '01', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -586,7 +603,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's3', nis: '4446', nisn: '1010101012', nama: 'Clara Fransiska Dewi', panggilan: 'Clara',
+      id: 's3', kelas: 'VII-A', nis: '4446', nisn: '1010101012', nama: 'Clara Fransiska Dewi', panggilan: 'Clara',
       tempatLahir: 'Semarang', tanggalLahir: '2013-11-12', jk: 'P', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '2', dusun: 'Mawacara', rt: '02', rw: '01',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -596,7 +613,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's4', nis: '4447', nisn: '1010101013', nama: 'I Made Arya Mahendra', panggilan: 'Arya',
+      id: 's4', kelas: 'VII-A', nis: '4447', nisn: '1010101013', nama: 'I Made Arya Mahendra', panggilan: 'Arya',
       tempatLahir: 'Denpasar', tanggalLahir: '2013-11-13', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '2', dusun: 'Mawacara', rt: '03', rw: '01',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -606,7 +623,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's5', nis: '4448', nisn: '1010101014', nama: 'Metta Kusuma Wijaya', panggilan: 'Metta',
+      id: 's5', kelas: 'VIII-A', nis: '4448', nisn: '1010101014', nama: 'Metta Kusuma Wijaya', panggilan: 'Metta',
       tempatLahir: 'Surakarta', tanggalLahir: '2013-11-14', jk: 'P', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '03', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -616,7 +633,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's6', nis: '4449', nisn: '1010101015', nama: 'Kevin Chandra Saputra', panggilan: 'Kevin',
+      id: 's6', kelas: 'VIII-A', nis: '4449', nisn: '1010101015', nama: 'Kevin Chandra Saputra', panggilan: 'Kevin',
       tempatLahir: 'Gemahripah', tanggalLahir: '2013-12-07', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '02', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -626,7 +643,7 @@ function getDefaultState() {
       namaWali: '', waliDusun: '', waliRt: '', waliRw: '', waliDesa: '', waliTelp: '', waliKerja: ''
     },
     {
-      id: 's7', nis: '4450', nisn: '1010101016', nama: 'Nadia Putri Rahmawati', panggilan: 'Nadia',
+      id: 's7', kelas: 'IX-A', nis: '4450', nisn: '1010101016', nama: 'Nadia Putri Rahmawati', panggilan: 'Nadia',
       tempatLahir: 'Gemahripah', tanggalLahir: '2013-10-15', jk: 'P', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '3', dusun: 'Mawacara', rt: '02', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
@@ -764,6 +781,7 @@ function getDefaultState() {
     kehadiran,
     ekskulNames: ['Pramuka', 'Komputer', 'Anak Beriman dan Berkepribadian', 'Ekstra 4', 'Ekstra 5'],
     ekskulNilai,
+    classes: getDefaultClasses(),
     users: getDefaultUsers()
   };
 }
@@ -771,6 +789,7 @@ function getDefaultState() {
 let APP_STATE = loadState();
 let CURRENT_USER = null;
 let CURRENT_VIEW = 'dashboard';
+let ACTIVE_CLASS = '';
 let ACTIVE_TP_MAPEL = 'agama_islam';
 let ACTIVE_NILAI_MAPEL = 'agama_islam';
 let SELECTED_STUDENT_IDX = 0;
@@ -825,19 +844,62 @@ function normalizeState(parsed) {
     (Array.isArray(parsed.ekskulNames) && parsed.ekskulNames[i] !== undefined) ? String(parsed.ekskulNames[i]) : def.ekskulNames[i]
   );
 
-  // Sanitasi daftar akun login (pastikan minimal ada 1 admin)
+  // Sanitasi daftar kelas & jenjang (VII, VIII, IX)
+  const fallbackPeriodikKelas = (parsed.periodik && parsed.periodik.kelas) ? String(parsed.periodik.kelas).trim() : 'VII-A';
+  let normalizedClasses = (Array.isArray(parsed.classes) && parsed.classes.length > 0)
+    ? parsed.classes
+    : getDefaultClasses();
+  normalizedClasses = normalizedClasses
+    .filter(c => c && String(c.nama || '').trim())
+    .map((c, idx) => {
+      const nama = String(c.nama).trim();
+      let jenjang = String(c.jenjang || '').trim().toUpperCase();
+      if (!JENJANG_LIST.includes(jenjang)) {
+        if (nama.toUpperCase().startsWith('IX') || nama.startsWith('9')) jenjang = 'IX';
+        else if (nama.toUpperCase().startsWith('VIII') || nama.startsWith('8')) jenjang = 'VIII';
+        else jenjang = 'VII';
+      }
+      return {
+        id: c.id || ('k_' + idx),
+        jenjang,
+        nama,
+        waliNama: String(c.waliNama || (parsed.periodik && parsed.periodik.namaWali) || 'Nama Wali Kelas, S.Pd.'),
+        waliNip: String(c.waliNip || (parsed.periodik && parsed.periodik.nipWali) || '')
+      };
+    });
+  if (!normalizedClasses.length) normalizedClasses = getDefaultClasses();
+  const defaultClassName = normalizedClasses.some(c => c.nama === fallbackPeriodikKelas)
+    ? fallbackPeriodikKelas
+    : normalizedClasses[0].nama;
+
+  // Sanitasi siswa agar setiap siswa selalu memiliki properti kelas yang valid
+  const rawStudents = Array.isArray(parsed.students) ? parsed.students : def.students;
+  const normalizedStudents = rawStudents.map(st => ({
+    ...st,
+    kelas: (st && st.kelas && String(st.kelas).trim()) ? String(st.kelas).trim() : defaultClassName
+  }));
+
+  // Sanitasi daftar akun login (pastikan minimal ada 1 admin & wali kelas punya kelas)
   let normalizedUsers = (Array.isArray(parsed.users) && parsed.users.length > 0) ? parsed.users : getDefaultUsers();
   if (!normalizedUsers.some(u => u && u.role === 'admin')) {
     normalizedUsers = [getDefaultUsers()[0], ...normalizedUsers];
   }
-  normalizedUsers = normalizedUsers.map((u, idx) => ({
-    id: u.id || ('u_' + idx),
-    username: String(u.username || '').trim(),
-    password: String(u.password || ''),
-    nama: String(u.nama || u.username || 'Pengguna'),
-    role: ROLE_LABELS[u.role] ? u.role : 'guru',
-    mapels: Array.isArray(u.mapels) ? u.mapels : []
-  }));
+  normalizedUsers = normalizedUsers.map((u, idx) => {
+    const role = ROLE_LABELS[u.role] ? u.role : 'guru';
+    let kelas = String(u.kelas || '').trim();
+    if (role === 'walikelas' && (!kelas || !normalizedClasses.some(c => c.nama === kelas))) {
+      kelas = defaultClassName;
+    }
+    return {
+      id: u.id || ('u_' + idx),
+      username: String(u.username || '').trim(),
+      password: String(u.password || ''),
+      nama: String(u.nama || u.username || 'Pengguna'),
+      role,
+      mapels: Array.isArray(u.mapels) ? u.mapels : [],
+      kelas: role === 'walikelas' ? kelas : ''
+    };
+  });
 
   return {
     ...def,
@@ -847,7 +909,7 @@ function normalizeState(parsed) {
     mapelConfig: { ...def.mapelConfig, ...(parsed.mapelConfig || {}) },
     kktp: (Array.isArray(parsed.kktp) && parsed.kktp.length > 0) ? parsed.kktp : def.kktp,
     tp: normalizedTp,
-    students: Array.isArray(parsed.students) ? parsed.students : def.students,
+    students: normalizedStudents,
     scores: normalizedScores,
     kokurikulerConfig: {
       ...def.kokurikulerConfig,
@@ -858,6 +920,7 @@ function normalizeState(parsed) {
     kehadiran: (parsed.kehadiran && typeof parsed.kehadiran === 'object') ? parsed.kehadiran : def.kehadiran,
     ekskulNames: normalizedEkskulNames,
     ekskulNilai: (parsed.ekskulNilai && typeof parsed.ekskulNilai === 'object') ? parsed.ekskulNilai : def.ekskulNilai,
+    classes: normalizedClasses,
     users: normalizedUsers
   };
 }
@@ -1482,8 +1545,116 @@ function getKokurikulerDesc(studentId) {
   return { pembuka, dimDescs };
 }
 
+/* =========================================================================
+   3B. MANAJEMEN JENJANG & FILTER KELAS AKTIF (ISOLASI WALI KELAS)
+   ========================================================================= */
+function getClassesList() {
+  return (Array.isArray(APP_STATE.classes) && APP_STATE.classes.length > 0)
+    ? APP_STATE.classes
+    : getDefaultClasses();
+}
+
+function getAllowedClasses() {
+  const all = getClassesList();
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas') {
+    const assigned = String(CURRENT_USER.kelas || '').trim();
+    const matched = all.filter(c => c.nama === assigned);
+    return matched.length ? matched : (all.length ? [all[0]] : []);
+  }
+  return all;
+}
+
+function getActiveClassName() {
+  const allowed = getAllowedClasses();
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas') {
+    const clsName = allowed.length ? allowed[0].nama : (APP_STATE.periodik.kelas || 'VII-A');
+    ACTIVE_CLASS = clsName;
+    return clsName;
+  }
+  if (ACTIVE_CLASS && allowed.some(c => c.nama === ACTIVE_CLASS)) {
+    return ACTIVE_CLASS;
+  }
+  ACTIVE_CLASS = allowed.length ? allowed[0].nama : (APP_STATE.periodik.kelas || 'VII-A');
+  return ACTIVE_CLASS;
+}
+
+function getActiveClassObj() {
+  const nama = getActiveClassName();
+  return getClassesList().find(c => c.nama === nama) || {
+    id: 'k_default', jenjang: 'VII', nama,
+    waliNama: APP_STATE.periodik.namaWali || 'Nama Wali Kelas, S.Pd.',
+    waliNip: APP_STATE.periodik.nipWali || ''
+  };
+}
+
+function getActiveWaliInfo() {
+  const cls = getActiveClassObj();
+  return {
+    nama: cls.waliNama || APP_STATE.periodik.namaWali || 'Nama Wali Kelas, S.Pd.',
+    nip: cls.waliNip || APP_STATE.periodik.nipWali || ''
+  };
+}
+
+function getDefaultKeputusanByJenjang(jenjang) {
+  if (jenjang === 'IX') return 'Lulus';
+  if (jenjang === 'VIII') return 'Naik ke Kelas IX';
+  return 'Naik ke Kelas VIII';
+}
+
+function getActiveClassStudents() {
+  const clsName = getActiveClassName();
+  return (APP_STATE.students || []).filter(st => st.kelas === clsName);
+}
+
+function buildClassOptionsHTML(selectedKelas) {
+  const allowed = getAllowedClasses();
+  return JENJANG_LIST.map(j => {
+    const list = allowed.filter(c => c.jenjang === j);
+    if (!list.length) return '';
+    return `<optgroup label="Jenjang Kelas ${j}">
+      ${list.map(c => `<option value="${escapeHtml(c.nama)}" ${c.nama === selectedKelas ? 'selected' : ''}>Kelas ${escapeHtml(c.nama)}</option>`).join('')}
+    </optgroup>`;
+  }).join('');
+}
+
+function setActiveClass(kelasNama) {
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas') return;
+  const allowed = getAllowedClasses();
+  if (!allowed.some(c => c.nama === kelasNama)) return;
+  ACTIVE_CLASS = kelasNama;
+  SELECTED_STUDENT_IDX = 0;
+  renderTopbarClassSelector();
+  navigate(CURRENT_VIEW);
+}
+
+function renderTopbarClassSelector() {
+  const wrap = document.getElementById('topbar-class-wrap');
+  if (!wrap || !CURRENT_USER) return;
+  const activeName = getActiveClassName();
+  const clsObj = getActiveClassObj();
+
+  if (CURRENT_USER.role === 'walikelas') {
+    wrap.innerHTML = `
+      <div title="Terkunci sesuai kelas tugas Wali Kelas" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+        <i class="fa-solid fa-lock text-[10px] text-emerald-600"></i>
+        <span>Kelas ${escapeHtml(activeName)}</span>
+        <span class="hidden sm:inline text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-200/70">Jenjang ${escapeHtml(clsObj.jenjang)}</span>
+      </div>
+    `;
+  } else {
+    wrap.innerHTML = `
+      <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2 py-1">
+        <i class="fa-solid fa-layer-group text-amber-600 text-xs"></i>
+        <select onchange="setActiveClass(this.value)" title="Pilih Kelas Aktif" class="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer pr-1">
+          ${buildClassOptionsHTML(activeName)}
+        </select>
+      </div>
+    `;
+  }
+}
+
 function calcProgressStats() {
-  const students = APP_STATE.students || [];
+  const students = getActiveClassStudents();
   const mapels = getActiveReportMapels();
 
   // 1. Progres Kelengkapan Data Siswa
@@ -1519,7 +1690,7 @@ function calcProgressStats() {
 }
 
 function calcAllRankings() {
-  const students = APP_STATE.students || [];
+  const students = getActiveClassStudents();
   const mapels = getActiveReportMapels();
 
   const rows = students.map(st => {
@@ -1631,6 +1802,14 @@ function handleLogin(event) {
   CURRENT_USER = user;
   try { sessionStorage.setItem(SESSION_KEY, user.id); } catch (e) {}
 
+  // Set kelas aktif sesuai penugasan wali kelas (terkunci) atau kelas pertama
+  if (user.role === 'walikelas' && user.kelas) {
+    ACTIVE_CLASS = user.kelas;
+  } else {
+    ACTIVE_CLASS = getActiveClassName();
+  }
+  SELECTED_STUDENT_IDX = 0;
+
   // Set mapel aktif otomatis untuk guru sesuai mapel yang diampu
   if (user.role === 'guru' && user.mapels && user.mapels.length > 0) {
     ACTIVE_TP_MAPEL = user.mapels[0];
@@ -1665,6 +1844,7 @@ function updateAuthUI() {
   const restoreBtn = document.getElementById('btn-restore-top');
   if (resetBtn) resetBtn.classList.toggle('hidden', !isAdmin);
   if (restoreBtn) restoreBtn.classList.toggle('hidden', !isAdmin);
+  renderTopbarClassSelector();
 }
 
 const NAV_GROUPS = [
@@ -1746,9 +1926,10 @@ function renderSidebar() {
 function updateTopbarSubtitle() {
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
+  const cls = getActiveClassObj();
   const sub = document.getElementById('page-subtitle');
   if (sub) {
-    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Kelas ${p.kelas} • Semester ${p.semester}`;
+    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Jenjang ${cls.jenjang} (Kelas ${cls.nama}) • Semester ${p.semester}`;
   }
 }
 
@@ -1769,12 +1950,14 @@ function navigate(viewId) {
   CHART_INSTANCES.forEach(ch => { try { ch.destroy(); } catch(e){} });
   CHART_INSTANCES = [];
 
-  // Ensure selected student index valid
-  if (SELECTED_STUDENT_IDX >= APP_STATE.students.length) {
-    SELECTED_STUDENT_IDX = Math.max(0, APP_STATE.students.length - 1);
+  // Ensure selected student index valid for active class
+  const activeStudents = getActiveClassStudents();
+  if (SELECTED_STUDENT_IDX >= activeStudents.length) {
+    SELECTED_STUDENT_IDX = Math.max(0, activeStudents.length - 1);
   }
 
   renderSidebar();
+  renderTopbarClassSelector();
   updateTopbarSubtitle();
 
   const found = NAV_GROUPS.flatMap(g => g.items).find(i => i.id === viewId);
@@ -1846,7 +2029,7 @@ function renderDashboard(container) {
         <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 text-white shadow-sm">
           <div class="text-xs uppercase font-bold text-blue-200 tracking-wider">Portal Guru Mata Pelajaran</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
-          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas ${escapeHtml(p.kelas)} • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
+          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas ${escapeHtml(getActiveClassName())} (Jenjang ${escapeHtml(getActiveClassObj().jenjang)}) • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
@@ -1893,7 +2076,7 @@ function renderDashboard(container) {
           <button onclick="navigate('kokurikuler')" class="bg-white hover:border-purple-500 border-2 border-slate-200 rounded-2xl p-5 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
             <div class="font-bold text-slate-800 text-sm">2. Penilaian Kokurikuler Siswa</div>
-            <p class="text-xs text-slate-500 mt-1">Input capaian umum & subdimensi untuk ${APP_STATE.students.length} siswa.</p>
+            <p class="text-xs text-slate-500 mt-1">Input capaian umum & subdimensi untuk ${getActiveClassStudents().length} siswa Kelas ${escapeHtml(getActiveClassName())}.</p>
           </button>
         </div>
       </div>
@@ -1903,6 +2086,9 @@ function renderDashboard(container) {
 
   // Dashboard Admin & Wali Kelas
   const isAdmin = role === 'admin';
+  const activeCls = getActiveClassObj();
+  const activeWali = getActiveWaliInfo();
+  const classStudents = getActiveClassStudents();
   const stats = calcProgressStats();
   const { sorted } = calcAllRankings();
   const top5 = sorted.filter(r => r.count > 0).slice(0, 5);
@@ -1919,7 +2105,7 @@ function renderDashboard(container) {
           </div>
           <div class="p-3 space-y-2">
             ${isAdmin ? `<button onclick="navigate('users')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-user-shield w-4 text-amber-400"></i> Manajemen Akun (${APP_STATE.users.length})</button>` : ''}
-            <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-users w-4"></i> Data Siswa (${APP_STATE.students.length})</button>
+            <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(activeCls.nama)} (${classStudents.length})</button>
             ${isAdmin ? `
               <button onclick="navigate('tp')" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-bullseye w-4"></i> Tujuan Pembelajaran (TP)</button>
               <button onclick="navigate('kktp')" class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-sliders w-4"></i> KKM / KKTP</button>
@@ -2026,7 +2212,10 @@ function renderDashboard(container) {
             <div class="p-3.5 space-y-2.5 text-xs">
               ${renderFieldInput('Tahun Pelajaran', p.tahunPelajaran, "updatePeriodik('tahunPelajaran', this.value)")}
               <div class="grid grid-cols-2 gap-2">
-                ${renderFieldInput('Kelas', p.kelas, "updatePeriodik('kelas', this.value)")}
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kelas Aktif (Jenjang ${escapeHtml(activeCls.jenjang)})</label>
+                  <input type="text" value="${escapeHtml(activeCls.nama)}" disabled class="w-full border border-slate-200 bg-slate-100 rounded-lg px-2.5 py-1.5 font-bold text-slate-700">
+                </div>
                 ${renderFieldInput('Fase', p.fase, "updatePeriodik('fase', this.value)")}
               </div>
               <div>
@@ -2050,16 +2239,61 @@ function renderDashboard(container) {
           </div>
 
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-purple-700 text-white px-4 py-2 text-xs font-bold uppercase">WALI KELAS & KEPALA SEKOLAH</div>
+            <div class="bg-purple-700 text-white px-4 py-2 text-xs font-bold uppercase">WALI KELAS (${escapeHtml(activeCls.nama)}) & KEPALA SEKOLAH</div>
             <div class="p-3.5 space-y-2.5 text-xs">
-              ${renderFieldInput('Nama Wali Kelas', p.namaWali, "updatePeriodik('namaWali', this.value)")}
-              ${renderFieldInput('NIP/NIY/NUPTK Wali Kelas', p.nipWali, "updatePeriodik('nipWali', this.value)")}
+              ${renderFieldInput('Nama Wali Kelas ' + activeCls.nama, activeWali.nama, "updateActiveClassWali('waliNama', this.value)")}
+              ${renderFieldInput('NIP/NIY/NUPTK Wali Kelas', activeWali.nip, "updateActiveClassWali('waliNip', this.value)")}
               <hr class="border-slate-100 my-1">
               ${renderFieldInput('Nama Kepala Sekolah', p.namaKS, "updatePeriodik('namaKS', this.value)")}
               ${renderFieldInput('NIP/NIY/NUPTK Kepala Sekolah', p.nipKS, "updatePeriodik('nipKS', this.value)")}
             </div>
           </div>
         </div>
+
+        ${isAdmin ? `
+        <!-- Pengaturan Jenjang & Daftar Kelas (Khusus Admin) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-indigo-700 text-white px-4 py-2 text-xs font-bold uppercase flex items-center justify-between">
+            <span><i class="fa-solid fa-layer-group mr-1.5"></i> PENGATURAN JENJANG & DAFTAR KELAS (VII / VIII / IX)</span>
+            <button onclick="openClassModal()" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> Tambah Kelas
+            </button>
+          </div>
+          <div class="p-4 space-y-3 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${JENJANG_LIST.map(j => {
+                const list = getClassesList().filter(c => c.jenjang === j);
+                return `
+                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+                    <div class="font-extrabold text-indigo-800 text-[11px] uppercase mb-2 flex items-center justify-between">
+                      <span>Jenjang Kelas ${j}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px]">${list.length} Rombel</span>
+                    </div>
+                    <div class="space-y-1.5">
+                      ${list.length ? list.map(c => {
+                        const cnt = APP_STATE.students.filter(st => st.kelas === c.nama).length;
+                        const isCur = c.nama === activeCls.nama;
+                        return `
+                          <div class="p-2 rounded-lg border ${isCur ? 'bg-blue-50 border-blue-400' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
+                            <div class="min-w-0 cursor-pointer" onclick="setActiveClass('${escapeHtml(c.nama)}')">
+                              <div class="font-bold text-slate-800 truncate">${escapeHtml(c.nama)} <span class="text-[10px] font-normal text-slate-500">(${cnt} siswa)</span></div>
+                              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(c.waliNama || '-')}</div>
+                            </div>
+                            <div class="flex items-center shrink-0">
+                              <button onclick="openClassModal('${c.id}')" title="Edit Kelas" class="p-1 text-blue-600 hover:bg-blue-100 rounded"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                              <button onclick="deleteClassItem('${c.id}')" title="Hapus Kelas" class="p-1 text-rose-600 hover:bg-rose-100 rounded"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('') : '<div class="text-[11px] text-slate-400 italic">Belum ada kelas</div>'}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+        ` : ''}
 
         <!-- Pengaturan Mapel Pilihan & Muatan Lokal -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -2184,6 +2418,121 @@ function updateSekolah(key, val) { APP_STATE.sekolah[key] = val; saveState(); }
 function updatePeriodik(key, val) { APP_STATE.periodik[key] = val; saveState(); }
 function updateMapelCfg(key, val) { APP_STATE.mapelConfig[key] = val; saveState(); navigate('dashboard'); }
 
+function updateActiveClassWali(key, val) {
+  const cls = getClassesList().find(c => c.nama === getActiveClassName());
+  if (cls) {
+    cls[key] = val;
+  }
+  if (key === 'waliNama') APP_STATE.periodik.namaWali = val;
+  if (key === 'waliNip') APP_STATE.periodik.nipWali = val;
+  saveState();
+}
+
+function openClassModal(classId = null) {
+  const existing = classId ? getClassesList().find(c => c.id === classId) : null;
+  const c = existing || { id: 'k_' + Date.now(), jenjang: 'VII', nama: '', waliNama: '', waliNip: '' };
+
+  const bodyHtml = `
+    <div class="space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Jenjang Kelas</label>
+          <select id="cm_jenjang" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold">
+            ${JENJANG_LIST.map(j => `<option value="${j}" ${c.jenjang === j ? 'selected' : ''}>Kelas ${j}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Nama Kelas / Rombel</label>
+          <input id="cm_nama" type="text" value="${escapeHtml(c.nama)}" placeholder="Contoh: VII-B, VIII-A, IX-C" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-bold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Nama Wali Kelas</label>
+          <input id="cm_waliNama" type="text" value="${escapeHtml(c.waliNama)}" placeholder="Nama Wali Kelas, S.Pd." class="w-full border border-slate-300 rounded-lg px-2.5 py-2">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">NIP/NIY/NUPTK Wali Kelas</label>
+          <input id="cm_waliNip" type="text" value="${escapeHtml(c.waliNip)}" placeholder="1989..." class="w-full border border-slate-300 rounded-lg px-2.5 py-2">
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    existing ? `Edit Kelas: ${existing.nama}` : 'Tambah Kelas / Rombel Baru',
+    bodyHtml,
+    `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button onclick="saveClassModal('${c.id}', ${existing ? 'true' : 'false'})" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Simpan Kelas</button>`
+  );
+}
+
+function saveClassModal(id, isEdit) {
+  const jenjang = document.getElementById('cm_jenjang').value;
+  const nama = (document.getElementById('cm_nama').value || '').trim();
+  const waliNama = (document.getElementById('cm_waliNama').value || '').trim();
+  const waliNip = (document.getElementById('cm_waliNip').value || '').trim();
+
+  if (!nama) {
+    showToast('Nama Kelas wajib diisi!', 'error');
+    return;
+  }
+  const dup = APP_STATE.classes.find(c => c.nama.toLowerCase() === nama.toLowerCase() && c.id !== id);
+  if (dup) {
+    showToast('Nama kelas tersebut sudah ada!', 'error');
+    return;
+  }
+
+  if (isEdit) {
+    const idx = APP_STATE.classes.findIndex(c => c.id === id);
+    if (idx !== -1) {
+      const oldNama = APP_STATE.classes[idx].nama;
+      APP_STATE.classes[idx] = { id, jenjang, nama, waliNama, waliNip };
+      if (oldNama !== nama) {
+        APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = nama; });
+        APP_STATE.users.forEach(u => { if (u.kelas === oldNama) u.kelas = nama; });
+        if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = nama;
+      }
+    }
+  } else {
+    APP_STATE.classes.push({ id, jenjang, nama, waliNama, waliNip });
+    ACTIVE_CLASS = nama;
+  }
+
+  saveState();
+  closeModal();
+  navigate(CURRENT_VIEW);
+  showToast(isEdit ? `Kelas ${nama} diperbarui!` : `Kelas ${nama} (Jenjang ${jenjang}) berhasil ditambahkan!`);
+}
+
+function deleteClassItem(id) {
+  if (APP_STATE.classes.length <= 1) {
+    showToast('Minimal harus ada 1 kelas di aplikasi.', 'error');
+    return;
+  }
+  const target = APP_STATE.classes.find(c => c.id === id);
+  if (!target) return;
+  const count = APP_STATE.students.filter(st => st.kelas === target.nama).length;
+  openModal(
+    'Hapus Kelas',
+    `<p>Yakin ingin menghapus <strong>Kelas ${escapeHtml(target.nama)}</strong>?${count > 0 ? ` Terdapat <strong>${count} siswa</strong> di kelas ini yang akan ikut dipindahkan ke kelas pertama.` : ''}</p>`,
+    `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button onclick="doDeleteClassItem('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus Kelas</button>`
+  );
+}
+
+function doDeleteClassItem(id) {
+  const target = APP_STATE.classes.find(c => c.id === id);
+  if (!target) return;
+  APP_STATE.classes = APP_STATE.classes.filter(c => c.id !== id);
+  const fallback = APP_STATE.classes[0].nama;
+  APP_STATE.students.forEach(st => { if (st.kelas === target.nama) st.kelas = fallback; });
+  APP_STATE.users.forEach(u => { if (u.kelas === target.nama) u.kelas = fallback; });
+  if (ACTIVE_CLASS === target.nama) ACTIVE_CLASS = fallback;
+  saveState();
+  closeModal();
+  navigate(CURRENT_VIEW);
+  showToast(`Kelas ${target.nama} berhasil dihapus.`, 'info');
+}
+
 /* =========================================================================
    5B. MODUL ADMIN: MANAJEMEN AKUN LOGIN & PANDUAN ONLINE (VERCEL + GITHUB)
    ========================================================================= */
@@ -2218,7 +2567,7 @@ function renderUserManagement(container) {
                 <th class="p-2.5 text-left">Username</th>
                 <th class="p-2.5 text-left">Password</th>
                 <th class="p-2.5 text-left">Hak Akses (Role)</th>
-                <th class="p-2.5 text-left">Mapel Diampu (Khusus Guru)</th>
+                <th class="p-2.5 text-left">Mapel / Kelas Diampu</th>
                 <th class="p-2.5 text-center w-24">Aksi</th>
               </tr>
             </thead>
@@ -2235,7 +2584,9 @@ function renderUserManagement(container) {
                   <td class="p-2.5 text-[11px] text-slate-600">
                     ${u.role === 'guru'
                       ? (u.mapels && u.mapels.length ? u.mapels.map(mk => `<span class="inline-block bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded mr-1 mb-1">${escapeHtml(getMapelDisplayName(mk))}</span>`).join('') : '<span class="text-rose-500 italic">Belum dipilih</span>')
-                      : '<span class="text-slate-400">Sesuai Tupoksi Role</span>'}
+                      : u.role === 'walikelas'
+                        ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(u.kelas || '-')}</span>`
+                        : '<span class="text-slate-400">Semua Kelas (Sesuai Role)</span>'}
                   </td>
                   <td class="p-2.5 text-center whitespace-nowrap">
                     <button onclick="openUserModal('${u.id}')" class="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg" title="Edit"><i class="fa-solid fa-pen"></i></button>
@@ -2289,7 +2640,7 @@ function renderUserManagement(container) {
 
 function openUserModal(userId = null) {
   const existing = userId ? APP_STATE.users.find(u => u.id === userId) : null;
-  const u = existing || { id: 'u_' + Date.now(), username: '', password: '', nama: '', role: 'guru', mapels: [] };
+  const u = existing || { id: 'u_' + Date.now(), username: '', password: '', nama: '', role: 'guru', mapels: [], kelas: getActiveClassName() };
 
   const bodyHtml = `
     <div class="space-y-3 text-xs">
@@ -2300,7 +2651,7 @@ function openUserModal(userId = null) {
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Hak Akses (Role)</label>
-          <select id="um_role" onchange="document.getElementById('um_mapel_box').classList.toggle('hidden', this.value !== 'guru')" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
+          <select id="um_role" onchange="document.getElementById('um_mapel_box').classList.toggle('hidden', this.value !== 'guru'); document.getElementById('um_kelas_box').classList.toggle('hidden', this.value !== 'walikelas');" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin / Operator (Semua Fitur)</option>
             <option value="guru" ${u.role === 'guru' ? 'selected' : ''}>Guru Mata Pelajaran</option>
             <option value="walikelas" ${u.role === 'walikelas' ? 'selected' : ''}>Wali Kelas (+ Kokurikuler & Cetak)</option>
@@ -2315,6 +2666,13 @@ function openUserModal(userId = null) {
           <label class="block font-bold text-slate-600 mb-1">Password Login</label>
           <input id="um_password" type="text" value="${escapeHtml(u.password)}" placeholder="Masukkan password..." class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
         </div>
+      </div>
+
+      <div id="um_kelas_box" class="${u.role === 'walikelas' ? '' : 'hidden'} pt-2 border-t border-slate-200">
+        <label class="block font-bold text-emerald-700 mb-1.5"><i class="fa-solid fa-lock mr-1"></i> Pilih Kelas yang Ditugaskan (Wali Kelas hanya bisa mengakses kelas ini):</label>
+        <select id="um_kelas" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-lg px-3 py-2 font-bold text-slate-800">
+          ${buildClassOptionsHTML(u.kelas || getActiveClassName())}
+        </select>
       </div>
 
       <div id="um_mapel_box" class="${u.role === 'guru' ? '' : 'hidden'} pt-2 border-t border-slate-200">
@@ -2345,9 +2703,15 @@ function saveUserModal(id, isEdit) {
   const username = (document.getElementById('um_username').value || '').trim();
   const password = document.getElementById('um_password').value || '';
   const mapels = Array.from(document.querySelectorAll('.um_mapel_cb:checked')).map(cb => cb.value);
+  const kelasEl = document.getElementById('um_kelas');
+  const kelas = role === 'walikelas' ? (kelasEl ? kelasEl.value : getActiveClassName()) : '';
 
   if (!nama || !username || !password) {
     showToast('Nama, Username, dan Password wajib diisi!', 'error');
+    return;
+  }
+  if (role === 'walikelas' && !kelas) {
+    showToast('Pilih kelas yang ditugaskan untuk Wali Kelas!', 'error');
     return;
   }
   const dup = APP_STATE.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.id !== id);
@@ -2356,7 +2720,7 @@ function saveUserModal(id, isEdit) {
     return;
   }
 
-  const obj = { id, nama, role, username, password, mapels: role === 'guru' ? mapels : [] };
+  const obj = { id, nama, role, username, password, mapels: role === 'guru' ? mapels : [], kelas };
   if (isEdit) {
     const idx = APP_STATE.users.findIndex(u => u.id === id);
     if (idx !== -1) APP_STATE.users[idx] = obj;
@@ -2392,10 +2756,13 @@ function deleteUserAccount(id) {
    6. MODUL B: DATA SISWA (35 KOLOM + IMPORT/EXPORT EXCEL)
    ========================================================================= */
 function renderDataSiswa(container) {
+  const activeCls = getActiveClassObj();
+  const classStudents = getActiveClassStudents();
+  const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa (${APP_STATE.students.length} Peserta Didik)</h3>
+        <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Kelas ${escapeHtml(activeCls.nama)} / Jenjang ${escapeHtml(activeCls.jenjang)} (${classStudents.length} Peserta Didik)</h3>
         <p class="text-xs text-slate-500">35 Kolom lengkap sesuai Excel (No s.d. Pekerjaan Wali). Mapel Agama menggunakan Pendidikan Agama Islam dan Budi Pekerti.</p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -2423,7 +2790,7 @@ function renderDataSiswa(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => `
+            ${classStudents.map((st, idx) => `
               <tr class="hover:bg-blue-50/50 border-b border-slate-200">
                 <td class="p-1.5 border border-slate-200 text-center font-bold bg-slate-50">${idx + 1}</td>
                 <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
@@ -2431,6 +2798,15 @@ function renderDataSiswa(container) {
                   <button onclick="confirmDeleteStudent('${st.id}')" title="Hapus" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg"><i class="fa-solid fa-trash"></i></button>
                 </td>
                 ${SISWA_COLUMNS.map(c => {
+                  if (c.key === 'kelas') {
+                    return `<td class="p-1 border border-slate-200 min-w-[95px]">
+                      ${isWali
+                        ? `<div class="px-2 py-1 text-center font-bold text-emerald-800 bg-emerald-50 rounded">${escapeHtml(st.kelas)}</div>`
+                        : `<select onchange="updateSiswaField('${st.id}','kelas',this.value); navigate('siswa');" class="excel-input bg-indigo-50/60 font-bold text-indigo-900">
+                            ${buildClassOptionsHTML(st.kelas)}
+                          </select>`}
+                    </td>`;
+                  }
                   if (c.key === 'agama') {
                     return `<td class="p-1 border border-slate-200 min-w-[100px]">
                       <select onchange="updateSiswaField('${st.id}','agama',this.value)" class="excel-input bg-emerald-50/60 font-semibold text-emerald-900">
@@ -2470,8 +2846,9 @@ function updateSiswaField(id, key, val) {
 
 function openStudentModal(studentId = null) {
   const existing = studentId ? APP_STATE.students.find(s => s.id === studentId) : null;
+  const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
   const st = existing || {
-    id: 's' + Date.now(), nis: '', nisn: '', nama: '', panggilan: '', tempatLahir: '', tanggalLahir: '',
+    id: 's' + Date.now(), kelas: getActiveClassName(), nis: '', nisn: '', nama: '', panggilan: '', tempatLahir: '', tanggalLahir: '',
     jk: 'L', agama: 'Islam', statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: '', rt: '', rw: '',
     desa: '', kecamatan: '', kabKota: '', namaAyah: '', namaIbu: '', ortuDusun: '', ortuRt: '', ortuRw: '',
     ortuDesa: '', ortuKec: '', ortuKab: '', noTelp: '', kerjaAyah: '', kerjaIbu: '',
@@ -2479,6 +2856,14 @@ function openStudentModal(studentId = null) {
   };
 
   const fieldsHtml = SISWA_COLUMNS.map(c => {
+    if (c.key === 'kelas') {
+      return `<div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">${c.label}</label>
+        <select id="mf_kelas" ${isWali ? 'disabled' : ''} class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-bold disabled:bg-slate-100">
+          ${buildClassOptionsHTML(st.kelas || getActiveClassName())}
+        </select>
+      </div>`;
+    }
     if (c.key === 'agama') {
       return `<div>
         <label class="block text-[11px] font-semibold text-slate-600 mb-1">${c.label}</label>
@@ -2517,6 +2902,11 @@ function saveStudentModal(id, isEdit) {
     const el = document.getElementById('mf_' + c.key);
     obj[c.key] = el ? el.value.trim() : '';
   });
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas') {
+    obj.kelas = getActiveClassName();
+  } else if (!obj.kelas) {
+    obj.kelas = getActiveClassName();
+  }
   if (!obj.nama) {
     showToast('Nama Siswa wajib diisi!', 'error');
     return;
@@ -2553,13 +2943,14 @@ function doDeleteStudent(id) {
 }
 
 function exportSiswaExcel() {
+  const clsName = getActiveClassName();
   const headers = ['No', ...SISWA_COLUMNS.map(c => c.label)];
-  const rows = APP_STATE.students.map((st, idx) => [idx + 1, ...SISWA_COLUMNS.map(c => st[c.key] || '')]);
+  const rows = getActiveClassStudents().map((st, idx) => [idx + 1, ...SISWA_COLUMNS.map(c => st[c.key] || '')]);
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
-  XLSX.writeFile(wb, `Data_Siswa_${(APP_STATE.periodik.kelas || 'SMP').replace(/\s+/g,'_')}.xlsx`);
-  showToast('Data Siswa berhasil diekspor ke Excel!');
+  XLSX.writeFile(wb, `Data_Siswa_${clsName.replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Data Siswa Kelas ${clsName} berhasil diekspor ke Excel!`);
 }
 
 function importSiswaExcel(event) {
@@ -2571,14 +2962,28 @@ function importSiswaExcel(event) {
       const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const activeClsName = getActiveClassName();
+      const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
+      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
+      const hasKelasCol = headerRow[1] === 'kelas';
       const imported = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
         if (!r || (!r[1] && !r[2] && !r[3])) continue;
         const st = { id: 's_' + Date.now() + '_' + i };
-        SISWA_COLUMNS.forEach((col, cIdx) => {
-          st[col.key] = r[cIdx + 1] !== undefined ? String(r[cIdx + 1]).trim() : '';
-        });
+        if (hasKelasCol) {
+          SISWA_COLUMNS.forEach((col, cIdx) => {
+            st[col.key] = r[cIdx + 1] !== undefined ? String(r[cIdx + 1]).trim() : '';
+          });
+        } else {
+          st.kelas = activeClsName;
+          SISWA_COLUMNS.filter(c => c.key !== 'kelas').forEach((col, cIdx) => {
+            st[col.key] = r[cIdx + 1] !== undefined ? String(r[cIdx + 1]).trim() : '';
+          });
+        }
+        if (isWali || !st.kelas || !getClassesList().some(c => c.nama === st.kelas)) {
+          st.kelas = activeClsName;
+        }
         if (!st.agama) st.agama = 'Islam';
         if (!st.jk) st.jk = 'L';
         if (st.nama) imported.push(st);
@@ -2587,11 +2992,13 @@ function importSiswaExcel(event) {
         showToast('Tidak ada baris siswa valid di file Excel.', 'error');
         return;
       }
-      APP_STATE.students = imported;
+      // Hanya ganti data siswa pada kelas aktif agar siswa kelas lain tetap aman
+      const otherClassStudents = APP_STATE.students.filter(s => s.kelas !== activeClsName);
+      APP_STATE.students = [...otherClassStudents, ...imported];
       saveState();
       SELECTED_STUDENT_IDX = 0;
       navigate('siswa');
-      showToast(`Berhasil mengimpor ${imported.length} siswa dari Excel!`);
+      showToast(`Berhasil mengimpor ${imported.length} siswa ke Kelas ${activeClsName}!`);
     } catch (err) {
       showToast('Gagal membaca file Excel.', 'error');
     }
@@ -2783,7 +3190,7 @@ function renderNilaiMapel(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => {
+            ${getActiveClassStudents().map((st, idx) => {
               const rec = mapelScores[st.id] || { tp: Array(10).fill(''), asts: '', asas: '' };
               const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st);
               return `
@@ -2855,9 +3262,10 @@ function openLihatTPModal(mapelKey) {
 }
 
 function exportNilaiMapelExcel(mapelKey) {
+  const clsName = getActiveClassName();
   const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','ASTS','ASAS','NR','Capaian Maksimal','Capaian Minimum'];
   const mapelScores = APP_STATE.scores[mapelKey] || {};
-  const data = APP_STATE.students.map((st, idx) => {
+  const data = getActiveClassStudents().map((st, idx) => {
     const rec = mapelScores[st.id] || { tp: Array(10).fill(''), asts: '', asas: '' };
     const calc = calcMapelStudent(mapelKey, st);
     return [idx+1, st.nis, st.nama, ...(rec.tp || Array(10).fill('')), rec.asts ?? '', rec.asas ?? '', calc.nr ?? '', calc.maxDesc, calc.minDesc];
@@ -2865,8 +3273,8 @@ function exportNilaiMapelExcel(mapelKey) {
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
-  XLSX.writeFile(wb, `Nilai_${mapelKey}_${(APP_STATE.periodik.kelas || 'SMP').replace(/\s+/g,'_')}.xlsx`);
-  showToast('Nilai mapel berhasil diekspor ke Excel!');
+  XLSX.writeFile(wb, `Nilai_${mapelKey}_${clsName.replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Nilai mapel Kelas ${clsName} berhasil diekspor ke Excel!`);
 }
 
 function importNilaiMapelExcel(event, mapelKey) {
@@ -2884,7 +3292,8 @@ function importNilaiMapelExcel(event, mapelKey) {
         const r = rows[i];
         if (!r || !r[2]) continue;
         const nama = String(r[2]).trim().toLowerCase();
-        const st = APP_STATE.students.find(s => s.nama.trim().toLowerCase() === nama) || APP_STATE.students[i - 1];
+        const activeList = getActiveClassStudents();
+        const st = activeList.find(s => s.nama.trim().toLowerCase() === nama) || activeList[i - 1];
         if (!st) continue;
         const tpArr = [];
         for (let t = 0; t < 10; t++) {
@@ -3001,7 +3410,7 @@ function renderPenilaianKokurikuler(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => {
+            ${getActiveClassStudents().map((st, idx) => {
               const val = APP_STATE.kokurikulerNilai[st.id] || { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
               const desc = getKokurikulerDesc(st.id);
               return `
@@ -3084,8 +3493,9 @@ function renderKehadiran(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => {
-              const h = APP_STATE.kehadiran[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: 'Naik ke Kelas VIII' };
+            ${getActiveClassStudents().map((st, idx) => {
+              const defKep = getDefaultKeputusanByJenjang(getActiveClassObj().jenjang);
+              const h = APP_STATE.kehadiran[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
               return `
                 <tr class="border-b border-slate-200 hover:bg-emerald-50/30">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
@@ -3141,7 +3551,7 @@ function renderEkskul(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => {
+            ${getActiveClassStudents().map((st, idx) => {
               const arr = APP_STATE.ekskulNilai[st.id] || ['', '', '', '', ''];
               return `
                 <tr class="border-b border-slate-200 hover:bg-teal-50/30">
@@ -3198,7 +3608,7 @@ function renderRekapNilai(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, idx) => `
+            ${getActiveClassStudents().map((st, idx) => `
               <tr class="border-b border-slate-200 hover:bg-blue-50/40">
                 <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                 <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
@@ -3220,19 +3630,20 @@ function renderRekapNilai(container) {
 }
 
 function stepStudent(delta, viewId) {
-  const total = APP_STATE.students.length;
+  const total = getActiveClassStudents().length;
   if (!total) return;
   SELECTED_STUDENT_IDX = (SELECTED_STUDENT_IDX + delta + total) % total;
   navigate(viewId);
 }
 
 function renderPrintToolbar(viewId, titleLabel) {
-  const total = APP_STATE.students.length;
+  const classStudents = getActiveClassStudents();
+  const total = classStudents.length;
   const num = total > 0 ? SELECTED_STUDENT_IDX + 1 : 0;
   return `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="text-xs font-bold text-slate-700 uppercase">${escapeHtml(titleLabel)}</span>
+        <span class="text-xs font-bold text-slate-700 uppercase">${escapeHtml(titleLabel)} — Kelas ${escapeHtml(getActiveClassName())}</span>
         <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
           <div class="px-3 py-1.5 bg-blue-900 text-white text-xs font-extrabold min-w-[44px] text-center">${num}</div>
           <div class="flex flex-col border-l border-slate-300">
@@ -3241,7 +3652,7 @@ function renderPrintToolbar(viewId, titleLabel) {
           </div>
         </div>
         <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('${viewId}');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
-          ${APP_STATE.students.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.agama)})</option>`).join('')}
+          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.kelas)})</option>`).join('')}
         </select>
       </div>
       <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
@@ -3257,6 +3668,10 @@ function renderPrintToolbar(viewId, titleLabel) {
 function buildRaporHTML(st, semesterNum) {
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
+  const clsName = st.kelas || getActiveClassName();
+  const clsObj = getClassesList().find(c => c.nama === clsName) || getActiveClassObj();
+  const waliNama = clsObj.waliNama || p.namaWali;
+  const waliNip = clsObj.waliNip || p.nipWali;
   const semText = semesterNum === 2 ? '2 (Genap)' : '1 (Ganjil)';
   const mapels = getActiveReportMapels();
   const wajibs = mapels.filter(m => m.group === 'wajib');
@@ -3309,7 +3724,7 @@ function buildRaporHTML(st, semesterNum) {
           <td style="width:45%; font-weight:700;">${escapeHtml(st.nama)}</td>
           <td style="width:15%;">Kelas</td>
           <td style="width:2%;">:</td>
-          <td style="width:21%; font-weight:700;">${escapeHtml(p.kelas)}</td>
+          <td style="width:21%; font-weight:700;">${escapeHtml(clsName)}</td>
         </tr>
         <tr>
           <td style="padding:1.5px 0;">NIS/NISN</td>
@@ -3473,8 +3888,8 @@ function buildRaporHTML(st, semesterNum) {
               <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglRapor)}</div>
               <div>Wali Kelas</div>
               <div style="height:52px;"></div>
-              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaWali)}</div>
-              <div>NIP ${escapeHtml(p.nipWali)}</div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(waliNama)}</div>
+              <div>NIP ${escapeHtml(waliNip)}</div>
             </td>
           </tr>
         </table>
@@ -3494,7 +3909,7 @@ function buildRaporHTML(st, semesterNum) {
 }
 
 function renderCetakRapor(container, semesterNum) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
   container.innerHTML = `
     ${renderPrintToolbar(semesterNum === 1 ? 'rapor1' : 'rapor2', `Cetak Rapor Semester ${semesterNum} (Format Rapat A4)`)}
     <div class="overflow-x-auto pb-8">
@@ -3609,8 +4024,9 @@ function printIdentitasSelective(mode) {
 }
 
 function renderIdentitasRapor(container) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
-  const total = APP_STATE.students.length;
+  const classStudents = getActiveClassStudents();
+  const st = classStudents[SELECTED_STUDENT_IDX];
+  const total = classStudents.length;
   const num = total > 0 ? SELECTED_STUDENT_IDX + 1 : 0;
 
   container.innerHTML = `
@@ -3625,7 +4041,7 @@ function renderIdentitasRapor(container) {
           </div>
         </div>
         <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('identitas');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
-          ${APP_STATE.students.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.agama)})</option>`).join('')}
+          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.kelas)})</option>`).join('')}
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -3647,7 +4063,7 @@ function renderIdentitasRapor(container) {
 }
 
 function renderKeteranganDiriMurid(container) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
   container.innerHTML = `
     ${renderPrintToolbar('ketdiri', 'Keterangan Diri Murid (1 s.d. 18)')}
     <div class="overflow-x-auto pb-8">
@@ -3742,7 +4158,7 @@ function buildMutasiHTML(st) {
 }
 
 function renderLembarMutasi(container) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
   container.innerHTML = `
     ${renderPrintToolbar('mutasi', 'Lembar Mutasi (Pindah Sekolah)')}
     <div class="overflow-x-auto pb-8">
@@ -3795,7 +4211,7 @@ function buildCoverHTML(st) {
 }
 
 function renderCoverRapor(container) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
   container.innerHTML = `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -3847,14 +4263,14 @@ function renderLabelRapor(container) {
     <div class="overflow-x-auto pb-8">
       <div class="a4-sheet">
         <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10mm;">
-          ${APP_STATE.students.map((st, idx) => `
+          ${getActiveClassStudents().map((st, idx) => `
             <div class="avoid-break" style="border:2px solid #000; padding:10px 12px; text-align:center; border-radius:4px;">
               <div style="font-size:8.5pt; font-weight:700; text-transform:uppercase; color:#334155;">${escapeHtml(s.nama)}</div>
               <div style="font-size:11pt; font-weight:800; margin:6px 0; text-transform:uppercase; border-top:1px solid #000; border-bottom:1px solid #000; padding:4px 0;">
                 ${escapeHtml(st.nama)}
               </div>
               <div style="font-size:9pt;">NIS: ${escapeHtml(st.nis || '-')} &nbsp;|&nbsp; NISN: ${escapeHtml(st.nisn || '-')}</div>
-              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(p.kelas)}</strong> &nbsp;|&nbsp; No. Absen: <strong>${idx + 1}</strong></div>
+              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(st.kelas || getActiveClassName())}</strong> &nbsp;|&nbsp; No. Absen: <strong>${idx + 1}</strong></div>
             </div>
           `).join('')}
         </div>
@@ -3867,7 +4283,7 @@ function renderLabelRapor(container) {
    20. MODUL H7: BUKU INDUK
    ========================================================================= */
 function renderBukuInduk(container) {
-  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
   const mapels = getActiveReportMapels();
@@ -3893,7 +4309,7 @@ function renderBukuInduk(container) {
             <tr><td>No. Telepon Rumah/HP</td><td>${escapeHtml(st.noTelp || '-')}</td><td>Nama Wali</td><td>${escapeHtml(st.namaWali || '-')}</td></tr>
           </table>
 
-          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(p.kelas)} • ${escapeHtml(p.semester)})</div>
+          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(st.kelas || getActiveClassName())} • ${escapeHtml(p.semester)})</div>
           <table class="rapor-table" style="margin-bottom:14px; font-size:9pt;">
             <thead>
               <tr>
@@ -3945,7 +4361,7 @@ function renderLegerNilai(container) {
   container.innerHTML = `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(p.kelas)}</h3>
+        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(getActiveClassName())}</h3>
         <p class="text-xs text-slate-500">Rekap angka seluruh mata pelajaran aktif, Jumlah, Rata-rata, Ketidakhadiran, dan Peringkat.</p>
       </div>
       <div class="flex gap-2">
@@ -3962,7 +4378,7 @@ function renderLegerNilai(container) {
       <div class="text-center mb-3">
         ${s.dinas ? `<div class="text-xs font-semibold text-slate-700 uppercase">${escapeHtml(s.dinas)}</div>` : ''}
         <div class="font-bold text-sm uppercase">LEGER NILAI RAPOR — ${escapeHtml(s.nama)}</div>
-        <div class="text-xs text-slate-600">Kelas: ${escapeHtml(p.kelas)} | Semester: ${escapeHtml(p.semester)} | Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+        <div class="text-xs text-slate-600">Kelas: ${escapeHtml(getActiveClassName())} | Semester: ${escapeHtml(p.semester)} | Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
       </div>
       <table class="rapor-table" style="font-size:8.5pt;">
         <thead>
@@ -4024,7 +4440,7 @@ function exportLegerExcel() {
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Leger Nilai');
-  XLSX.writeFile(wb, `Leger_Nilai_${(APP_STATE.periodik.kelas || 'SMP').replace(/\s+/g,'_')}.xlsx`);
+  XLSX.writeFile(wb, `Leger_Nilai_${getActiveClassName().replace(/\s+/g,'_')}.xlsx`);
   showToast('Leger Nilai berhasil diekspor ke Excel!');
 }
 
@@ -4034,6 +4450,8 @@ function exportLegerExcel() {
 function renderPenerimaanRapor(container) {
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
+  const clsName = getActiveClassName();
+  const wali = getActiveWaliInfo();
   container.innerHTML = `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex items-center justify-between">
       <div>
@@ -4051,7 +4469,7 @@ function renderPenerimaanRapor(container) {
           ${s.dinas ? `<div style="font-size:9.5pt; font-weight:600; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
           <div>DAFTAR PENERIMAAN RAPOR PESERTA DIDIK</div>
           <div style="font-size:10.5pt;">${escapeHtml(s.nama)}</div>
-          <div style="font-size:9.5pt; font-weight:400;">Kelas: ${escapeHtml(p.kelas)} &nbsp;|&nbsp; Semester: ${escapeHtml(p.semester)} &nbsp;|&nbsp; Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+          <div style="font-size:9.5pt; font-weight:400;">Kelas: ${escapeHtml(clsName)} &nbsp;|&nbsp; Semester: ${escapeHtml(p.semester)} &nbsp;|&nbsp; Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
         </div>
 
         <table class="rapor-table">
@@ -4066,7 +4484,7 @@ function renderPenerimaanRapor(container) {
             </tr>
           </thead>
           <tbody>
-            ${APP_STATE.students.map((st, i) => `
+            ${getActiveClassStudents().map((st, i) => `
               <tr>
                 <td style="text-align:center; height:32px;">${i + 1}</td>
                 <td style="text-align:center;">${escapeHtml(st.nis)}</td>
@@ -4084,8 +4502,8 @@ function renderPenerimaanRapor(container) {
             <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglRapor)}</div>
             <div>Wali Kelas,</div>
             <div style="height:56px;"></div>
-            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaWali)}</div>
-            <div>NIP ${escapeHtml(p.nipWali)}</div>
+            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(wali.nama)}</div>
+            <div>NIP ${escapeHtml(wali.nip)}</div>
           </div>
         </div>
       </div>
@@ -4180,10 +4598,12 @@ function renderCetakMasal(container) {
     { id: 'mutasi',    label: 'Lembar Mutasi' }
   ];
 
+  const classStudents = getActiveClassStudents();
+  const clsName = getActiveClassName();
   const selectedCount = Object.values(MASS_PRINT_TYPES).filter(Boolean).length;
   let pagesHtml = '';
   if (selectedCount > 0) {
-    APP_STATE.students.forEach(st => {
+    classStudents.forEach(st => {
       if (MASS_PRINT_TYPES.cover)     pagesHtml += buildCoverHTML(st);
       if (MASS_PRINT_TYPES.idsekolah) pagesHtml += buildIdentitasSekolahHTML();
       if (MASS_PRINT_TYPES.ketdiri)   pagesHtml += buildKeteranganDiriHTML(st);
@@ -4197,11 +4617,11 @@ function renderCetakMasal(container) {
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-bold text-slate-800">Cetak Masal (${APP_STATE.students.length} Siswa)</h3>
+          <h3 class="text-sm font-bold text-slate-800">Cetak Masal Kelas ${escapeHtml(clsName)} (${classStudents.length} Siswa)</h3>
           <p class="text-xs text-slate-500">Centang satu atau beberapa dokumen yang ingin dicetak sekaligus secara berurutan per siswa.</p>
         </div>
-        <button onclick="window.print()" ${selectedCount === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
-          <i class="fa-solid fa-print"></i> Cetak Semua (${APP_STATE.students.length} Siswa)
+        <button onclick="window.print()" ${selectedCount === 0 || classStudents.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Cetak Semua Kelas ${escapeHtml(clsName)} (${classStudents.length} Siswa)
         </button>
       </div>
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
@@ -4236,6 +4656,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const found = (APP_STATE.users || []).find(u => u.id === savedUserId);
       if (found) {
         CURRENT_USER = found;
+        ACTIVE_CLASS = (found.role === 'walikelas' && found.kelas) ? found.kelas : getActiveClassName();
         hideLoginScreen();
         updateAuthUI();
         navigate('dashboard');
@@ -4248,3 +4669,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+Menampilkan index_rapor_pai_supabase-v2.html.
