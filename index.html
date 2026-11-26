@@ -1,5 +1,5 @@
 
-index_rapor_pai_supabase-v3.html
+index_rapor_pai_supabase-v4.html
 
 100%
 <!DOCTYPE html>
@@ -139,6 +139,15 @@ index_rapor_pai_supabase-v3.html
       background: #ffffff;
       border-color: #2563eb;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    input[type="number"].excel-input::-webkit-outer-spin-button,
+    input[type="number"].excel-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"].excel-input {
+      -moz-appearance: textfield;
+      appearance: textfield;
     }
 
     /* Aturan Cetak A4 Presisi */
@@ -426,8 +435,8 @@ function getDefaultUsers() {
     { id: 'u_admin',  username: 'admin',          password: 'admin123',  nama: 'Operator Sekolah (Admin)',  role: 'admin',          mapels: [],              kelas: '',       classes: [],                 ekskuls: [] },
     { id: 'u_wali',   username: 'walikelas',      password: 'wali123',   nama: 'Wali Kelas VII-A, S.Pd.',   role: 'walikelas',      mapels: [],              kelas: 'VII-A',  classes: [],                 ekskuls: [] },
     { id: 'u_wali8a', username: 'wali_8a',        password: 'wali123',   nama: 'Wali Kelas VIII-A, S.Pd.',  role: 'walikelas',      mapels: [],              kelas: 'VIII-A', classes: [],                 ekskuls: [] },
-    { id: 'u_mtk',    username: 'guru_mtk',       password: 'guru123',   nama: 'Guru Matematika, S.Pd.',    role: 'guru',           mapels: ['mtk'],         kelas: '',       classes: ['VII-A', 'VII-B'], ekskuls: [] },
-    { id: 'u_pai',    username: 'guru_pai',       password: 'guru123',   nama: 'Guru PAI BP, S.Pd.I.',      role: 'guru',           mapels: ['agama_islam'], kelas: '',       classes: [],                 ekskuls: [] },
+    { id: 'u_mtk',    username: 'guru_mtk',       password: 'guru123',   nama: 'Guru Matematika, S.Pd.',    role: 'guru',           mapels: ['mtk'],         kelas: '',       classes: ['VII-A', 'VII-B'], assignments: { mtk: ['VII-A', 'VII-B'] }, ekskuls: [] },
+    { id: 'u_pai',    username: 'guru_pai',       password: 'guru123',   nama: 'Guru PAI BP, S.Pd.I.',      role: 'guru',           mapels: ['agama_islam'], kelas: '',       classes: [],                 assignments: { agama_islam: [] },         ekskuls: [] },
     { id: 'u_koku',   username: 'koordinator',    password: 'koku123',   nama: 'Koordinator Kokurikuler',   role: 'koordinator',    mapels: [],              kelas: '',       classes: [],                 ekskuls: [] },
     { id: 'u_ekskul', username: 'pembina_ekskul', password: 'ekskul123', nama: 'Pembina Ekstrakurikuler',   role: 'pembina_ekskul', mapels: [],              kelas: '',       classes: [],                 ekskuls: [0, 1] }
   ];
@@ -904,21 +913,53 @@ function normalizeState(parsed) {
       kelas = defaultClassName;
     }
     const validClassNames = normalizedClasses.map(c => c.nama);
+    const validMapelKeys = MAPEL_MASTER.map(m => m.key);
     const assignedClasses = Array.isArray(u.classes)
       ? u.classes.map(cn => String(cn || '').trim()).filter(cn => validClassNames.includes(cn))
       : [];
     const assignedEkskuls = Array.isArray(u.ekskuls)
       ? u.ekskuls.map(n => Number(n)).filter(n => !isNaN(n) && n >= 0 && n <= 4)
       : [];
+
+    // Normalisasi penugasan per mapel->kelas untuk Guru (mendukung 1 guru multi-mapel & 1 mapel multi-guru)
+    let normalizedAssignments = {};
+    let normalizedMapels = Array.isArray(u.mapels) ? u.mapels.filter(mk => validMapelKeys.includes(mk)) : [];
+    let finalClasses = assignedClasses;
+    if (role === 'guru') {
+      if (u.assignments && typeof u.assignments === 'object' && Object.keys(u.assignments).length > 0) {
+        Object.keys(u.assignments).forEach(mk => {
+          if (!validMapelKeys.includes(mk)) return;
+          const arr = Array.isArray(u.assignments[mk])
+            ? u.assignments[mk].map(cn => String(cn || '').trim()).filter(cn => validClassNames.includes(cn))
+            : [];
+          normalizedAssignments[mk] = arr;
+        });
+      } else {
+        normalizedMapels.forEach(mk => {
+          normalizedAssignments[mk] = [...assignedClasses];
+        });
+      }
+      normalizedMapels = Object.keys(normalizedAssignments);
+      const hasAllClassMapel = normalizedMapels.some(mk => normalizedAssignments[mk].length === 0);
+      if (hasAllClassMapel) {
+        finalClasses = [];
+      } else {
+        const unionSet = new Set();
+        normalizedMapels.forEach(mk => normalizedAssignments[mk].forEach(cn => unionSet.add(cn)));
+        finalClasses = Array.from(unionSet);
+      }
+    }
+
     return {
       id: u.id || ('u_' + idx),
       username: String(u.username || '').trim(),
       password: String(u.password || ''),
       nama: String(u.nama || u.username || 'Pengguna'),
       role,
-      mapels: Array.isArray(u.mapels) ? u.mapels : [],
+      mapels: role === 'guru' ? normalizedMapels : [],
       kelas: role === 'walikelas' ? kelas : '',
-      classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? assignedClasses : [],
+      classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? finalClasses : [],
+      assignments: role === 'guru' ? normalizedAssignments : {},
       ekskuls: role === 'pembina_ekskul' ? assignedEkskuls : []
     };
   });
@@ -1580,7 +1621,23 @@ function getClassesList() {
     : getDefaultClasses();
 }
 
-function getAllowedClasses() {
+function getTeacherClassesForMapel(user, mapelKey) {
+  const all = getClassesList();
+  if (!user || user.role !== 'guru') return all;
+  const assigns = (user.assignments && typeof user.assignments === 'object') ? user.assignments : {};
+  const list = assigns[mapelKey];
+  if (Array.isArray(list) && list.length > 0) {
+    const matched = all.filter(c => list.includes(c.nama));
+    if (matched.length) return matched;
+  }
+  if (Array.isArray(user.classes) && user.classes.length > 0 && !Array.isArray(list)) {
+    const matched = all.filter(c => user.classes.includes(c.nama));
+    if (matched.length) return matched;
+  }
+  return all;
+}
+
+function getAllowedClasses(forMapelKey = null) {
   const all = getClassesList();
   if (!CURRENT_USER) return all;
   if (CURRENT_USER.role === 'walikelas') {
@@ -1588,12 +1645,37 @@ function getAllowedClasses() {
     const matched = all.filter(c => c.nama === assigned);
     return matched.length ? matched : (all.length ? [all[0]] : []);
   }
-  if ((CURRENT_USER.role === 'guru' || CURRENT_USER.role === 'koordinator' || CURRENT_USER.role === 'pembina_ekskul')
+  if (CURRENT_USER.role === 'guru') {
+    const targetMapel = forMapelKey || (CURRENT_VIEW === 'nilai' ? ACTIVE_NILAI_MAPEL : null);
+    if (targetMapel && CURRENT_USER.assignments && Object.prototype.hasOwnProperty.call(CURRENT_USER.assignments, targetMapel)) {
+      return getTeacherClassesForMapel(CURRENT_USER, targetMapel);
+    }
+    if (Array.isArray(CURRENT_USER.classes) && CURRENT_USER.classes.length > 0) {
+      const matched = all.filter(c => CURRENT_USER.classes.includes(c.nama));
+      if (matched.length) return matched;
+    }
+    return all;
+  }
+  if ((CURRENT_USER.role === 'koordinator' || CURRENT_USER.role === 'pembina_ekskul')
       && Array.isArray(CURRENT_USER.classes) && CURRENT_USER.classes.length > 0) {
     const matched = all.filter(c => CURRENT_USER.classes.includes(c.nama));
     if (matched.length) return matched;
   }
   return all;
+}
+
+function openTeacherNilai(mapelKey, kelasNama = null) {
+  ACTIVE_NILAI_MAPEL = mapelKey;
+  if (kelasNama) {
+    ACTIVE_CLASS = kelasNama;
+  } else if (CURRENT_USER && CURRENT_USER.role === 'guru') {
+    const allowedForMapel = getTeacherClassesForMapel(CURRENT_USER, mapelKey);
+    if (!allowedForMapel.some(c => c.nama === ACTIVE_CLASS) && allowedForMapel.length > 0) {
+      ACTIVE_CLASS = allowedForMapel[0].nama;
+    }
+  }
+  SELECTED_STUDENT_IDX = 0;
+  navigate('nilai');
 }
 
 function getAllowedEkskulIndices() {
@@ -2106,23 +2188,29 @@ function renderDashboard(container) {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${allowedMapels.map(m => {
                 const tpCount = (APP_STATE.tp[m.key] || []).filter(t => t && t.trim()).length;
-                const filledCount = classStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
-                const pct = classStudents.length ? Math.round((filledCount / classStudents.length) * 100) : 0;
+                const mapelClasses = getTeacherClassesForMapel(CURRENT_USER, m.key);
+                const targetCls = mapelClasses.some(c => c.nama === activeCls.nama) ? activeCls : (mapelClasses[0] || activeCls);
+                const targetStudents = (APP_STATE.students || []).filter(st => st.kelas === targetCls.nama);
+                const filledCount = targetStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
+                const pct = targetStudents.length ? Math.round((filledCount / targetStudents.length) * 100) : 0;
                 return `
                   <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
                     <div>
-                      <div class="flex items-center justify-between">
+                      <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(m.code)}</span>
-                        <span class="text-[10px] font-bold text-slate-500">${tpCount} TP • Nilai ${activeCls.nama}: ${filledCount}/${classStudents.length} (${pct}%)</span>
+                        <span class="text-[10px] font-bold text-slate-500">${tpCount} TP • Nilai ${escapeHtml(targetCls.nama)}: ${filledCount}/${targetStudents.length} (${pct}%)</span>
                       </div>
                       <div class="font-bold text-slate-800 text-sm mt-1.5">${escapeHtml(getMapelDisplayName(m.key))}</div>
-                      <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                      <div class="flex flex-wrap gap-1 mt-2">
+                        ${mapelClasses.map(c => `<button onclick="openTeacherNilai('${m.key}','${escapeHtml(c.nama)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${c.nama === targetCls.nama ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'}">Kelas ${escapeHtml(c.nama)}</button>`).join('')}
+                      </div>
+                      <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2.5 overflow-hidden">
                         <div class="bg-emerald-600 h-1.5 rounded-full" style="width:${pct}%"></div>
                       </div>
                     </div>
                     <div class="flex gap-2">
                       <button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="flex-1 py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"><i class="fa-solid fa-bullseye mr-1"></i> Input TP</button>
-                      <button onclick="ACTIVE_NILAI_MAPEL='${m.key}'; navigate('nilai');" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i> Input Nilai</button>
+                      <button onclick="openTeacherNilai('${m.key}','${escapeHtml(targetCls.nama)}')" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i> Input Nilai</button>
                     </div>
                   </div>
                 `;
@@ -2795,6 +2883,13 @@ function saveClassModal(id, isEdit) {
         APP_STATE.users.forEach(u => {
           if (u.kelas === oldNama) u.kelas = nama;
           if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? nama : cn);
+          if (u.assignments && typeof u.assignments === 'object') {
+            Object.keys(u.assignments).forEach(mk => {
+              if (Array.isArray(u.assignments[mk])) {
+                u.assignments[mk] = u.assignments[mk].map(cn => cn === oldNama ? nama : cn);
+              }
+            });
+          }
         });
         if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = nama;
       }
@@ -2835,6 +2930,13 @@ function doDeleteClassItem(id) {
   APP_STATE.users.forEach(u => {
     if (u.kelas === target.nama) u.kelas = fallback;
     if (Array.isArray(u.classes)) u.classes = u.classes.filter(cn => cn !== target.nama);
+    if (u.assignments && typeof u.assignments === 'object') {
+      Object.keys(u.assignments).forEach(mk => {
+        if (Array.isArray(u.assignments[mk])) {
+          u.assignments[mk] = u.assignments[mk].filter(cn => cn !== target.nama);
+        }
+      });
+    }
   });
   if (ACTIVE_CLASS === target.nama) ACTIVE_CLASS = fallback;
   saveState();
@@ -2894,8 +2996,16 @@ function renderUserManagement(container) {
                   </td>
                   <td class="p-2.5 text-[11px] text-slate-600 space-y-1">
                     ${u.role === 'guru'
-                      ? `<div>${u.mapels && u.mapels.length ? u.mapels.map(mk => `<span class="inline-block bg-amber-50 border border-amber-200 text-amber-900 px-1.5 py-0.5 rounded mr-1 mb-0.5 font-semibold">${escapeHtml(getMapelDisplayName(mk))}</span>`).join('') : '<span class="text-rose-500 italic">Mapel belum dipilih</span>'}</div>
-                         <div>${u.classes && u.classes.length ? u.classes.map(cn => `<span class="inline-block bg-blue-50 border border-blue-200 text-blue-800 px-1.5 py-0.5 rounded mr-1 text-[10px] font-bold">${escapeHtml(cn)}</span>`).join('') : '<span class="text-slate-400 text-[10px]">Semua Rombel</span>'}</div>`
+                      ? (u.mapels && u.mapels.length
+                          ? u.mapels.map(mk => {
+                              const clsList = (u.assignments && Array.isArray(u.assignments[mk])) ? u.assignments[mk] : (u.classes || []);
+                              const clsText = clsList.length ? clsList.join(', ') : 'Semua Rombel';
+                              return `<div class="flex flex-wrap items-center gap-1 mb-1">
+                                <span class="inline-block bg-amber-50 border border-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(getMapelDisplayName(mk))}</span>
+                                <span class="inline-block bg-blue-50 border border-blue-200 text-blue-800 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-layer-group mr-0.5 text-[9px]"></i> ${escapeHtml(clsText)}</span>
+                              </div>`;
+                            }).join('')
+                          : '<span class="text-rose-500 italic">Mapel & Kelas belum dipilih</span>')
                       : u.role === 'walikelas'
                         ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(u.kelas || '-')}</span>`
                         : u.role === 'pembina_ekskul'
@@ -2959,12 +3069,19 @@ function toggleUserModalRoleFields(role) {
   document.getElementById('um_mapel_box')?.classList.toggle('hidden', role !== 'guru');
   document.getElementById('um_kelas_box')?.classList.toggle('hidden', role !== 'walikelas');
   document.getElementById('um_ekskul_box')?.classList.toggle('hidden', role !== 'pembina_ekskul');
-  document.getElementById('um_multiclass_box')?.classList.toggle('hidden', !(role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul'));
+  document.getElementById('um_multiclass_box')?.classList.toggle('hidden', !(role === 'koordinator' || role === 'pembina_ekskul'));
+}
+
+function toggleMapelClassesRow(mapelKey, checked) {
+  const box = document.getElementById('um_mcls_' + mapelKey);
+  if (box) box.classList.toggle('hidden', !checked);
 }
 
 function openUserModal(userId = null) {
   const existing = userId ? APP_STATE.users.find(u => u.id === userId) : null;
-  const u = existing || { id: 'u_' + Date.now(), username: '', password: '', nama: '', role: 'guru', mapels: [], kelas: getActiveClassName(), classes: [], ekskuls: [] };
+  const u = existing || { id: 'u_' + Date.now(), username: '', password: '', nama: '', role: 'guru', mapels: [], kelas: getActiveClassName(), classes: [], assignments: {}, ekskuls: [] };
+  const allClasses = getClassesList();
+  const userAssigns = (u.assignments && typeof u.assignments === 'object') ? u.assignments : {};
 
   const bodyHtml = `
     <div class="space-y-3 text-xs">
@@ -3000,15 +3117,36 @@ function openUserModal(userId = null) {
         </select>
       </div>
 
-      <div id="um_mapel_box" class="${u.role === 'guru' ? '' : 'hidden'} pt-2 border-t border-slate-200">
-        <label class="block font-bold text-slate-700 mb-2">Pilih Mata Pelajaran yang Diampu Guru Ini:</label>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-          ${MAPEL_MASTER.map(m => `
-            <label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white cursor-pointer">
-              <input type="checkbox" class="um_mapel_cb rounded accent-blue-600" value="${m.key}" ${(u.mapels || []).includes(m.key) ? 'checked' : ''}>
-              <span><strong>${escapeHtml(m.code)}</strong> — ${escapeHtml(getMapelDisplayName(m.key))}</span>
-            </label>
-          `).join('')}
+      <!-- Penugasan Mapel & Kelas Khusus Guru (Mendukung 1 Guru 2+ Mapel & 1 Mapel 2+ Guru) -->
+      <div id="um_mapel_box" class="${u.role === 'guru' ? '' : 'hidden'} pt-2 border-t border-slate-200 space-y-2">
+        <div>
+          <label class="block font-bold text-slate-700">Pilih Mata Pelajaran & Kelas yang Diampu Guru Ini:</label>
+          <p class="text-[11px] text-slate-500">Centang mapel lalu pilih kelas/rombelnya (kosongkan centang kelas = semua rombel). 1 guru bisa mengampu lebih dari 1 mapel di kelas berbeda, dan 1 mapel bisa diampu oleh 2 guru atau lebih.</p>
+        </div>
+        <div class="space-y-1.5 max-h-64 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+          ${MAPEL_MASTER.map(m => {
+            const isChecked = (u.mapels || []).includes(m.key) || Object.prototype.hasOwnProperty.call(userAssigns, m.key);
+            const assignedForThis = Array.isArray(userAssigns[m.key]) ? userAssigns[m.key] : (isChecked ? (u.classes || []) : []);
+            return `
+              <div class="bg-white rounded-lg border border-slate-200 p-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" class="um_mapel_cb rounded accent-blue-600" value="${m.key}" ${isChecked ? 'checked' : ''} onchange="toggleMapelClassesRow('${m.key}', this.checked)">
+                  <span class="font-semibold text-slate-800"><strong>${escapeHtml(m.code)}</strong> — ${escapeHtml(getMapelDisplayName(m.key))}</span>
+                </label>
+                <div id="um_mcls_${m.key}" class="${isChecked ? '' : 'hidden'} mt-2 pt-2 border-t border-slate-100 pl-5">
+                  <div class="text-[10px] font-bold text-indigo-700 mb-1">Pilih Kelas untuk ${escapeHtml(m.short)} <span class="font-normal text-slate-400">(kosong = semua kelas)</span>:</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${allClasses.map(c => `
+                      <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-50 cursor-pointer text-[11px]">
+                        <input type="checkbox" class="um_mapel_cls_cb rounded accent-indigo-600" data-mapel="${m.key}" value="${escapeHtml(c.nama)}" ${assignedForThis.includes(c.nama) ? 'checked' : ''}>
+                        <span class="font-semibold text-slate-700">${escapeHtml(c.nama)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
 
@@ -3024,11 +3162,11 @@ function openUserModal(userId = null) {
         </div>
       </div>
 
-      <div id="um_multiclass_box" class="${(u.role === 'guru' || u.role === 'koordinator' || u.role === 'pembina_ekskul') ? '' : 'hidden'} pt-2 border-t border-slate-200">
+      <div id="um_multiclass_box" class="${(u.role === 'koordinator' || u.role === 'pembina_ekskul') ? '' : 'hidden'} pt-2 border-t border-slate-200">
         <label class="block font-bold text-indigo-700 mb-1.5"><i class="fa-solid fa-layer-group mr-1"></i> Pilih Jenjang & Rombel Tugas <span class="font-normal text-slate-400">(Kosongkan = Akses Semua Rombel)</span>:</label>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2 bg-indigo-50/40 rounded-xl border border-indigo-200">
           ${JENJANG_LIST.map(j => {
-            const list = getClassesList().filter(c => c.jenjang === j);
+            const list = allClasses.filter(c => c.jenjang === j);
             if (!list.length) return '';
             return `
               <div class="bg-white rounded-lg p-2 border border-slate-200">
@@ -3062,9 +3200,22 @@ function saveUserModal(id, isEdit) {
   const password = document.getElementById('um_password').value || '';
   const mapels = Array.from(document.querySelectorAll('.um_mapel_cb:checked')).map(cb => cb.value);
   const ekskuls = Array.from(document.querySelectorAll('.um_ekskul_cb:checked')).map(cb => Number(cb.value));
-  const classes = Array.from(document.querySelectorAll('.um_class_cb:checked')).map(cb => cb.value);
+  let classes = Array.from(document.querySelectorAll('.um_class_cb:checked')).map(cb => cb.value);
   const kelasEl = document.getElementById('um_kelas');
   const kelas = role === 'walikelas' ? (kelasEl ? kelasEl.value : getActiveClassName()) : '';
+
+  const assignments = {};
+  if (role === 'guru') {
+    const unionCls = new Set();
+    let hasAll = false;
+    mapels.forEach(mk => {
+      const mClasses = Array.from(document.querySelectorAll(`.um_mapel_cls_cb[data-mapel="${mk}"]:checked`)).map(cb => cb.value);
+      assignments[mk] = mClasses;
+      if (mClasses.length === 0) hasAll = true;
+      else mClasses.forEach(cn => unionCls.add(cn));
+    });
+    classes = hasAll ? [] : Array.from(unionCls);
+  }
 
   if (!nama || !username || !password) {
     showToast('Nama, Username, dan Password wajib diisi!', 'error');
@@ -3072,6 +3223,10 @@ function saveUserModal(id, isEdit) {
   }
   if (role === 'walikelas' && !kelas) {
     showToast('Pilih kelas yang ditugaskan untuk Wali Kelas!', 'error');
+    return;
+  }
+  if (role === 'guru' && mapels.length === 0) {
+    showToast('Pilih minimal 1 mata pelajaran untuk akun Guru!', 'error');
     return;
   }
   const dup = APP_STATE.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.id !== id);
@@ -3085,6 +3240,7 @@ function saveUserModal(id, isEdit) {
     mapels: role === 'guru' ? mapels : [],
     kelas,
     classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? classes : [],
+    assignments: role === 'guru' ? assignments : {},
     ekskuls: role === 'pembina_ekskul' ? ekskuls : []
   };
   if (isEdit) {
@@ -3554,6 +3710,14 @@ function renderNilaiMapel(container) {
   if (!allowedMapels.some(m => m.key === ACTIVE_NILAI_MAPEL)) {
     ACTIVE_NILAI_MAPEL = allowedMapels[0].key;
   }
+  // Pastikan kelas aktif sesuai dengan kelas tugas guru pada mapel aktif
+  const mapelAllowedClasses = getAllowedClasses(ACTIVE_NILAI_MAPEL);
+  if (mapelAllowedClasses.length > 0 && !mapelAllowedClasses.some(c => c.nama === ACTIVE_CLASS)) {
+    ACTIVE_CLASS = mapelAllowedClasses[0].nama;
+    renderTopbarClassSelector();
+    updateTopbarSubtitle();
+  }
+  const activeClsName = getActiveClassName();
   const currentMapel = allowedMapels.find(m => m.key === ACTIVE_NILAI_MAPEL) || allowedMapels[0];
   const mapelScores = APP_STATE.scores[ACTIVE_NILAI_MAPEL] || {};
 
@@ -3561,7 +3725,7 @@ function renderNilaiMapel(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))}</h3>
+          <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(activeClsName)}</h3>
           <p class="text-xs text-slate-500">NR = Rata-rata bulat dari nilai TP terisi + ASTS + ASAS. Capaian Maksimal & Minimum terbentuk otomatis dari nilai TP.</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -3582,7 +3746,16 @@ function renderNilaiMapel(container) {
       <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
         ${allowedMapels.map(m => {
           const active = ACTIVE_NILAI_MAPEL === m.key;
-          return `<button onclick="ACTIVE_NILAI_MAPEL='${m.key}'; navigate('nilai');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-amber-800 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(m.code)}</button>`;
+          return `<button onclick="openTeacherNilai('${m.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-amber-800 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(m.code)}</button>`;
+        }).join('')}
+      </div>
+
+      <!-- Pemilih Kelas Tugas untuk Mapel Aktif -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+        <span class="text-[11px] font-bold text-slate-500 mr-1"><i class="fa-solid fa-layer-group text-indigo-600 mr-1"></i>Kelas Diampu:</span>
+        ${mapelAllowedClasses.map(c => {
+          const isCur = c.nama === activeClsName;
+          return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow-xs' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">Kelas ${escapeHtml(c.nama)}</button>`;
         }).join('')}
       </div>
     </div>
@@ -3592,12 +3765,12 @@ function renderNilaiMapel(container) {
         <table class="excel-table w-full text-xs border-collapse">
           <thead>
             <tr class="text-white">
-              <th class="p-2 bg-slate-800 border border-slate-700 text-center w-9">No</th>
-              <th class="p-2 bg-slate-800 border border-slate-700 text-left min-w-[175px]">Nama Siswa</th>
-              ${Array.from({length: 10}, (_, i) => `<th class="p-2 bg-amber-800 border border-amber-900 text-center w-14">TP${i+1}</th>`).join('')}
-              <th class="p-2 bg-purple-700 border border-purple-800 text-center w-16">ASTS</th>
-              <th class="p-2 bg-emerald-700 border border-emerald-800 text-center w-16">ASAS</th>
-              <th class="p-2 bg-blue-900 border border-blue-950 text-center w-16">NR</th>
+              <th class="p-2 bg-slate-800 border border-slate-700 text-center w-10">No</th>
+              <th class="p-2 bg-slate-800 border border-slate-700 text-left min-w-[180px]">Nama Siswa</th>
+              ${Array.from({length: 10}, (_, i) => `<th class="p-2 bg-amber-800 border border-amber-900 text-center min-w-[74px] w-[74px]">TP${i+1}</th>`).join('')}
+              <th class="p-2 bg-purple-700 border border-purple-800 text-center min-w-[76px] w-[76px]">ASTS</th>
+              <th class="p-2 bg-emerald-700 border border-emerald-800 text-center min-w-[76px] w-[76px]">ASAS</th>
+              <th class="p-2 bg-blue-900 border border-blue-950 text-center min-w-[72px] w-[72px]">NR</th>
               <th class="p-2 bg-slate-700 border border-slate-600 text-left min-w-[230px]">Capaian Maksimal</th>
               <th class="p-2 bg-slate-700 border border-slate-600 text-left min-w-[230px]">Capaian Minimum</th>
             </tr>
@@ -3613,17 +3786,17 @@ function renderNilaiMapel(container) {
                     ${escapeHtml(st.nama)}
                   </td>
                   ${Array.from({length: 10}, (_, i) => `
-                    <td class="p-0.5 border border-slate-200">
-                      <input type="number" min="0" max="100" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input text-center">
+                    <td class="p-1 border border-slate-200 min-w-[74px] w-[74px]">
+                      <input type="number" min="0" max="100" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input text-center font-semibold text-[13px] py-1">
                     </td>
                   `).join('')}
-                  <td class="p-0.5 border border-slate-200 bg-purple-50/40">
-                    <input type="number" min="0" max="100" value="${rec.asts !== undefined ? rec.asts : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input text-center font-semibold">
+                  <td class="p-1 border border-slate-200 bg-purple-50/40 min-w-[76px] w-[76px]">
+                    <input type="number" min="0" max="100" value="${rec.asts !== undefined ? rec.asts : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input text-center font-bold text-[13px] py-1">
                   </td>
-                  <td class="p-0.5 border border-slate-200 bg-emerald-50/40">
-                    <input type="number" min="0" max="100" value="${rec.asas !== undefined ? rec.asas : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input text-center font-semibold">
+                  <td class="p-1 border border-slate-200 bg-emerald-50/40 min-w-[76px] w-[76px]">
+                    <input type="number" min="0" max="100" value="${rec.asas !== undefined ? rec.asas : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input text-center font-bold text-[13px] py-1">
                   </td>
-                  <td id="nr_${st.id}" class="p-1.5 border border-slate-200 text-center font-extrabold text-blue-900 bg-blue-50">${calc.nr !== null ? calc.nr : '-'}</td>
+                  <td id="nr_${st.id}" class="p-1.5 border border-slate-200 text-center font-extrabold text-sm text-blue-900 bg-blue-50 min-w-[72px]">${calc.nr !== null ? calc.nr : '-'}</td>
                   <td id="max_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.maxDesc)}</td>
                   <td id="min_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.minDesc)}</td>
                 </tr>
@@ -4244,14 +4417,23 @@ function buildRaporHTML(st, semesterNum) {
         ` : ''}
       </table>
 
-      <!-- Kokurikuler (langsung mengalir rapat tanpa spasi kosong besar) -->
-      <div class="avoid-break" style="border:1px solid #000; font-size:9.2pt; margin-bottom:10px;">
-        <div style="text-align:center; font-weight:700; padding:3.5px; border-bottom:3px double #000; background:#f8fafc;">Kokurikuler</div>
-        ${koku.pembuka || koku.dimDescs.length ? `
-          ${koku.pembuka ? `<div class="dotted-line" style="text-align:center;">${escapeHtml(koku.pembuka)}</div>` : ''}
-          ${koku.dimDescs.map((d, idx) => `<div style="padding:3.5px 6px; text-align:center; ${idx < koku.dimDescs.length - 1 ? 'border-bottom:1px dotted #000;' : ''}">${escapeHtml(d)}</div>`).join('')}
-        ` : `<div style="padding:6px; text-align:center;">-</div>`}
-      </div>
+      <!-- Kokurikuler (Disatukan dalam 1 Kolom Utuh walaupun 2 atau lebih Dimensi) -->
+      <table class="rapor-table avoid-break" style="margin-bottom:10px;">
+        <thead>
+          <tr>
+            <th>Kokurikuler</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:6px 8px; text-align:justify; line-height:1.4;">
+              ${(koku.pembuka || koku.dimDescs.length)
+                ? escapeHtml([koku.pembuka, ...koku.dimDescs].filter(Boolean).join(' '))
+                : '<div style="text-align:center;">-</div>'}
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <!-- Ekstrakurikuler -->
       <table class="rapor-table avoid-break" style="margin-bottom:10px;">
@@ -5106,4 +5288,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan index_rapor_pai_supabase-v3.html.
+Menampilkan index_rapor_pai_supabase-v4.html.
