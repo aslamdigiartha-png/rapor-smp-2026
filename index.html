@@ -14,7 +14,7 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <!-- Chart.js CDN untuk Grafik Prestasi -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Supabase JS v2 SDK (Real-Time Sync) -->
+  <!-- Supabase JS v2 CDN untuk Database Cloud Real-Time -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
@@ -208,6 +208,12 @@
       </div>
       <h1 class="text-lg font-extrabold tracking-tight">APLIKASI RAPOR KMPM SMP</h1>
       <p id="login-school-name" class="text-xs text-blue-100 mt-0.5">Versi SMP-2026-11 • Sistem Login Multi-User</p>
+      <div class="mt-2.5 flex items-center justify-center gap-2">
+        <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-blue-100 border border-white/20">
+          <i class="fa-solid fa-cloud"></i> Mode Lokal
+        </span>
+        <button type="button" onclick="openSupabaseConfigModal()" class="text-[10px] font-semibold text-amber-200 hover:text-white underline">Atur Supabase</button>
+      </div>
     </div>
 
     <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
@@ -285,9 +291,9 @@
     <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-4 text-xs font-medium"></nav>
 
     <!-- Footer Sidebar -->
-    <div class="p-3 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-400">
+    <div class="p-3 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-400 space-y-1">
       <div class="flex items-center justify-between">
-        <span><i class="fa-solid fa-database text-emerald-400 mr-1"></i> Auto-Save Aktif</span>
+        <span id="cloud-status-label"><i id="cloud-status-icon" class="fa-solid fa-database text-slate-400 mr-1"></i> Mode Lokal</span>
         <span id="save-indicator" class="text-emerald-400 font-semibold">Tersimpan</span>
       </div>
     </div>
@@ -317,6 +323,9 @@
             <div id="topbar-user-role" class="text-[9px] font-semibold text-blue-700 uppercase">-</div>
           </div>
         </div>
+        <button id="btn-sync-cloud" onclick="manualSyncSupabase()" title="Sinkronisasi dengan Supabase Cloud" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i id="topbar-sync-icon" class="fa-solid fa-cloud-arrow-up"></i><span class="hidden md:inline">Sync Cloud</span>
+        </button>
         <button id="btn-backup-top" onclick="backupJSON()" title="Backup Data (.json)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
           <i class="fa-solid fa-download text-blue-600"></i><span class="hidden md:inline">Backup</span>
         </button>
@@ -362,6 +371,24 @@
    ========================================================================= */
 const STORAGE_KEY = 'RAPOR_KMPM_SMP_2026_11_STATE';
 const SESSION_KEY = 'RAPOR_KMPM_SMP_2026_11_SESSION';
+const SUPABASE_CONFIG_KEY = 'RAPOR_KMPM_SMP_2026_11_SUPABASE';
+const SUPABASE_TABLE = 'rapor_state';
+const SUPABASE_ROW_ID = 'main';
+
+// =========================================================================
+// KONFIGURASI SUPABASE (Ganti dengan Project URL & Anon Key dari supabase.com)
+// Anda juga bisa mengaturnya langsung lewat tombol "Atur Supabase" di aplikasi.
+// =========================================================================
+const SUPABASE_DEFAULT_CONFIG = {
+  url: 'https://PROJECT_ID_ANDA.supabase.co',
+  anonKey: 'ANON_PUBLIC_KEY_ANDA'
+};
+
+let SUPABASE_CLIENT = null;
+let SUPABASE_CHANNEL = null;
+let SUPABASE_SYNC_TIMER = null;
+let SUPABASE_CONNECTED = false;
+let LAST_PUSH_ISO = '';
 
 const ROLE_LABELS = {
   admin: 'Admin / Operator',
@@ -380,16 +407,11 @@ function getDefaultUsers() {
   ];
 }
 
-const AGAMA_LIST = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Budha', 'Konghucu'];
+const AGAMA_LIST = ['Islam'];
 
 const MAPEL_MASTER = [
-  // Kelompok Agama (01)
+  // Kelompok Agama (01) - Khusus Pendidikan Agama Islam dan Budi Pekerti
   { key: 'agama_islam',    code: '01 PAI BP',      name: 'Pendidikan Agama Islam dan Budi Pekerti',    short: 'PAI BP',      group: 'agama', agama: 'Islam' },
-  { key: 'agama_kristen',  code: '01 Kristen',     name: 'Pendidikan Agama Kristen dan Budi Pekerti',  short: 'Kristen',     group: 'agama', agama: 'Kristen' },
-  { key: 'agama_katolik',  code: '01 Katolik',     name: 'Pendidikan Agama Katolik dan Budi Pekerti',  short: 'Katolik',     group: 'agama', agama: 'Katolik' },
-  { key: 'agama_hindu',    code: '01 Hindu',       name: 'Pendidikan Agama Hindu dan Budi Pekerti',    short: 'Hindu',       group: 'agama', agama: 'Hindu' },
-  { key: 'agama_budha',    code: '01 Budha',       name: 'Pendidikan Agama Buddha dan Budi Pekerti',   short: 'Budha',       group: 'agama', agama: 'Budha' },
-  { key: 'agama_konghucu', code: '01 Konghucu',    name: 'Pendidikan Agama Khonghucu dan Budi Pekerti',short: 'Konghucu',    group: 'agama', agama: 'Konghucu' },
   // Wajib 2 - 9
   { key: 'pkn',         code: '02 P. Pancasila', name: 'Pendidikan Pancasila',                        short: 'P. Pancasila', group: 'wajib', no: 2 },
   { key: 'bindo',       code: '03 B. Indonesia', name: 'Bahasa Indonesia',                            short: 'B. Indo',      group: 'wajib', no: 3 },
@@ -461,36 +483,6 @@ function createEmptyTP() {
     'menjelaskan ketentuan pelaksanaan ibadah haji dan kurban',
     'menceritakan kisah perjuangan khulafaurrasyidin dalam berdakwah',
     '', ''
-  ];
-  obj.agama_kristen = [
-    'memahami karya Allah yang mengubah masa depan manusia dan dunia',
-    'mewujudkan nilai-nilai kristiani dalam kehidupan sehari-hari di keluarga dan sekolah',
-    'menjelaskan makna hidup beriman dan berpengharapan',
-    'mempraktikkan sikap saling mengasihi terhadap sesama tanpa membeda-bedakan',
-    '', '', '', '', '', ''
-  ];
-  obj.agama_katolik = [
-    'memahami diri sebagai citra Allah yang unik dan bermartabat',
-    'mengembangkan sikap hormat terhadap sesama dan lingkungan sekitar',
-    'menjelaskan makna sakramen inisiasi dalam kehidupan menggereja',
-    '', '', '', '', '', '', ''
-  ];
-  obj.agama_hindu = [
-    'memahami ajaran Sraddha dan Bhakti dalam kitab suci Weda',
-    'menerapkan nilai-nilai Tri Hita Karana dalam kehidupan sehari-hari',
-    'menjelaskan makna Panca Yadnya sebagai bentuk pengabdian suci',
-    '', '', '', '', '', '', ''
-  ];
-  obj.agama_budha = [
-    'memahami makna empat kebenaran mulia dalam kehidupan sehari-hari',
-    'mempraktikkan perilaku sesuai Jalan Mulia Berunsur Delapan',
-    'menjelaskan keteladanan hidup Buddha Gautama dalam menumbuhkan kasih sayang',
-    '', '', '', '', '', '', ''
-  ];
-  obj.agama_konghucu = [
-    'memahami nilai kebajikan Wu Chang dalam kehidupan sehari-hari',
-    'meneladani sikap laku bakti (Xiao) kepada orang tua dan guru',
-    '', '', '', '', '', '', '', ''
   ];
   obj.pkn = [
     'menjelaskan kronologi sejarah kelahiran Pancasila',
@@ -585,7 +577,7 @@ function getDefaultState() {
     },
     {
       id: 's2', nis: '4445', nisn: '1010101011', nama: 'Daniel Kurniawan', panggilan: 'Daniel',
-      tempatLahir: 'Gemahripah', tanggalLahir: '2013-11-11', jk: 'L', agama: 'Kristen',
+      tempatLahir: 'Gemahripah', tanggalLahir: '2013-11-11', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '01', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
       namaAyah: 'Yohanes Kurniawan', namaIbu: 'Maria Magdalena', ortuDusun: 'Mawacara', ortuRt: '01', ortuRw: '02',
@@ -595,7 +587,7 @@ function getDefaultState() {
     },
     {
       id: 's3', nis: '4446', nisn: '1010101012', nama: 'Clara Fransiska Dewi', panggilan: 'Clara',
-      tempatLahir: 'Semarang', tanggalLahir: '2013-11-12', jk: 'P', agama: 'Katolik',
+      tempatLahir: 'Semarang', tanggalLahir: '2013-11-12', jk: 'P', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '2', dusun: 'Mawacara', rt: '02', rw: '01',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
       namaAyah: 'Antonius Wibowo', namaIbu: 'Theresia Wulandari', ortuDusun: 'Mawacara', ortuRt: '02', ortuRw: '01',
@@ -605,7 +597,7 @@ function getDefaultState() {
     },
     {
       id: 's4', nis: '4447', nisn: '1010101013', nama: 'I Made Arya Mahendra', panggilan: 'Arya',
-      tempatLahir: 'Denpasar', tanggalLahir: '2013-11-13', jk: 'L', agama: 'Hindu',
+      tempatLahir: 'Denpasar', tanggalLahir: '2013-11-13', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '2', dusun: 'Mawacara', rt: '03', rw: '01',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
       namaAyah: 'I Nyoman Mahendra', namaIbu: 'Ni Luh Sari', ortuDusun: 'Mawacara', ortuRt: '03', ortuRw: '01',
@@ -615,7 +607,7 @@ function getDefaultState() {
     },
     {
       id: 's5', nis: '4448', nisn: '1010101014', nama: 'Metta Kusuma Wijaya', panggilan: 'Metta',
-      tempatLahir: 'Surakarta', tanggalLahir: '2013-11-14', jk: 'P', agama: 'Budha',
+      tempatLahir: 'Surakarta', tanggalLahir: '2013-11-14', jk: 'P', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '03', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
       namaAyah: 'Dharma Wijaya', namaIbu: 'Ratna Kusuma', ortuDusun: 'Mawacara', ortuRt: '03', ortuRw: '02',
@@ -625,7 +617,7 @@ function getDefaultState() {
     },
     {
       id: 's6', nis: '4449', nisn: '1010101015', nama: 'Kevin Chandra Saputra', panggilan: 'Kevin',
-      tempatLahir: 'Gemahripah', tanggalLahir: '2013-12-07', jk: 'L', agama: 'Konghucu',
+      tempatLahir: 'Gemahripah', tanggalLahir: '2013-12-07', jk: 'L', agama: 'Islam',
       statusKeluarga: 'Anak Kandung', anakKe: '1', dusun: 'Mawacara', rt: '02', rw: '02',
       desa: 'Sumberberkah', kecamatan: 'Gemahripah', kabKota: 'Gemahripah',
       namaAyah: 'Hendra Saputra', namaIbu: 'Lina Wijaya', ortuDusun: 'Mawacara', ortuRt: '02', ortuRw: '02',
@@ -649,13 +641,13 @@ function getDefaultState() {
   const scores = {};
   MAPEL_MASTER.forEach(m => { scores[m.key] = {}; });
 
-  // Siswa 1 (Islam) - persis sesuai contoh PAI BP di screenshot (NR = 89)
+  // Sample Nilai PAI BP untuk seluruh siswa
   scores.agama_islam.s1 = { tp: [90, 95, 80, 95, 99, '', '', '', '', ''], asts: 79, asas: 85 };
-  scores.agama_kristen.s2 = { tp: [85, 85, '', '', '', '', '', '', '', ''], asts: 85, asas: 85 };
-  scores.agama_katolik.s3 = { tp: [88, 92, 90, '', '', '', '', '', '', ''], asts: 90, asas: 91 };
-  scores.agama_hindu.s4 = { tp: [74, 82, 86, '', '', '', '', '', '', ''], asts: 80, asas: 83 };
-  scores.agama_budha.s5 = { tp: [86, 94, 88, '', '', '', '', '', '', ''], asts: 89, asas: 90 };
-  scores.agama_konghucu.s6 = { tp: [84, 90, '', '', '', '', '', '', '', ''], asts: 86, asas: 88 };
+  scores.agama_islam.s2 = { tp: [85, 85, 84, '', '', '', '', '', '', ''], asts: 85, asas: 85 };
+  scores.agama_islam.s3 = { tp: [88, 92, 90, '', '', '', '', '', '', ''], asts: 90, asas: 91 };
+  scores.agama_islam.s4 = { tp: [74, 82, 86, '', '', '', '', '', '', ''], asts: 80, asas: 83 };
+  scores.agama_islam.s5 = { tp: [86, 94, 88, '', '', '', '', '', '', ''], asts: 89, asas: 90 };
+  scores.agama_islam.s6 = { tp: [84, 90, 86, '', '', '', '', '', '', ''], asts: 86, asas: 88 };
   scores.agama_islam.s7 = { tp: [82, 88, 76, 84, 85, '', '', '', '', ''], asts: 80, asas: 83 };
 
   const commonMapels = ['pkn', 'bindo', 'mtk', 'ipa', 'ips', 'bing', 'pjok', 'informatika', 'seni1', 'seni2', 'koding', 'mulok1'];
@@ -787,7 +779,7 @@ let CHART_INSTANCES = [];
 let KKTP_TEST_SCORE = 62;
 
 /* =========================================================================
-   2. STORAGE, SUPABASE REAL-TIME SYNC, UTILITAS, TOAST & MODAL
+   2. STORAGE, UTILITAS, TOAST & MODAL
    ========================================================================= */
 function normalizeState(parsed) {
   const def = getDefaultState();
@@ -882,314 +874,342 @@ function loadState() {
   }
 }
 
-/* =========================================================================
-   MESIN SINKRONISASI REAL-TIME CLOUD (SUPABASE ANTI-OVERWRITE)
-   ========================================================================= */
-const SUPABASE_URL = "PASTE_PROJECT_URL_DISINI";
-const SUPABASE_ANON_KEY = "PASTE_ANON_KEY_DISINI";
-
-// Ubah kode ini jika 1 database dipakai untuk beberapa kelas berbeda
-const CLOUD_ROOM_ID = "SMP_2026_VII_A";
-
-let SB_CLIENT = null;
-let CLOUD_CONNECTED = false;
-let IS_APPLYING_REMOTE = false;
-let LAST_SYNCED_SNAPSHOT = JSON.parse(JSON.stringify(APP_STATE));
-
-function setSyncStatus(text, colorClass = 'text-emerald-400') {
-  const ind = document.getElementById('save-indicator');
-  if (ind) {
-    ind.className = `${colorClass} font-semibold`;
-    ind.textContent = text;
-  }
-}
-
-function applyRemoteModule(moduleId, data) {
-  if (!data) return false;
-  let changed = false;
-
-  if (moduleId === 'meta') {
-    if (data.sekolah) APP_STATE.sekolah = data.sekolah;
-    if (data.periodik) APP_STATE.periodik = data.periodik;
-    if (data.mapelConfig) APP_STATE.mapelConfig = data.mapelConfig;
-    if (data.kktp) APP_STATE.kktp = data.kktp;
-    if (data.ekskulNames) APP_STATE.ekskulNames = data.ekskulNames;
-    if (data.users) APP_STATE.users = data.users;
-    changed = true;
-  } else if (moduleId === 'students') {
-    if (Array.isArray(data.list)) APP_STATE.students = data.list;
-    changed = true;
-  } else if (moduleId.startsWith('tp_')) {
-    const mk = moduleId.replace('tp_', '');
-    if (Array.isArray(data.list)) APP_STATE.tp[mk] = data.list;
-    changed = true;
-  } else if (moduleId.startsWith('scores_')) {
-    const mk = moduleId.replace('scores_', '');
-    APP_STATE.scores[mk] = data.byStudent || {};
-    changed = true;
-  } else if (moduleId === 'kokurikuler_cfg') {
-    if (data.config) APP_STATE.kokurikulerConfig = data.config;
-    changed = true;
-  } else if (moduleId === 'kokurikuler_nilai') {
-    APP_STATE.kokurikulerNilai = data.byStudent || {};
-    changed = true;
-  } else if (moduleId === 'kehadiran') {
-    APP_STATE.kehadiran = data.byStudent || {};
-    changed = true;
-  } else if (moduleId === 'ekskul_nilai') {
-    APP_STATE.ekskulNilai = data.byStudent || {};
-    changed = true;
-  }
-
-  return changed;
-}
-
-function refreshUIAfterRemoteSync() {
-  APP_STATE = normalizeState(APP_STATE);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
-  LAST_SYNCED_SNAPSHOT = JSON.parse(JSON.stringify(APP_STATE));
-  updateTopbarSubtitle();
-
-  const schEl = document.getElementById('login-school-name');
-  if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Supabase Live Aktif`;
-
-  // Refresh otomatis hanya jika pengguna tidak sedang mengetik di kolom input
-  const activeTag = document.activeElement ? document.activeElement.tagName : '';
-  const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
-  if (CURRENT_USER && !isTyping) {
-    navigate(CURRENT_VIEW);
-  }
-}
-
-async function initCloudSync() {
-  if (!window.supabase || !SUPABASE_URL || SUPABASE_URL.includes('PASTE_')) {
-    setSyncStatus('Mode Lokal (Offline)', 'text-amber-400');
-    return;
-  }
-
-  try {
-    SB_CLIENT = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    CLOUD_CONNECTED = true;
-    setSyncStatus('Menghubungkan...', 'text-sky-400');
-
-    // 1. Tarik seluruh data awal dari Supabase
-    const { data: rows, error } = await SB_CLIENT
-      .from('rapor_modules')
-      .select('module_id, payload')
-      .eq('room_id', CLOUD_ROOM_ID);
-
-    if (error) throw error;
-
-    if (!rows || rows.length === 0) {
-      // Server masih kosong -> unggah data awal otomatis
-      await pushAllModulesToCloud();
-    } else {
-      IS_APPLYING_REMOTE = true;
-      let anyChanged = false;
-      rows.forEach(r => {
-        if (applyRemoteModule(r.module_id, r.payload)) anyChanged = true;
-      });
-      if (anyChanged) refreshUIAfterRemoteSync();
-      IS_APPLYING_REMOTE = false;
-    }
-
-    // 2. Dengarkan perubahan Real-Time dari perangkat lain
-    SB_CLIENT
-      .channel('rapor-sync-' + CLOUD_ROOM_ID)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'rapor_modules',
-          filter: `room_id=eq.${CLOUD_ROOM_ID}`
-        },
-        (payload) => {
-          if (!payload.new) return;
-          IS_APPLYING_REMOTE = true;
-          if (applyRemoteModule(payload.new.module_id, payload.new.payload)) {
-            refreshUIAfterRemoteSync();
-          }
-          IS_APPLYING_REMOTE = false;
-          setSyncStatus('Supabase Live ●', 'text-emerald-400');
-        }
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          setSyncStatus('Supabase Live ●', 'text-emerald-400');
-        }
-      });
-  } catch (err) {
-    console.error('Supabase Sync Error:', err);
-    setSyncStatus('Gagal Sync', 'text-rose-400');
-    showToast('Koneksi Supabase gagal. Data tetap tersimpan lokal.', 'error');
-  }
-}
-
-async function syncDiffToCloud() {
-  if (!CLOUD_CONNECTED || !SB_CLIENT || IS_APPLYING_REMOTE) return;
-
-  const prev = LAST_SYNCED_SNAPSHOT || {};
-  const curr = APP_STATE;
-  const isDiff = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
-  const now = Date.now();
-  const rowsToUpsert = [];
-
-  // 1. Meta (Sekolah, Periodik, Mapel, KKTP, Ekskul, Users)
-  if (
-    isDiff(curr.sekolah, prev.sekolah) ||
-    isDiff(curr.periodik, prev.periodik) ||
-    isDiff(curr.mapelConfig, prev.mapelConfig) ||
-    isDiff(curr.kktp, prev.kktp) ||
-    isDiff(curr.ekskulNames, prev.ekskulNames) ||
-    isDiff(curr.users, prev.users)
-  ) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'meta',
-      payload: {
-        sekolah: curr.sekolah,
-        periodik: curr.periodik,
-        mapelConfig: curr.mapelConfig,
-        kktp: curr.kktp,
-        ekskulNames: curr.ekskulNames,
-        users: curr.users
-      },
-      updated_at: now
-    });
-  }
-
-  // 2. Data Siswa
-  if (isDiff(curr.students, prev.students)) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'students',
-      payload: { list: curr.students },
-      updated_at: now
-    });
-  }
-
-  // 3. TP & Nilai per Mata Pelajaran (Anti-Timpa antar Guru)
-  MAPEL_MASTER.forEach(m => {
-    const mk = m.key;
-    if (isDiff(curr.tp[mk], prev.tp ? prev.tp[mk] : null)) {
-      rowsToUpsert.push({
-        room_id: CLOUD_ROOM_ID,
-        module_id: 'tp_' + mk,
-        payload: { list: curr.tp[mk] || Array(10).fill('') },
-        updated_at: now
-      });
-    }
-    if (isDiff(curr.scores[mk], prev.scores ? prev.scores[mk] : null)) {
-      rowsToUpsert.push({
-        room_id: CLOUD_ROOM_ID,
-        module_id: 'scores_' + mk,
-        payload: { byStudent: curr.scores[mk] || {} },
-        updated_at: now
-      });
-    }
-  });
-
-  // 4. Kokurikuler
-  if (isDiff(curr.kokurikulerConfig, prev.kokurikulerConfig)) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'kokurikuler_cfg',
-      payload: { config: curr.kokurikulerConfig },
-      updated_at: now
-    });
-  }
-  if (isDiff(curr.kokurikulerNilai, prev.kokurikulerNilai)) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'kokurikuler_nilai',
-      payload: { byStudent: curr.kokurikulerNilai },
-      updated_at: now
-    });
-  }
-
-  // 5. Kehadiran & Catatan Wali Kelas
-  if (isDiff(curr.kehadiran, prev.kehadiran)) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'kehadiran',
-      payload: { byStudent: curr.kehadiran },
-      updated_at: now
-    });
-  }
-
-  // 6. Ekstrakurikuler
-  if (isDiff(curr.ekskulNilai, prev.ekskulNilai)) {
-    rowsToUpsert.push({
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'ekskul_nilai',
-      payload: { byStudent: curr.ekskulNilai },
-      updated_at: now
-    });
-  }
-
-  if (rowsToUpsert.length > 0) {
-    setSyncStatus('Menyinkronkan...', 'text-amber-300');
-    const { error } = await SB_CLIENT
-      .from('rapor_modules')
-      .upsert(rowsToUpsert, { onConflict: 'room_id,module_id' });
-
-    if (error) {
-      console.error('Gagal upsert Supabase:', error);
-      setSyncStatus('Gagal Sync', 'text-rose-400');
-    } else {
-      LAST_SYNCED_SNAPSHOT = JSON.parse(JSON.stringify(APP_STATE));
-      setSyncStatus('Supabase Live ●', 'text-emerald-400');
-    }
-  }
-}
-
-async function pushAllModulesToCloud() {
-  if (!CLOUD_CONNECTED || !SB_CLIENT) return;
-  const now = Date.now();
-  const rows = [
-    {
-      room_id: CLOUD_ROOM_ID,
-      module_id: 'meta',
-      payload: {
-        sekolah: APP_STATE.sekolah,
-        periodik: APP_STATE.periodik,
-        mapelConfig: APP_STATE.mapelConfig,
-        kktp: APP_STATE.kktp,
-        ekskulNames: APP_STATE.ekskulNames,
-        users: APP_STATE.users
-      },
-      updated_at: now
-    },
-    { room_id: CLOUD_ROOM_ID, module_id: 'students', payload: { list: APP_STATE.students }, updated_at: now },
-    { room_id: CLOUD_ROOM_ID, module_id: 'kokurikuler_cfg', payload: { config: APP_STATE.kokurikulerConfig }, updated_at: now },
-    { room_id: CLOUD_ROOM_ID, module_id: 'kokurikuler_nilai', payload: { byStudent: APP_STATE.kokurikulerNilai }, updated_at: now },
-    { room_id: CLOUD_ROOM_ID, module_id: 'kehadiran', payload: { byStudent: APP_STATE.kehadiran }, updated_at: now },
-    { room_id: CLOUD_ROOM_ID, module_id: 'ekskul_nilai', payload: { byStudent: APP_STATE.ekskulNilai }, updated_at: now }
-  ];
-
-  MAPEL_MASTER.forEach(m => {
-    rows.push({ room_id: CLOUD_ROOM_ID, module_id: 'tp_' + m.key, payload: { list: APP_STATE.tp[m.key] || Array(10).fill('') }, updated_at: now });
-    rows.push({ room_id: CLOUD_ROOM_ID, module_id: 'scores_' + m.key, payload: { byStudent: APP_STATE.scores[m.key] || {} }, updated_at: now });
-  });
-
-  await SB_CLIENT.from('rapor_modules').upsert(rows, { onConflict: 'room_id,module_id' });
-  LAST_SYNCED_SNAPSHOT = JSON.parse(JSON.stringify(APP_STATE));
-  setSyncStatus('Supabase Live ●', 'text-emerald-400');
-}
-
-function saveState() {
+function saveState(skipCloud = false) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+    const ind = document.getElementById('save-indicator');
+    if (ind) {
+      ind.textContent = SUPABASE_CONNECTED && !skipCloud ? 'Menyinkronkan...' : 'Menyimpan...';
+      if (!SUPABASE_CONNECTED || skipCloud) {
+        setTimeout(() => { ind.textContent = 'Tersimpan'; }, 350);
+      }
+    }
     updateTopbarSubtitle();
-    if (CLOUD_CONNECTED) {
-      syncDiffToCloud();
-    } else {
-      setSyncStatus('Tersimpan Lokal', 'text-emerald-400');
+    if (!skipCloud && SUPABASE_CONNECTED) {
+      scheduleSupabaseSync();
     }
   } catch (e) {
     showToast('Gagal menyimpan ke LocalStorage (kapasitas penuh).', 'error');
   }
+}
+
+/* =========================================================================
+   2B. INTEGRASI SUPABASE CLOUD (AUTO-SYNC + REALTIME + PENGATURAN)
+   ========================================================================= */
+const SUPABASE_SETUP_SQL = `-- Jalankan SQL ini di Supabase Dashboard -> SQL Editor -> New Query
+CREATE TABLE IF NOT EXISTS public.rapor_state (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.rapor_state ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow public read rapor_state" ON public.rapor_state;
+DROP POLICY IF EXISTS "Allow public insert rapor_state" ON public.rapor_state;
+DROP POLICY IF EXISTS "Allow public update rapor_state" ON public.rapor_state;
+
+CREATE POLICY "Allow public read rapor_state"
+  ON public.rapor_state FOR SELECT USING (true);
+
+CREATE POLICY "Allow public insert rapor_state"
+  ON public.rapor_state FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Allow public update rapor_state"
+  ON public.rapor_state FOR UPDATE USING (true) WITH CHECK (true);
+
+-- Opsional: Aktifkan Realtime agar perubahan antar perangkat langsung muncul
+ALTER PUBLICATION supabase_realtime ADD TABLE public.rapor_state;`;
+
+function getSupabaseConfig() {
+  try {
+    const saved = localStorage.getItem(SUPABASE_CONFIG_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.url && parsed.anonKey) {
+        return { url: String(parsed.url).trim(), anonKey: String(parsed.anonKey).trim() };
+      }
+    }
+  } catch (e) {}
+  return {
+    url: String(SUPABASE_DEFAULT_CONFIG.url || '').trim(),
+    anonKey: String(SUPABASE_DEFAULT_CONFIG.anonKey || '').trim()
+  };
+}
+
+function isSupabaseConfigured(cfg) {
+  if (!cfg || !cfg.url || !cfg.anonKey) return false;
+  if (!cfg.url.startsWith('https://')) return false;
+  if (cfg.url.includes('PROJECT_ID_ANDA') || cfg.anonKey.includes('ANON_PUBLIC_KEY_ANDA')) return false;
+  return true;
+}
+
+function updateCloudStatusUI(mode, text) {
+  const label = document.getElementById('cloud-status-label');
+  const ind = document.getElementById('save-indicator');
+  const loginBadge = document.getElementById('login-cloud-badge');
+  const syncBtn = document.getElementById('btn-sync-cloud');
+
+  if (mode === 'connected') {
+    if (label) label.innerHTML = '<i class="fa-solid fa-cloud text-emerald-400 mr-1"></i> Supabase Cloud';
+    if (ind) { ind.textContent = text || 'Tersinkron'; ind.className = 'text-emerald-400 font-semibold'; }
+    if (loginBadge) {
+      loginBadge.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-300"></i> Terhubung Supabase Cloud';
+      loginBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+    }
+    if (syncBtn) syncBtn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition';
+  } else if (mode === 'syncing') {
+    if (ind) { ind.textContent = text || 'Sinkronisasi...'; ind.className = 'text-amber-300 font-semibold'; }
+  } else if (mode === 'error') {
+    if (label) label.innerHTML = '<i class="fa-solid fa-cloud-exclamation text-rose-400 mr-1"></i> Sync Gagal';
+    if (ind) { ind.textContent = text || 'Offline'; ind.className = 'text-rose-400 font-semibold'; }
+    if (loginBadge) {
+      loginBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-300"></i> Gagal Konek Supabase';
+      loginBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+    }
+  } else {
+    if (label) label.innerHTML = '<i class="fa-solid fa-database text-slate-400 mr-1"></i> Mode Lokal';
+    if (ind) { ind.textContent = text || 'Tersimpan'; ind.className = 'text-slate-300 font-semibold'; }
+    if (loginBadge) {
+      loginBadge.innerHTML = '<i class="fa-solid fa-database"></i> Mode Lokal (Belum Konek)';
+      loginBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-blue-100 border border-white/20';
+    }
+    if (syncBtn) syncBtn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition';
+  }
+}
+
+async function initSupabaseClient() {
+  const cfg = getSupabaseConfig();
+  if (!isSupabaseConfigured(cfg) || !window.supabase) {
+    SUPABASE_CLIENT = null;
+    SUPABASE_CONNECTED = false;
+    updateCloudStatusUI('local');
+    return false;
+  }
+
+  try {
+    if (SUPABASE_CHANNEL && SUPABASE_CLIENT) {
+      try { await SUPABASE_CLIENT.removeChannel(SUPABASE_CHANNEL); } catch (e) {}
+    }
+    SUPABASE_CLIENT = window.supabase.createClient(cfg.url, cfg.anonKey);
+    const ok = await pullFromSupabase(false, true);
+    if (ok) {
+      SUPABASE_CONNECTED = true;
+      updateCloudStatusUI('connected', 'Tersinkron');
+      subscribeSupabaseRealtime();
+      return true;
+    } else {
+      SUPABASE_CONNECTED = false;
+      updateCloudStatusUI('error', 'Cek Tabel/Key');
+      return false;
+    }
+  } catch (err) {
+    console.error('Supabase init error:', err);
+    SUPABASE_CONNECTED = false;
+    updateCloudStatusUI('error', 'Offline');
+    return false;
+  }
+}
+
+function subscribeSupabaseRealtime() {
+  if (!SUPABASE_CLIENT) return;
+  try {
+    SUPABASE_CHANNEL = SUPABASE_CLIENT
+      .channel('rapor_state_changes')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` }, (payload) => {
+        if (!payload || !payload.new || !payload.new.data) return;
+        if (payload.new.updated_at && payload.new.updated_at === LAST_PUSH_ISO) return;
+        // Hindari menimpa saat pengguna sedang mengetik di input/textarea
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+        APP_STATE = normalizeState(payload.new.data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+        if (CURRENT_USER) {
+          const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
+          if (updatedUser) CURRENT_USER = updatedUser;
+          navigate(CURRENT_VIEW);
+        } else {
+          showLoginScreen();
+        }
+        updateCloudStatusUI('connected', 'Update Cloud');
+      })
+      .subscribe();
+  } catch (e) {
+    console.warn('Realtime subscription opsional gagal:', e);
+  }
+}
+
+async function pullFromSupabase(showNotif = false, seedIfEmpty = false) {
+  if (!SUPABASE_CLIENT) return false;
+  try {
+    updateCloudStatusUI('syncing', 'Mengunduh...');
+    const { data, error } = await SUPABASE_CLIENT
+      .from(SUPABASE_TABLE)
+      .select('id, data, updated_at')
+      .eq('id', SUPABASE_ROW_ID)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Supabase pull error:', error);
+      updateCloudStatusUI('error', 'Error DB');
+      if (showNotif) showToast('Gagal mengambil data Supabase: ' + error.message, 'error');
+      return false;
+    }
+
+    if (data && data.data) {
+      APP_STATE = normalizeState(data.data);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+      updateTopbarSubtitle();
+      const schEl = document.getElementById('login-school-name');
+      if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-11`;
+      updateCloudStatusUI('connected', 'Tersinkron');
+      if (showNotif) showToast('Data terbaru berhasil ditarik dari Supabase!');
+      return true;
+    } else if (seedIfEmpty) {
+      // Tabel masih kosong -> kirim data awal otomatis
+      const pushed = await pushToSupabase(false);
+      return pushed;
+    }
+    updateCloudStatusUI('connected', 'Tersinkron');
+    return true;
+  } catch (err) {
+    console.error('Supabase pull exception:', err);
+    updateCloudStatusUI('error', 'Offline');
+    if (showNotif) showToast('Gagal terhubung ke server Supabase.', 'error');
+    return false;
+  }
+}
+
+async function pushToSupabase(showNotif = false) {
+  if (!SUPABASE_CLIENT) return false;
+  try {
+    updateCloudStatusUI('syncing', 'Menyimpan...');
+    const nowIso = new Date().toISOString();
+    LAST_PUSH_ISO = nowIso;
+    const { error } = await SUPABASE_CLIENT
+      .from(SUPABASE_TABLE)
+      .upsert({ id: SUPABASE_ROW_ID, data: APP_STATE, updated_at: nowIso }, { onConflict: 'id' });
+
+    if (error) {
+      console.error('Supabase push error:', error);
+      updateCloudStatusUI('error', 'Gagal Sync');
+      if (showNotif) showToast('Gagal menyimpan ke Supabase: ' + error.message, 'error');
+      return false;
+    }
+    SUPABASE_CONNECTED = true;
+    updateCloudStatusUI('connected', 'Tersinkron');
+    if (showNotif) showToast('Seluruh data berhasil disimpan ke Supabase Cloud!');
+    return true;
+  } catch (err) {
+    console.error('Supabase push exception:', err);
+    updateCloudStatusUI('error', 'Offline');
+    if (showNotif) showToast('Gagal mengirim data ke Supabase.', 'error');
+    return false;
+  }
+}
+
+function scheduleSupabaseSync() {
+  clearTimeout(SUPABASE_SYNC_TIMER);
+  SUPABASE_SYNC_TIMER = setTimeout(() => {
+    pushToSupabase(false);
+  }, 700);
+}
+
+async function manualSyncSupabase() {
+  if (!SUPABASE_CLIENT || !SUPABASE_CONNECTED) {
+    openSupabaseConfigModal();
+    return;
+  }
+  const ico = document.getElementById('topbar-sync-icon');
+  if (ico) ico.classList.add('fa-spin');
+  const ok = await pullFromSupabase(true, false);
+  if (ico) ico.classList.remove('fa-spin');
+  if (ok && CURRENT_USER) {
+    navigate(CURRENT_VIEW);
+  }
+}
+
+function copySupabaseSQL() {
+  navigator.clipboard.writeText(SUPABASE_SETUP_SQL)
+    .then(() => showToast('Kode SQL berhasil disalin! Tempel di Supabase SQL Editor.'))
+    .catch(() => showToast('Gagal menyalin otomatis, silakan blok & salin manual.', 'error'));
+}
+
+function openSupabaseConfigModal() {
+  const cfg = getSupabaseConfig();
+  const displayUrl = cfg.url.includes('PROJECT_ID_ANDA') ? '' : cfg.url;
+  const displayKey = cfg.anonKey.includes('ANON_PUBLIC_KEY_ANDA') ? '' : cfg.anonKey;
+
+  const bodyHtml = `
+    <div class="space-y-4 text-xs">
+      <div class="p-3 rounded-xl ${SUPABASE_CONNECTED ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-800'}">
+        <div class="font-bold flex items-center gap-2">
+          <i class="fa-solid ${SUPABASE_CONNECTED ? 'fa-circle-check text-emerald-600' : 'fa-circle-info text-amber-600'}"></i>
+          Status: ${SUPABASE_CONNECTED ? 'Terhubung ke Supabase Cloud (Auto-Sync Aktif)' : 'Belum Terhubung (Mode Lokal Browser)'}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="sb_modal_url" type="text" value="${escapeHtml(displayUrl)}" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+          <textarea id="sb_modal_key" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-[11px]">${escapeHtml(displayKey)}</textarea>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-sky-300">Langkah Wajib: Jalankan SQL Ini di Supabase SQL Editor</span>
+          <button type="button" onclick="copySupabaseSQL()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold">
+            <i class="fa-solid fa-copy mr-1"></i> Salin SQL
+          </button>
+        </div>
+        <pre class="text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-36 leading-relaxed">${escapeHtml(SUPABASE_SETUP_SQL)}</pre>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    'Pengaturan Koneksi Database Supabase',
+    bodyHtml,
+    `<button onclick="disconnectSupabase()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Putuskan</button>
+     <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>
+     <button onclick="saveSupabaseConfigFromModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plug mr-1"></i> Simpan & Hubungkan</button>`
+  );
+}
+
+async function saveSupabaseConfigFromModal() {
+  const url = (document.getElementById('sb_modal_url').value || '').trim().replace(/\/+$/, '');
+  const anonKey = (document.getElementById('sb_modal_key').value || '').trim();
+  if (!url.startsWith('https://') || !anonKey) {
+    showToast('Masukkan Project URL (https://...) dan Anon Key yang valid!', 'error');
+    return;
+  }
+  localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+  closeModal();
+  showToast('Menghubungkan ke Supabase...', 'info');
+  const ok = await initSupabaseClient();
+  if (ok) {
+    showToast('Berhasil terhubung ke Supabase Cloud!');
+    if (CURRENT_USER) navigate(CURRENT_VIEW);
+    else showLoginScreen();
+  } else {
+    showToast('Gagal terhubung. Pastikan URL, Anon Key, dan SQL tabel sudah benar.', 'error');
+  }
+}
+
+function disconnectSupabase() {
+  localStorage.removeItem(SUPABASE_CONFIG_KEY);
+  SUPABASE_CLIENT = null;
+  SUPABASE_CONNECTED = false;
+  updateCloudStatusUI('local');
+  closeModal();
+  showToast('Koneksi Supabase diputuskan. Kembali ke Mode Lokal.', 'info');
+  if (CURRENT_USER && CURRENT_VIEW === 'users') navigate('users');
 }
 
 function escapeHtml(str) {
@@ -1331,19 +1351,13 @@ function getPredikat(score) {
   return num >= 91 ? 'Sangat Baik' : num >= 76 ? 'Baik' : num >= 61 ? 'Cukup' : 'Perlu bimbingan';
 }
 
-function getStudentAgamaMapelKey(agama) {
-  const ag = String(agama || 'Islam').trim().toLowerCase();
-  if (ag.includes('kristen') || ag.includes('protestan')) return 'agama_kristen';
-  if (ag.includes('katolik')) return 'agama_katolik';
-  if (ag.includes('hindu')) return 'agama_hindu';
-  if (ag.includes('budha') || ag.includes('buddha')) return 'agama_budha';
-  if (ag.includes('konghucu') || ag.includes('khonghucu')) return 'agama_konghucu';
+function getStudentAgamaMapelKey() {
   return 'agama_islam';
 }
 
 function getMapelDisplayName(mapelKey) {
   const cfg = APP_STATE.mapelConfig || {};
-  if (mapelKey === 'agama') return 'Pendidikan Agama dan Budi Pekerti';
+  if (mapelKey === 'agama' || mapelKey === 'agama_islam') return 'Pendidikan Agama Islam dan Budi Pekerti';
   if (mapelKey === 'seni1') return cfg.seni1Name || 'Seni Rupa';
   if (mapelKey === 'seni2') return cfg.seni2Name || 'Seni Musik';
   if (mapelKey === 'koding') return cfg.kodingName || 'Koding dan Kecerdasan Artifisial';
@@ -1357,7 +1371,7 @@ function getMapelDisplayName(mapelKey) {
 function getActiveReportMapels() {
   const cfg = APP_STATE.mapelConfig || {};
   const list = [
-    { key: 'agama', no: 1, name: 'Pendidikan Agama dan Budi Pekerti', short: 'Agama', group: 'wajib' }
+    { key: 'agama_islam', no: 1, name: 'Pendidikan Agama Islam dan Budi Pekerti', short: 'PAI BP', group: 'wajib' }
   ];
 
   // Mapel Wajib 2 s.d. 9
@@ -2234,12 +2248,40 @@ function renderUserManagement(container) {
         </div>
       </div>
 
-      <!-- Status Sinkronisasi Cloud Supabase -->
-      <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 space-y-2 text-xs">
-        <div class="font-bold text-white text-sm flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i> Sinkronisasi Real-Time Supabase Aktif</div>
-        <p class="text-slate-300 leading-relaxed">
-          Setiap perubahan dari perangkat <strong>Admin, Guru Mapel, Koordinator Kokurikuler, dan Wali Kelas</strong> tersinkronisasi secara real-time ke tabel <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">rapor_modules</code> (Room: <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300">${escapeHtml(CLOUD_ROOM_ID)}</code>).
-        </p>
+      <!-- Panel Integrasi Database Supabase Cloud -->
+      <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-white text-sm flex items-center gap-2">
+              <i class="fa-solid fa-cloud text-emerald-400"></i> Integrasi Database Cloud (Supabase.com)
+            </div>
+            <p class="text-slate-400 mt-0.5">Hubungkan ke Supabase agar Admin, Wali Kelas, Guru Mapel, dan Koordinator berbagi 1 database real-time secara online.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full font-bold text-[11px] ${SUPABASE_CONNECTED ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+            ${SUPABASE_CONNECTED ? '<i class="fa-solid fa-circle-check mr-1"></i> Terhubung Supabase' : '<i class="fa-solid fa-database mr-1"></i> Mode Lokal'}
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openSupabaseConfigModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-plug"></i> Atur URL & Anon Key Supabase
+          </button>
+          <button onclick="pullFromSupabase(true, false).then(ok => { if(ok) navigate('users'); })" ${!SUPABASE_CONNECTED ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data (Pull)
+          </button>
+          <button onclick="pushToSupabase(true)" ${!SUPABASE_CONNECTED ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Data (Push)
+          </button>
+          <button onclick="copySupabaseSQL()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> Salin SQL Tabel
+          </button>
+        </div>
+
+        <ol class="list-decimal list-inside space-y-1 text-slate-300 leading-relaxed pt-2 border-t border-slate-800">
+          <li>Buat project gratis di <strong>supabase.com</strong> → buka menu <strong>SQL Editor</strong> → klik <strong>Salin SQL Tabel</strong> di atas lalu jalankan (<em>Run</em>).</li>
+          <li>Buka <strong>Project Settings → API</strong> di Supabase, salin <strong>Project URL</strong> dan <strong>anon public key</strong>.</li>
+          <li>Tempel ke tombol <strong>Atur URL & Anon Key Supabase</strong> di atas (atau isi permanen di variabel <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">SUPABASE_DEFAULT_CONFIG</code> di dalam file <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">index.html</code> sebelum deploy ke GitHub/Vercel agar semua guru otomatis terhubung).</li>
+        </ol>
       </div>
     </div>
   `;
@@ -2354,7 +2396,7 @@ function renderDataSiswa(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa (${APP_STATE.students.length} Peserta Didik)</h3>
-        <p class="text-xs text-slate-500">35 Kolom lengkap sesuai Excel (No s.d. Pekerjaan Wali). Kolom Agama otomatis memetakan Mapel Pendidikan Agama.</p>
+        <p class="text-xs text-slate-500">35 Kolom lengkap sesuai Excel (No s.d. Pekerjaan Wali). Mapel Agama menggunakan Pendidikan Agama Islam dan Budi Pekerti.</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="openStudentModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
@@ -2744,13 +2786,11 @@ function renderNilaiMapel(container) {
             ${APP_STATE.students.map((st, idx) => {
               const rec = mapelScores[st.id] || { tp: Array(10).fill(''), asts: '', asas: '' };
               const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st);
-              const isOtherAgama = currentMapel.group === 'agama' && st.agama !== currentMapel.agama;
               return `
-                <tr class="border-b border-slate-200 ${isOtherAgama ? 'bg-slate-100/70 opacity-55' : 'hover:bg-blue-50/40'}">
+                <tr class="border-b border-slate-200 hover:bg-blue-50/40">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">
                     ${escapeHtml(st.nama)}
-                    ${currentMapel.group === 'agama' ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded ${isOtherAgama ? 'bg-slate-200 text-slate-500' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(st.agama)}</span>` : ''}
                   </td>
                   ${Array.from({length: 10}, (_, i) => `
                     <td class="p-0.5 border border-slate-200">
@@ -3084,4 +3124,1127 @@ function renderEkskul(container) {
         ${APP_STATE.ekskulNames.map((name, i) => `
           <div>
             <label class="block text-[10px] font-bold text-slate-500 mb-1">Ekstra ${i + 1}</label>
-            <input type="text" value="${escapeHtml(name)}" onchange="updateEkskulName(${i}, this.value)" class
+            <input type="text" value="${escapeHtml(name)}" onchange="updateEkskulName(${i}, this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto max-h-[65vh]">
+        <table class="excel-table w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-teal-800 text-white">
+              <th class="p-2 border border-teal-900 w-9 text-center">No</th>
+              <th class="p-2 border border-teal-900 min-w-[165px] text-left">Nama Siswa</th>
+              ${APP_STATE.ekskulNames.map((n, i) => `<th class="p-2 border border-teal-900 min-w-[200px] text-left">${i + 1}. ${escapeHtml(n)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${APP_STATE.students.map((st, idx) => {
+              const arr = APP_STATE.ekskulNilai[st.id] || ['', '', '', '', ''];
+              return `
+                <tr class="border-b border-slate-200 hover:bg-teal-50/30">
+                  <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                  <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
+                  ${[0,1,2,3,4].map(i => `
+                    <td class="p-1 border border-slate-200">
+                      <textarea rows="2" placeholder="Keterangan..." onchange="updateEkskulNilai('${st.id}',${i},this.value)" class="excel-input">${escapeHtml(arr[i] || '')}</textarea>
+                    </td>
+                  `).join('')}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function updateEkskulName(idx, val) { APP_STATE.ekskulNames[idx] = val.trim(); saveState(); navigate('ekskul'); }
+function updateEkskulNilai(studentId, idx, val) {
+  if (!APP_STATE.ekskulNilai[studentId]) APP_STATE.ekskulNilai[studentId] = ['', '', '', '', ''];
+  APP_STATE.ekskulNilai[studentId][idx] = val.trim();
+  saveState();
+}
+
+/* =========================================================================
+   14. MODUL H1: REKAP NILAI & TOOLBAR CETAK BERSAMA
+   ========================================================================= */
+function renderRekapNilai(container) {
+  const mapels = getActiveReportMapels();
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4">
+      <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi Seluruh Mapel</h3>
+      <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa untuk seluruh mapel aktif.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto max-h-[72vh]">
+        <table class="excel-table w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-amber-100 text-slate-900">
+              <th rowspan="2" class="p-2 border border-slate-300 bg-slate-800 text-white w-9 text-center">No</th>
+              <th rowspan="2" class="p-2 border border-slate-300 bg-slate-800 text-white min-w-[165px] text-left">Nama Siswa</th>
+              ${mapels.map((m, i) => `<th colspan="3" class="p-2 border border-slate-300 font-bold text-center">${i + 1}. ${escapeHtml(m.name)}</th>`).join('')}
+            </tr>
+            <tr class="text-white text-[11px]">
+              ${mapels.map(() => `
+                <th class="p-1.5 border border-slate-300 bg-blue-900 text-center w-12">Nilai</th>
+                <th class="p-1.5 border border-slate-300 bg-emerald-800 min-w-[200px] text-left">Capaian Tertinggi</th>
+                <th class="p-1.5 border border-slate-300 bg-amber-900 min-w-[200px] text-left">Capaian Terendah</th>
+              `).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${APP_STATE.students.map((st, idx) => `
+              <tr class="border-b border-slate-200 hover:bg-blue-50/40">
+                <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
+                ${mapels.map(m => {
+                  const c = calcMapelStudent(m.key, st);
+                  return `
+                    <td class="p-1.5 border border-slate-200 text-center font-extrabold text-blue-900 bg-blue-50/40">${c.nr !== null ? c.nr : '-'}</td>
+                    <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(c.maxDesc)}</td>
+                    <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(c.minDesc)}</td>
+                  `;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function stepStudent(delta, viewId) {
+  const total = APP_STATE.students.length;
+  if (!total) return;
+  SELECTED_STUDENT_IDX = (SELECTED_STUDENT_IDX + delta + total) % total;
+  navigate(viewId);
+}
+
+function renderPrintToolbar(viewId, titleLabel) {
+  const total = APP_STATE.students.length;
+  const num = total > 0 ? SELECTED_STUDENT_IDX + 1 : 0;
+  return `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-xs font-bold text-slate-700 uppercase">${escapeHtml(titleLabel)}</span>
+        <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
+          <div class="px-3 py-1.5 bg-blue-900 text-white text-xs font-extrabold min-w-[44px] text-center">${num}</div>
+          <div class="flex flex-col border-l border-slate-300">
+            <button onclick="stepStudent(-1, '${viewId}')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none border-b border-slate-300"><i class="fa-solid fa-caret-up"></i></button>
+            <button onclick="stepStudent(1, '${viewId}')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none"><i class="fa-solid fa-caret-down"></i></button>
+          </div>
+        </div>
+        <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('${viewId}');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
+          ${APP_STATE.students.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.agama)})</option>`).join('')}
+        </select>
+      </div>
+      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+        <i class="fa-solid fa-print"></i> Cetak (A4)
+      </button>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   15. MODUL H2: CETAK RAPOR SEMESTER 1 & SEMESTER 2 (RAPAT, ELEGAN & ANTI-MENGGANTUNG)
+   ========================================================================= */
+function buildRaporHTML(st, semesterNum) {
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  const semText = semesterNum === 2 ? '2 (Genap)' : '1 (Ganjil)';
+  const mapels = getActiveReportMapels();
+  const wajibs = mapels.filter(m => m.group === 'wajib');
+  const wajibFirst = wajibs.slice(0, 1);
+  const wajibRest = wajibs.slice(1);
+  const senis = mapels.filter(m => m.group === 'seni');
+  const pilihans = mapels.filter(m => m.group === 'pilihan');
+  const muloks = mapels.filter(m => m.group === 'mulok');
+
+  const koku = getKokurikulerDesc(st.id);
+  const hadir = APP_STATE.kehadiran[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '-', keputusan: 'Naik ke Kelas VIII' };
+  const ekskulArr = APP_STATE.ekskulNilai[st.id] || ['', '', '', '', ''];
+
+  const ekskulRows = [];
+  APP_STATE.ekskulNames.forEach((name, i) => {
+    const ket = (ekskulArr[i] || '').trim();
+    if (ket || i < 3) {
+      ekskulRows.push({ name: name || `Ekstra ${i + 1}`, ket: ket || '-' });
+    }
+  });
+
+  const renderMapelRow = (noCell, title, mapelKey) => {
+    const calc = calcMapelStudent(mapelKey, st);
+    return `
+      <tr>
+        <td style="text-align:center; width:32px;">${noCell}</td>
+        <td style="width:178px;">${escapeHtml(title)}</td>
+        <td style="text-align:center; width:50px; font-weight:700;">${calc.nr !== null ? calc.nr : '-'}</td>
+        <td class="capaian-cell">
+          <div class="capaian-top">${escapeHtml(calc.maxDesc)}</div>
+          <div class="capaian-bottom">${escapeHtml(calc.minDesc)}</div>
+        </td>
+      </tr>
+    `;
+  };
+
+  return `
+    <div class="rapor-doc print-page-break">
+      <!-- Kop Judul Rapor -->
+      <div style="text-align:center; font-weight:700; font-size:11.5pt; margin-bottom:8px; line-height:1.28;">
+        <div>LAPORAN HASIL BELAJAR MURID</div>
+        <div>(RAPOR)</div>
+      </div>
+
+      <!-- Identitas Ringkas Murid -->
+      <table style="width:100%; border-collapse:collapse; font-size:9.2pt; margin-bottom:8px;">
+        <tr>
+          <td style="width:15%; padding:1.5px 0;">Nama Murid</td>
+          <td style="width:2%;">:</td>
+          <td style="width:45%; font-weight:700;">${escapeHtml(st.nama)}</td>
+          <td style="width:15%;">Kelas</td>
+          <td style="width:2%;">:</td>
+          <td style="width:21%; font-weight:700;">${escapeHtml(p.kelas)}</td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 0;">NIS/NISN</td>
+          <td>:</td>
+          <td>${escapeHtml(st.nis || '-')} / ${escapeHtml(st.nisn || '-')}</td>
+          <td>Fase</td>
+          <td>:</td>
+          <td>${escapeHtml(p.fase)}</td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 0;">Sekolah</td>
+          <td>:</td>
+          <td>${escapeHtml(s.nama)}</td>
+          <td>Semester</td>
+          <td>:</td>
+          <td>${semText}</td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 0; vertical-align:top;">Alamat</td>
+          <td style="vertical-align:top;">:</td>
+          <td style="vertical-align:top;">${escapeHtml(s.alamat)}</td>
+          <td style="vertical-align:top;">Tahun Ajaran</td>
+          <td style="vertical-align:top;">:</td>
+          <td style="vertical-align:top;">${escapeHtml(p.tahunPelajaran)}</td>
+        </tr>
+      </table>
+
+      <!-- Tabel Intrakurikuler Mengalir Rapat: Setiap Grup Dikunci <tbody class="keep-together"> agar TIDAK menggantung -->
+      <table class="rapor-table" style="margin-bottom:10px;">
+        <thead>
+          <tr>
+            <th style="width:32px;">No.</th>
+            <th style="width:178px;">Mata Pelajaran</th>
+            <th style="width:50px;">Nilai<br>Akhir</th>
+            <th>Capaian Kompetensi</th>
+          </tr>
+        </thead>
+
+        <!-- Header Mapel Wajib + Mapel 1 dikunci bersama -->
+        <tbody class="keep-together">
+          <tr>
+            <td></td>
+            <td colspan="3" style="font-weight:700; background:#f8fafc;">Mata Pelajaran Wajib</td>
+          </tr>
+          ${wajibFirst.map(m => renderMapelRow(m.no, m.name, m.key)).join('')}
+        </tbody>
+
+        <!-- Mapel Wajib 2 s.d. 9 masing-masing terkunci utuh per baris -->
+        ${wajibRest.map(m => `<tbody class="keep-together">${renderMapelRow(m.no, m.name, m.key)}</tbody>`).join('')}
+
+        <!-- Grup 10: Seni Budaya & Prakarya + seluruh sub-pilihan & nilainya DIKUNCI BERSAMA (Anti Menggantung) -->
+        <tbody class="keep-together">
+          <tr>
+            <td style="text-align:center; font-weight:700;">10</td>
+            <td colspan="3" style="font-weight:700; background:#f8fafc;">Seni, Budaya dan Prakarya</td>
+          </tr>
+          ${senis.map(m => renderMapelRow('', `${m.sub}. ${m.name}`, m.key)).join('')}
+        </tbody>
+
+        <!-- Grup Mata Pelajaran Pilihan + seluruh isinya DIKUNCI BERSAMA -->
+        ${pilihans.length ? `
+          <tbody class="keep-together">
+            <tr>
+              <td></td>
+              <td colspan="3" style="font-weight:700; background:#f8fafc;">Mata Pelajaran Pilihan</td>
+            </tr>
+            ${pilihans.map(m => renderMapelRow(m.no, m.name, m.key)).join('')}
+          </tbody>
+        ` : ''}
+
+        <!-- Grup Muatan Lokal + seluruh isinya DIKUNCI BERSAMA -->
+        ${muloks.length ? `
+          <tbody class="keep-together">
+            <tr>
+              <td></td>
+              <td colspan="3" style="font-weight:700; background:#f8fafc;">Muatan Lokal</td>
+            </tr>
+            ${muloks.map(m => renderMapelRow(m.no, m.name, m.key)).join('')}
+          </tbody>
+        ` : ''}
+      </table>
+
+      <!-- Kokurikuler (langsung mengalir rapat tanpa spasi kosong besar) -->
+      <div class="avoid-break" style="border:1px solid #000; font-size:9.2pt; margin-bottom:10px;">
+        <div style="text-align:center; font-weight:700; padding:3.5px; border-bottom:3px double #000; background:#f8fafc;">Kokurikuler</div>
+        ${koku.pembuka || koku.dimDescs.length ? `
+          ${koku.pembuka ? `<div class="dotted-line" style="text-align:center;">${escapeHtml(koku.pembuka)}</div>` : ''}
+          ${koku.dimDescs.map((d, idx) => `<div style="padding:3.5px 6px; text-align:center; ${idx < koku.dimDescs.length - 1 ? 'border-bottom:1px dotted #000;' : ''}">${escapeHtml(d)}</div>`).join('')}
+        ` : `<div style="padding:6px; text-align:center;">-</div>`}
+      </div>
+
+      <!-- Ekstrakurikuler -->
+      <table class="rapor-table avoid-break" style="margin-bottom:10px;">
+        <thead>
+          <tr>
+            <th style="width:32px;">No.</th>
+            <th style="width:178px;">Ekstrakurikuler</th>
+            <th>Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${ekskulRows.map((ek, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${escapeHtml(ek.name)}</td>
+              <td>${escapeHtml(ek.ket)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <!-- Ketidakhadiran & Catatan Wali Kelas -->
+      <div class="avoid-break" style="display:flex; gap:10px; margin-bottom:10px; align-items:stretch;">
+        <div style="width:38%;">
+          <table class="rapor-table">
+            <thead>
+              <tr><th colspan="3">Ketidakhadiran</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="width:62%;">Sakit</td><td style="text-align:center; width:18%;">${hadir.sakit || 0}</td><td style="width:20%;">hari</td></tr>
+              <tr><td>Izin</td><td style="text-align:center;">${hadir.izin || 0}</td><td>hari</td></tr>
+              <tr><td>Tanpa Keterangan</td><td style="text-align:center;">${hadir.alpha || 0}</td><td>hari</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="width:62%; border:1px solid #000; display:flex; flex-direction:column;">
+          <div style="text-align:center; font-weight:700; padding:3.5px; border-bottom:3px double #000; font-size:9.2pt; background:#f8fafc;">Catatan Wali Kelas</div>
+          <div style="padding:6px 8px; text-align:center; flex:1; display:flex; align-items:center; justify-content:center; font-size:9.2pt;">
+            ${escapeHtml(hadir.catatan || '-')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Tanggapan Orang Tua / Wali Murid -->
+      <div class="avoid-break" style="border:1px solid #000; margin-bottom:10px; font-size:9.2pt;">
+        <div style="text-align:center; font-weight:700; padding:3.5px; border-bottom:3px double #000; background:#f8fafc;">Tanggapan Orang Tua / Wali Murid</div>
+        <div class="dotted-line">&nbsp;</div>
+        <div class="dotted-line">&nbsp;</div>
+        <div style="min-height:18px; padding:3px 6px;">&nbsp;</div>
+      </div>
+
+      ${semesterNum === 2 ? `
+        <div class="avoid-break" style="border:1px solid #000; padding:6px 10px; margin-bottom:12px; font-size:9.2pt;">
+          <div style="font-weight:700; margin-bottom:2px;">Keputusan :</div>
+          <div>Berdasarkan pencapaian seluruh kompetensi pada semester 1 dan 2, peserta didik dinyatakan:</div>
+          <div style="font-weight:800; font-size:10pt; margin-top:3px; text-transform:uppercase;">${escapeHtml(hadir.keputusan || 'NAIK KE KELAS VIII')}</div>
+        </div>
+      ` : ''}
+
+      <!-- Tanda Tangan -->
+      <div class="avoid-break" style="margin-top:14px; font-size:9.2pt;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td style="width:50%; text-align:center; vertical-align:top;">
+              <div>&nbsp;</div>
+              <div>Orang Tua Murid</div>
+              <div style="height:52px;"></div>
+              <div>....................................................</div>
+            </td>
+            <td style="width:50%; text-align:center; vertical-align:top;">
+              <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglRapor)}</div>
+              <div>Wali Kelas</div>
+              <div style="height:52px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaWali)}</div>
+              <div>NIP ${escapeHtml(p.nipWali)}</div>
+            </td>
+          </tr>
+        </table>
+
+        ${semesterNum === 2 ? `
+          <div style="text-align:center; margin-top:12px;">
+            <div>Mengetahui,</div>
+            <div>Kepala Sekolah</div>
+            <div style="height:52px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaKS)}</div>
+            <div>NIP ${escapeHtml(p.nipKS)}</div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderCetakRapor(container, semesterNum) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  container.innerHTML = `
+    ${renderPrintToolbar(semesterNum === 1 ? 'rapor1' : 'rapor2', `Cetak Rapor Semester ${semesterNum} (Format Rapat A4)`)}
+    <div class="overflow-x-auto pb-8">
+      ${st ? buildRaporHTML(st, semesterNum) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   16. MODUL H3: IDENTITAS RAPOR & KETERANGAN DIRI MURID (1 s.d. 18)
+   ========================================================================= */
+function buildIdentitasSekolahHTML(extraClass = '') {
+  const s = APP_STATE.sekolah;
+  return `
+    <div id="print-sec-sekolah" class="a4-sheet print-page-break ${extraClass}">
+      <div style="text-align:center; font-weight:700; font-size:14pt; margin:20px 0 28px 0; line-height:1.4;">
+        ${s.dinas ? `<div style="font-size:11pt; font-weight:600; text-transform:uppercase; margin-bottom:4px;">${escapeHtml(s.dinas)}</div>` : ''}
+        <div>RAPOR</div>
+        <div>SEKOLAH MENENGAH PERTAMA</div>
+      </div>
+
+      <table style="width:92%; margin:0 auto; border-collapse:collapse; font-size:10.5pt; line-height:2.05;">
+        <tr><td style="width:34%;">Nama Sekolah</td><td style="width:3%;">:</td><td style="font-weight:700;">${escapeHtml(s.nama)}</td></tr>
+        <tr><td>NPSN</td><td>:</td><td>${escapeHtml(s.npsn)}</td></tr>
+        <tr><td>NIS/NSS/NDS</td><td>:</td><td>${escapeHtml(s.nisNssNds)}</td></tr>
+        <tr><td>Alamat Sekolah</td><td>:</td><td>${escapeHtml(s.alamat)}</td></tr>
+        <tr><td></td><td></td><td>Kode Pos : ${escapeHtml(s.kodePos || '-')}, &nbsp;&nbsp;&nbsp; Telp. ${escapeHtml(s.telepon || '-')}</td></tr>
+        <tr><td>Kelurahan / Desa</td><td>:</td><td>${escapeHtml(s.kelurahan)}</td></tr>
+        <tr><td>Kecamatan</td><td>:</td><td>${escapeHtml(s.kecamatan)}</td></tr>
+        <tr><td>Kota/Kabupaten</td><td>:</td><td>${escapeHtml(s.kabKota)}</td></tr>
+        <tr><td>Provinsi</td><td>:</td><td>${escapeHtml(s.provinsi)}</td></tr>
+        <tr><td>Website</td><td>:</td><td>${escapeHtml(s.website)}</td></tr>
+        <tr><td>E-mail</td><td>:</td><td>${escapeHtml(s.email)}</td></tr>
+        <tr><td>Instansi / Penyelenggara</td><td>:</td><td>${escapeHtml(s.dinas || '-')}</td></tr>
+      </table>
+    </div>
+  `;
+}
+
+function buildKeteranganDiriHTML(st, extraClass = '') {
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  const alamatSiswa = [st.dusun, st.rt ? `RT.${st.rt}` : '', st.rw ? `RW.${st.rw}` : ''].filter(Boolean).join(' ');
+  const desaKecSiswa = [st.desa, st.kecamatan].filter(Boolean).join(', ');
+  const alamatOrtu = [st.ortuDusun, st.ortuRt ? `RT.${st.ortuRt}` : '', st.ortuRw ? `RW.${st.ortuRw}` : '', st.ortuDesa, st.ortuKec, st.ortuKab].filter(Boolean).join(', ');
+  const alamatWali = [st.waliDusun, st.waliRt ? `RT.${st.waliRt}` : '', st.waliRw ? `RW.${st.waliRw}` : '', st.waliDesa].filter(Boolean).join(', ');
+
+  return `
+    <div id="print-sec-ketdiri" class="a4-sheet print-page-break ${extraClass}">
+      <div style="text-align:center; font-weight:700; font-size:13pt; margin:6px 0 18px 0; letter-spacing:0.3px;">
+        KETERANGAN DIRI MURID
+      </div>
+
+      <table style="width:96%; margin:0 auto; border-collapse:collapse; font-size:9.8pt; line-height:1.68;">
+        <tr><td style="width:5%;">1</td><td style="width:36%;">Nama Peserta Didik (Lengkap)</td><td style="width:3%;">:</td><td style="font-weight:700;">${escapeHtml(st.nama)}</td></tr>
+        <tr><td>2</td><td>Nomor Induk/NISN</td><td>:</td><td>${escapeHtml(st.nis || '-')} / ${escapeHtml(st.nisn || '-')}</td></tr>
+        <tr><td>3</td><td>Tempat, Tanggal Lahir</td><td>:</td><td>${escapeHtml(st.tempatLahir || '-')}, ${formatTanggalIndo(st.tanggalLahir)}</td></tr>
+        <tr><td>4</td><td>Jenis Kelamin</td><td>:</td><td>${st.jk === 'P' ? 'Perempuan' : 'Laki-laki'} (${escapeHtml(st.jk)})</td></tr>
+        <tr><td>5</td><td>Agama</td><td>:</td><td>${escapeHtml(st.agama)}</td></tr>
+        <tr><td>6</td><td>Status dalam Keluarga</td><td>:</td><td>${escapeHtml(st.statusKeluarga || '-')}</td></tr>
+        <tr><td>7</td><td>Anak ke</td><td>:</td><td>${escapeHtml(st.anakKe || '-')}</td></tr>
+        <tr><td>8</td><td>Alamat Peserta Didik</td><td>:</td><td>${escapeHtml(alamatSiswa || '-')}</td></tr>
+        <tr><td>9</td><td>Kecamatan</td><td>:</td><td>${escapeHtml(desaKecSiswa || '-')}</td></tr>
+        <tr><td>10</td><td>Kabupaten/Kota</td><td>:</td><td>${escapeHtml(st.kabKota || '-')}</td></tr>
+        <tr><td>11</td><td>Nama Orang Tua</td><td>:</td><td></td></tr>
+        <tr><td></td><td style="padding-left:14px;">a. Ayah</td><td>:</td><td>${escapeHtml(st.namaAyah || '-')}</td></tr>
+        <tr><td></td><td style="padding-left:14px;">b. Ibu</td><td>:</td><td>${escapeHtml(st.namaIbu || '-')}</td></tr>
+        <tr><td>12</td><td>Alamat Orang Tua</td><td>:</td><td>${escapeHtml(alamatOrtu || '-')}</td></tr>
+        <tr><td>13</td><td>Nomor Telepon Rumah</td><td>:</td><td>${escapeHtml(st.noTelp || '-')}</td></tr>
+        <tr><td>14</td><td>Pekerjaan Orang Tua</td><td>:</td><td></td></tr>
+        <tr><td></td><td style="padding-left:14px;">a. Ayah</td><td>:</td><td>${escapeHtml(st.kerjaAyah || '-')}</td></tr>
+        <tr><td></td><td style="padding-left:14px;">b. Ibu</td><td>:</td><td>${escapeHtml(st.kerjaIbu || '-')}</td></tr>
+        <tr><td>15</td><td>Nama Wali Siswa</td><td>:</td><td>${escapeHtml(st.namaWali || '-')}</td></tr>
+        <tr><td>16</td><td>Alamat Wali Siswa</td><td>:</td><td>${escapeHtml(alamatWali || '-')}</td></tr>
+        <tr><td>17</td><td>Nomor Telepon Wali Siswa</td><td>:</td><td>${escapeHtml(st.waliTelp || '-')}</td></tr>
+        <tr><td>18</td><td>Pekerjaan Wali Siswa</td><td>:</td><td>${escapeHtml(st.waliKerja || '-')}</td></tr>
+      </table>
+
+      <div class="avoid-break" style="display:flex; justify-content:space-between; align-items:flex-end; width:88%; margin:28px auto 0 auto; font-size:9.8pt;">
+        <div style="width:30mm; height:40mm; border:1px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; font-size:9pt; color:#475569;">
+          Pas Foto<br>3 x 4
+        </div>
+        <div style="text-align:left; min-width:220px;">
+          <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglMasuk)}</div>
+          <div>Kepala Sekolah,</div>
+          <div style="height:60px;"></div>
+          <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaKS)}</div>
+          <div>NIP ${escapeHtml(p.nipKS)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildIdentitasHTML(st) {
+  return buildIdentitasSekolahHTML() + buildKeteranganDiriHTML(st);
+}
+
+function printIdentitasSelective(mode) {
+  const sec1 = document.getElementById('print-sec-sekolah');
+  const sec2 = document.getElementById('print-sec-ketdiri');
+  if (!sec1 || !sec2) { window.print(); return; }
+  sec1.classList.remove('print-hide-section');
+  sec2.classList.remove('print-hide-section');
+  if (mode === 'sekolah') sec2.classList.add('print-hide-section');
+  else if (mode === 'ketdiri') sec1.classList.add('print-hide-section');
+  window.print();
+  setTimeout(() => {
+    sec1.classList.remove('print-hide-section');
+    sec2.classList.remove('print-hide-section');
+  }, 500);
+}
+
+function renderIdentitasRapor(container) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const total = APP_STATE.students.length;
+  const num = total > 0 ? SELECTED_STUDENT_IDX + 1 : 0;
+
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-xs font-bold text-slate-700 uppercase">Identitas Rapor</span>
+        <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
+          <div class="px-3 py-1.5 bg-blue-900 text-white text-xs font-extrabold min-w-[44px] text-center">${num}</div>
+          <div class="flex flex-col border-l border-slate-300">
+            <button onclick="stepStudent(-1, 'identitas')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none border-b border-slate-300"><i class="fa-solid fa-caret-up"></i></button>
+            <button onclick="stepStudent(1, 'identitas')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none"><i class="fa-solid fa-caret-down"></i></button>
+          </div>
+        </div>
+        <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('identitas');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
+          ${APP_STATE.students.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.agama)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="printIdentitasSelective('sekolah')" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-school"></i> Cetak Identitas Sekolah
+        </button>
+        <button onclick="printIdentitasSelective('ketdiri')" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-address-card"></i> Cetak Keterangan Diri Murid
+        </button>
+        <button onclick="printIdentitasSelective('both')" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-print"></i> Cetak Keduanya (Hal 1 & 2)
+        </button>
+      </div>
+    </div>
+    <div class="overflow-x-auto pb-8">
+      ${st ? buildIdentitasHTML(st) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+    </div>
+  `;
+}
+
+function renderKeteranganDiriMurid(container) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  container.innerHTML = `
+    ${renderPrintToolbar('ketdiri', 'Keterangan Diri Murid (1 s.d. 18)')}
+    <div class="overflow-x-auto pb-8">
+      ${st ? buildKeteranganDiriHTML(st) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   17. MODUL H4: LEMBAR MUTASI (KELUAR & MASUK)
+   ========================================================================= */
+function buildMutasiHTML(st) {
+  const nama = st ? st.nama : '........................................................';
+  const s = APP_STATE.sekolah;
+
+  return `
+    <div class="a4-sheet print-page-break">
+      <div style="text-align:center; font-weight:700; font-size:13pt; margin-bottom:14px;">KETERANGAN PINDAH SEKOLAH</div>
+      <div style="margin-bottom:10px; font-size:10pt;">Nama Peserta Didik : <strong>${escapeHtml(nama)}</strong></div>
+
+      <table class="rapor-table">
+        <thead>
+          <tr><th colspan="4" style="background:#f1f5f9;">KELUAR</th></tr>
+          <tr style="background:#f8fafc;">
+            <th style="width:16%;">Tanggal</th>
+            <th style="width:16%;">Kelas yang ditinggalkan</th>
+            <th style="width:28%;">Sebab-sebab Keluar atau Atas Permintaan (Tertulis)</th>
+            <th style="width:40%;">Tanda Tangan Kepala Sekolah, Stempel Sekolah, dan Tanda Tangan Orang Tua/Wali</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${[1,2,3].map(() => `
+            <tr>
+              <td style="height:175px;"></td>
+              <td></td>
+              <td></td>
+              <td style="vertical-align:top; padding:8px 10px; font-size:9pt;">
+                <div>...................................., ......................</div>
+                <div>Kepala Sekolah,</div>
+                <div style="height:46px;"></div>
+                <div>..................................................</div>
+                <div>NIP.</div>
+                <div style="margin-top:12px;">Orang Tua/Wali,</div>
+                <div style="height:36px;"></div>
+                <div>..................................................</div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="a4-sheet print-page-break">
+      <div style="text-align:center; font-weight:700; font-size:13pt; margin-bottom:14px;">KETERANGAN PINDAH SEKOLAH</div>
+      <div style="margin-bottom:10px; font-size:10pt;">Nama Peserta Didik : <strong>${escapeHtml(nama)}</strong></div>
+
+      <table class="rapor-table">
+        <thead>
+          <tr><th colspan="3" style="background:#f1f5f9;">MASUK</th></tr>
+          <tr style="background:#f8fafc;">
+            <th style="width:8%;">No.</th>
+            <th style="width:52%;">Keterangan Masuk</th>
+            <th style="width:40%;">Tanda Tangan Kepala Sekolah & Stempel Sekolah</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${[1,2,3].map(n => `
+            <tr>
+              <td style="text-align:center; vertical-align:top; padding-top:10px;">${n}</td>
+              <td style="vertical-align:top; padding:8px 10px; font-size:9.5pt; line-height:1.9;">
+                <div>1. Nama Peserta Didik : .........................................</div>
+                <div>2. Nomor Induk : ..................................................</div>
+                <div>3. Nama Sekolah : ................................................</div>
+                <div>4. Masuk di Sekolah ini :</div>
+                <div style="padding-left:16px;">a. Tanggal : ......................................................</div>
+                <div style="padding-left:16px;">b. Di Kelas : .....................................................</div>
+                <div>5. Tahun Pelajaran : ............................................</div>
+              </td>
+              <td style="vertical-align:top; padding:8px 10px; font-size:9pt;">
+                <div>${escapeHtml(s.kabKota)}, ..............................</div>
+                <div>Kepala Sekolah,</div>
+                <div style="height:65px;"></div>
+                <div>..................................................</div>
+                <div>NIP.</div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderLembarMutasi(container) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  container.innerHTML = `
+    ${renderPrintToolbar('mutasi', 'Lembar Mutasi (Pindah Sekolah)')}
+    <div class="overflow-x-auto pb-8">
+      ${buildMutasiHTML(st)}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   18. MODUL H5: COVER RAPOR
+   ========================================================================= */
+function buildCoverHTML(st) {
+  const s = APP_STATE.sekolah;
+  const logoHtml = s.logoDataUrl
+    ? `<img src="${s.logoDataUrl}" style="width:44mm; height:44mm; object-fit:contain; margin:0 auto;">`
+    : `<div style="width:44mm; height:44mm; margin:0 auto; border:2px solid #1e3a8a; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#1e3a8a;">
+         <i class="fa-solid fa-graduation-cap" style="font-size:44px; margin-bottom:6px;"></i>
+         <div style="font-size:8pt; font-weight:700; letter-spacing:1px;">TUT WURI HANDAYANI</div>
+       </div>`;
+
+  return `
+    <div class="a4-sheet print-page-break" style="display:flex; flex-direction:column; justify-content:space-between; text-align:center; border:3px double #000; padding:18mm 16mm;">
+      <div style="margin-top:8mm;">
+        <div style="font-size:16pt; font-weight:800; letter-spacing:1px;">LAPORAN HASIL BELAJAR</div>
+        <div style="font-size:15pt; font-weight:700; margin-top:4px;">SEKOLAH MENENGAH PERTAMA</div>
+        <div style="font-size:12pt; font-weight:700; margin-top:2px;">( SMP )</div>
+      </div>
+
+      <div style="margin:12mm 0;">${logoHtml}</div>
+
+      <div style="width:82%; margin:0 auto;">
+        <div style="font-size:10.5pt; margin-bottom:6px;">Nama Peserta Didik :</div>
+        <div style="border:1.5px solid #000; padding:8px 12px; font-size:12.5pt; font-weight:800; margin-bottom:14px; text-transform:uppercase;">
+          ${escapeHtml(st.nama)}
+        </div>
+
+        <div style="font-size:10.5pt; margin-bottom:6px;">NIS / NISN :</div>
+        <div style="border:1.5px solid #000; padding:7px 12px; font-size:11.5pt; font-weight:700;">
+          ${escapeHtml(st.nis || '-')} / ${escapeHtml(st.nisn || '-')}
+        </div>
+      </div>
+
+      <div style="margin-bottom:8mm; font-size:12pt; font-weight:700; line-height:1.5;">
+        ${s.dinas ? `<div style="text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
+        <div style="font-size:13pt; text-transform:uppercase;">${escapeHtml(s.nama)}</div>
+        <div style="font-size:10pt; font-weight:400;">${escapeHtml(s.kabKota)} - ${escapeHtml(s.provinsi)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCoverRapor(container) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-image"></i> Upload Logo Tut Wuri / Sekolah / Yayasan
+          <input type="file" accept="image/*" class="hidden" onchange="uploadLogoSekolah(event, 'cover')">
+        </label>
+        ${APP_STATE.sekolah.logoDataUrl ? `<button onclick="APP_STATE.sekolah.logoDataUrl=''; saveState(); navigate('cover');" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-semibold">Hapus Logo</button>` : ''}
+      </div>
+      <span class="text-xs text-slate-500">Logo tersimpan otomatis untuk Cover Rapor & Cetak Masal.</span>
+    </div>
+    ${renderPrintToolbar('cover', 'Cover Rapor')}
+    <div class="overflow-x-auto pb-8">
+      ${st ? buildCoverHTML(st) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+    </div>
+  `;
+}
+
+function uploadLogoSekolah(event, returnView = 'cover') {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    APP_STATE.sekolah.logoDataUrl = e.target.result;
+    saveState();
+    navigate(returnView);
+    showToast('Logo sekolah berhasil diunggah!');
+  };
+  reader.readAsDataURL(file);
+}
+
+/* =========================================================================
+   19. MODUL H6: LABEL NAMA RAPOR
+   ========================================================================= */
+function renderLabelRapor(container) {
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-slate-800 text-sm">Label Nama Sampul Rapor</h3>
+        <p class="text-xs text-slate-500">Siap dicetak dan ditempel pada sampul map rapor siswa.</p>
+      </div>
+      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+        <i class="fa-solid fa-print"></i> Cetak Label (A4)
+      </button>
+    </div>
+
+    <div class="overflow-x-auto pb-8">
+      <div class="a4-sheet">
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10mm;">
+          ${APP_STATE.students.map((st, idx) => `
+            <div class="avoid-break" style="border:2px solid #000; padding:10px 12px; text-align:center; border-radius:4px;">
+              <div style="font-size:8.5pt; font-weight:700; text-transform:uppercase; color:#334155;">${escapeHtml(s.nama)}</div>
+              <div style="font-size:11pt; font-weight:800; margin:6px 0; text-transform:uppercase; border-top:1px solid #000; border-bottom:1px solid #000; padding:4px 0;">
+                ${escapeHtml(st.nama)}
+              </div>
+              <div style="font-size:9pt;">NIS: ${escapeHtml(st.nis || '-')} &nbsp;|&nbsp; NISN: ${escapeHtml(st.nisn || '-')}</div>
+              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(p.kelas)}</strong> &nbsp;|&nbsp; No. Absen: <strong>${idx + 1}</strong></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   20. MODUL H7: BUKU INDUK
+   ========================================================================= */
+function renderBukuInduk(container) {
+  const st = APP_STATE.students[SELECTED_STUDENT_IDX];
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  const mapels = getActiveReportMapels();
+
+  container.innerHTML = `
+    ${renderPrintToolbar('bukuinduk', 'Buku Induk Peserta Didik')}
+    <div class="overflow-x-auto pb-8">
+      ${st ? `
+        <div class="a4-sheet">
+          <div style="text-align:center; font-weight:700; font-size:12pt; border-bottom:3px double #000; padding-bottom:6px; margin-bottom:12px;">
+            ${s.dinas ? `<div style="font-size:9.5pt; font-weight:600; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
+            <div>LEMBAR BUKU INDUK PESERTA DIDIK</div>
+            <div style="font-size:10pt;">${escapeHtml(s.nama)} — NPSN: ${escapeHtml(s.npsn)}</div>
+          </div>
+
+          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">A. KETERANGAN PRIBADI & ORANG TUA</div>
+          <table class="rapor-table" style="margin-bottom:12px; font-size:9pt;">
+            <tr><td style="width:28%;">Nama Lengkap</td><td style="width:32%; font-weight:700;">${escapeHtml(st.nama)}</td><td style="width:18%;">NIS / NISN</td><td>${escapeHtml(st.nis)} / ${escapeHtml(st.nisn)}</td></tr>
+            <tr><td>Tempat, Tanggal Lahir</td><td>${escapeHtml(st.tempatLahir)}, ${formatTanggalIndo(st.tanggalLahir)}</td><td>Jenis Kelamin</td><td>${st.jk === 'P' ? 'Perempuan' : 'Laki-laki'}</td></tr>
+            <tr><td>Agama</td><td>${escapeHtml(st.agama)}</td><td>Anak ke / Status</td><td>${escapeHtml(st.anakKe || '-')} / ${escapeHtml(st.statusKeluarga || '-')}</td></tr>
+            <tr><td>Alamat Siswa</td><td colspan="3">${escapeHtml([st.dusun, st.rt ? 'RT '+st.rt : '', st.rw ? 'RW '+st.rw : '', st.desa, st.kecamatan, st.kabKota].filter(Boolean).join(', '))}</td></tr>
+            <tr><td>Nama Ayah / Pekerjaan</td><td>${escapeHtml(st.namaAyah || '-')} (${escapeHtml(st.kerjaAyah || '-')})</td><td>Nama Ibu / Kerja</td><td>${escapeHtml(st.namaIbu || '-')} (${escapeHtml(st.kerjaIbu || '-')})</td></tr>
+            <tr><td>No. Telepon Rumah/HP</td><td>${escapeHtml(st.noTelp || '-')}</td><td>Nama Wali</td><td>${escapeHtml(st.namaWali || '-')}</td></tr>
+          </table>
+
+          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(p.kelas)} • ${escapeHtml(p.semester)})</div>
+          <table class="rapor-table" style="margin-bottom:14px; font-size:9pt;">
+            <thead>
+              <tr>
+                <th style="width:32px;">No</th>
+                <th>Mata Pelajaran</th>
+                <th style="width:70px;">Nilai Akhir</th>
+                <th style="width:110px;">Predikat KKTP</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mapels.map((m, i) => {
+                const c = calcMapelStudent(m.key, st);
+                return `
+                  <tr>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td>${escapeHtml(m.name)}</td>
+                    <td style="text-align:center; font-weight:700;">${c.nr !== null ? c.nr : '-'}</td>
+                    <td style="text-align:center;">${c.nr !== null ? escapeHtml(getPredikat(c.nr)) : '-'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:20px; font-size:9.5pt;">
+            <div style="text-align:center; min-width:210px;">
+              <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglRapor)}</div>
+              <div>Kepala Sekolah,</div>
+              <div style="height:52px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaKS)}</div>
+              <div>NIP ${escapeHtml(p.nipKS)}</div>
+            </div>
+          </div>
+        </div>
+      ` : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   21. MODUL I1: LEGER NILAI (+ EKSPOR EXCEL)
+   ========================================================================= */
+function renderLegerNilai(container) {
+  const mapels = getActiveReportMapels();
+  const { rows } = calcAllRankings();
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(p.kelas)}</h3>
+        <p class="text-xs text-slate-500">Rekap angka seluruh mata pelajaran aktif, Jumlah, Rata-rata, Ketidakhadiran, dan Peringkat.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="exportLegerExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-file-excel"></i> Ekspor Leger (.xlsx)
+        </button>
+        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-print"></i> Cetak Leger
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 overflow-x-auto">
+      <div class="text-center mb-3">
+        ${s.dinas ? `<div class="text-xs font-semibold text-slate-700 uppercase">${escapeHtml(s.dinas)}</div>` : ''}
+        <div class="font-bold text-sm uppercase">LEGER NILAI RAPOR — ${escapeHtml(s.nama)}</div>
+        <div class="text-xs text-slate-600">Kelas: ${escapeHtml(p.kelas)} | Semester: ${escapeHtml(p.semester)} | Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+      </div>
+      <table class="rapor-table" style="font-size:8.5pt;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th rowspan="2">No</th>
+            <th rowspan="2">NIS</th>
+            <th rowspan="2" style="min-width:150px;">Nama Siswa</th>
+            <th rowspan="2">L/P</th>
+            <th colspan="${mapels.length}">Nilai Mata Pelajaran</th>
+            <th rowspan="2">Jml</th>
+            <th rowspan="2">Rata2</th>
+            <th rowspan="2">Rank</th>
+            <th colspan="3">Absensi</th>
+          </tr>
+          <tr style="background:#f8fafc;">
+            ${mapels.map(m => `<th title="${escapeHtml(m.name)}">${escapeHtml(m.short)}</th>`).join('')}
+            <th>S</th><th>I</th><th>A</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, idx) => {
+            const h = APP_STATE.kehadiran[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td style="text-align:center;">${escapeHtml(r.student.nis)}</td>
+                <td style="font-weight:600;">${escapeHtml(r.student.nama)}</td>
+                <td style="text-align:center;">${escapeHtml(r.student.jk)}</td>
+                ${mapels.map(m => `<td style="text-align:center;">${r.mapelNRs[m.key] !== null ? r.mapelNRs[m.key] : '-'}</td>`).join('')}
+                <td style="text-align:center; font-weight:700; background:#eff6ff;">${r.count > 0 ? r.total : '-'}</td>
+                <td style="text-align:center; font-weight:700;">${r.count > 0 ? r.avg.toFixed(1) : '-'}</td>
+                <td style="text-align:center; font-weight:800; color:#1d4ed8;">${r.rank}</td>
+                <td style="text-align:center;">${h.sakit || 0}</td>
+                <td style="text-align:center;">${h.izin || 0}</td>
+                <td style="text-align:center;">${h.alpha || 0}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function exportLegerExcel() {
+  const mapels = getActiveReportMapels();
+  const { rows } = calcAllRankings();
+  const headers = ['No', 'NIS', 'NISN', 'Nama Siswa', 'L/P', 'Agama', ...mapels.map(m => m.name), 'Jumlah', 'Rata-rata', 'Peringkat', 'Sakit', 'Izin', 'Alpha'];
+  const data = rows.map((r, idx) => {
+    const h = APP_STATE.kehadiran[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
+    return [
+      idx + 1, r.student.nis, r.student.nisn, r.student.nama, r.student.jk, r.student.agama,
+      ...mapels.map(m => r.mapelNRs[m.key] ?? ''),
+      r.count > 0 ? r.total : '',
+      r.count > 0 ? Number(r.avg.toFixed(2)) : '',
+      r.rank, h.sakit || 0, h.izin || 0, h.alpha || 0
+    ];
+  });
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Leger Nilai');
+  XLSX.writeFile(wb, `Leger_Nilai_${(APP_STATE.periodik.kelas || 'SMP').replace(/\s+/g,'_')}.xlsx`);
+  showToast('Leger Nilai berhasil diekspor ke Excel!');
+}
+
+/* =========================================================================
+   22. MODUL I2: DAFTAR PENERIMAAN RAPOR
+   ========================================================================= */
+function renderPenerimaanRapor(container) {
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-slate-800 text-sm">Daftar Penerimaan / Pengambilan Rapor</h3>
+        <p class="text-xs text-slate-500">Lembar bukti tanda tangan orang tua/wali saat mengambil buku rapor.</p>
+      </div>
+      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+        <i class="fa-solid fa-print"></i> Cetak Daftar (A4)
+      </button>
+    </div>
+
+    <div class="overflow-x-auto pb-8">
+      <div class="a4-sheet">
+        <div style="text-align:center; font-weight:700; font-size:12pt; margin-bottom:14px;">
+          ${s.dinas ? `<div style="font-size:9.5pt; font-weight:600; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
+          <div>DAFTAR PENERIMAAN RAPOR PESERTA DIDIK</div>
+          <div style="font-size:10.5pt;">${escapeHtml(s.nama)}</div>
+          <div style="font-size:9.5pt; font-weight:400;">Kelas: ${escapeHtml(p.kelas)} &nbsp;|&nbsp; Semester: ${escapeHtml(p.semester)} &nbsp;|&nbsp; Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+        </div>
+
+        <table class="rapor-table">
+          <thead>
+            <tr>
+              <th style="width:36px;">No</th>
+              <th style="width:90px;">NIS</th>
+              <th>Nama Peserta Didik</th>
+              <th style="width:160px;">Nama Orang Tua / Wali</th>
+              <th style="width:95px;">Tanggal</th>
+              <th style="width:140px;">Tanda Tangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${APP_STATE.students.map((st, i) => `
+              <tr>
+                <td style="text-align:center; height:32px;">${i + 1}</td>
+                <td style="text-align:center;">${escapeHtml(st.nis)}</td>
+                <td>${escapeHtml(st.nama)}</td>
+                <td>${escapeHtml(st.namaAyah || st.namaIbu || st.namaWali || '')}</td>
+                <td></td>
+                <td style="font-size:8.5pt; color:#64748b; ${i % 2 === 1 ? 'padding-left:60px;' : ''}">${i + 1}.</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:24px; font-size:9.5pt;">
+          <div style="text-align:center; min-width:210px;">
+            <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglRapor)}</div>
+            <div>Wali Kelas,</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaWali)}</div>
+            <div>NIP ${escapeHtml(p.nipWali)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   23. MODUL I3: GRAFIK PRESTASI (CHART.JS)
+   ========================================================================= */
+function renderGrafikPrestasi(container) {
+  const { rows } = calcAllRankings();
+  const mapels = getActiveReportMapels();
+
+  container.innerHTML = `
+    <div class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Nilai Rata-rata per Siswa</h3>
+          <p class="text-xs text-slate-500 mb-4">Perbandingan rata-rata nilai akhir seluruh mata pelajaran aktif.</p>
+          <div class="h-72"><canvas id="chart-siswa"></canvas></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Rata-rata Kelas per Mata Pelajaran</h3>
+          <p class="text-xs text-slate-500 mb-4">Memantau capaian ketuntasan kelas pada tiap mata pelajaran.</p>
+          <div class="h-72"><canvas id="chart-mapel"></canvas></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const ctx1 = document.getElementById('chart-siswa').getContext('2d');
+  CHART_INSTANCES.push(new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.student.panggilan || r.student.nama.split(' ')[0]),
+      datasets: [{
+        label: 'Rata-rata Nilai',
+        data: rows.map(r => Number(r.avg.toFixed(1))),
+        backgroundColor: 'rgba(37, 99, 235, 0.8)',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100 } }
+    }
+  }));
+
+  const mapelAvgs = mapels.map(m => {
+    const vals = rows.map(r => r.mapelNRs[m.key]).filter(v => v !== null);
+    return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)) : 0;
+  });
+
+  const ctx2 = document.getElementById('chart-mapel').getContext('2d');
+  CHART_INSTANCES.push(new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: mapels.map(m => m.short),
+      datasets: [{
+        label: 'Rata-rata Kelas',
+        data: mapelAvgs,
+        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100 } }
+    }
+  }));
+}
+
+/* =========================================================================
+   24. MODUL I4: CETAK MASAL (MULTI-DOKUMEN SEMUA SISWA SEKALIGUS)
+   ========================================================================= */
+function toggleMassPrintType(key, checked) {
+  MASS_PRINT_TYPES[key] = checked;
+  navigate('cetakmasal');
+}
+
+function renderCetakMasal(container) {
+  const types = [
+    { id: 'cover',     label: 'Cover Rapor' },
+    { id: 'idsekolah', label: 'Identitas Sekolah' },
+    { id: 'ketdiri',   label: 'Keterangan Diri Murid' },
+    { id: 'sem1',      label: 'Rapor Semester 1' },
+    { id: 'sem2',      label: 'Rapor Semester 2' },
+    { id: 'mutasi',    label: 'Lembar Mutasi' }
+  ];
+
+  const selectedCount = Object.values(MASS_PRINT_TYPES).filter(Boolean).length;
+  let pagesHtml = '';
+  if (selectedCount > 0) {
+    APP_STATE.students.forEach(st => {
+      if (MASS_PRINT_TYPES.cover)     pagesHtml += buildCoverHTML(st);
+      if (MASS_PRINT_TYPES.idsekolah) pagesHtml += buildIdentitasSekolahHTML();
+      if (MASS_PRINT_TYPES.ketdiri)   pagesHtml += buildKeteranganDiriHTML(st);
+      if (MASS_PRINT_TYPES.sem1)      pagesHtml += buildRaporHTML(st, 1);
+      if (MASS_PRINT_TYPES.sem2)      pagesHtml += buildRaporHTML(st, 2);
+      if (MASS_PRINT_TYPES.mutasi)    pagesHtml += buildMutasiHTML(st);
+    });
+  }
+
+  container.innerHTML = `
+    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Cetak Masal (${APP_STATE.students.length} Siswa)</h3>
+          <p class="text-xs text-slate-500">Centang satu atau beberapa dokumen yang ingin dicetak sekaligus secara berurutan per siswa.</p>
+        </div>
+        <button onclick="window.print()" ${selectedCount === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Cetak Semua (${APP_STATE.students.length} Siswa)
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+        ${types.map(t => {
+          const checked = !!MASS_PRINT_TYPES[t.id];
+          return `
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-2 ${checked ? 'bg-purple-700 text-white border-purple-700 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300'}">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMassPrintType('${t.id}', this.checked)" class="rounded accent-amber-400">
+              <span>${t.label}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="overflow-x-auto pb-8">
+      ${pagesHtml || '<div class="p-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200">Centang minimal satu jenis dokumen di atas untuk menampilkan pratinjau cetak masal.</div>'}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   25. INISIALISASI APLIKASI (CEK SESI LOGIN)
+   ========================================================================= */
+document.addEventListener('DOMContentLoaded', async () => {
+  // Coba hubungkan & tarik data terbaru dari Supabase Cloud sebelum login
+  await initSupabaseClient();
+
+  try {
+    const savedUserId = sessionStorage.getItem(SESSION_KEY);
+    if (savedUserId) {
+      const found = (APP_STATE.users || []).find(u => u.id === savedUserId);
+      if (found) {
+        CURRENT_USER = found;
+        hideLoginScreen();
+        updateAuthUI();
+        navigate('dashboard');
+        return;
+      }
+    }
+  } catch (e) {}
+  showLoginScreen();
+});
+</script>
+</body>
+</html>
