@@ -1,5 +1,5 @@
 
-index_rapor_pai_supabase-v5.html
+index_rapor_pai_supabase-v6.html
 
 100%
 <!DOCTYPE html>
@@ -1499,6 +1499,27 @@ function getMapelDisplayName(mapelKey) {
   return found ? found.name : mapelKey;
 }
 
+function isMapelActiveInConfig(mapelKey) {
+  const cfg = APP_STATE.mapelConfig || {};
+  if (mapelKey === 'seni2') return !!cfg.seni2Active;
+  if (mapelKey === 'koding') return !!cfg.kodingActive;
+  if (mapelKey === 'mulok1') return !!cfg.mulok1Active;
+  if (mapelKey === 'mulok2') return !!cfg.mulok2Active;
+  if (mapelKey === 'mulok3') return !!cfg.mulok3Active;
+  return true;
+}
+
+function getMapelTabLabel(m) {
+  const cfg = APP_STATE.mapelConfig || {};
+  if (m.key === 'seni1') return '10a ' + (cfg.seni1Name || 'Seni Rupa');
+  if (m.key === 'seni2') return '10b ' + (cfg.seni2Name || 'Seni Musik');
+  if (m.key === 'koding') return '11 ' + (cfg.kodingName || 'Koding');
+  if (m.key === 'mulok1') return '12 ' + (cfg.mulok1Name || 'Mulok 1');
+  if (m.key === 'mulok2') return '13 ' + (cfg.mulok2Name || 'Mulok 2');
+  if (m.key === 'mulok3') return '14 ' + (cfg.mulok3Name || 'Mulok 3');
+  return m.code;
+}
+
 function getActiveReportMapels() {
   const cfg = APP_STATE.mapelConfig || {};
   const list = [
@@ -1869,9 +1890,11 @@ function getAllowedNavIds() {
 }
 
 function getAllowedMapels() {
-  if (!CURRENT_USER || CURRENT_USER.role !== 'guru') return MAPEL_MASTER;
+  if (!CURRENT_USER || CURRENT_USER.role !== 'guru') {
+    return MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
+  }
   const assigned = Array.isArray(CURRENT_USER.mapels) ? CURRENT_USER.mapels : [];
-  const filtered = MAPEL_MASTER.filter(m => assigned.includes(m.key));
+  const filtered = MAPEL_MASTER.filter(m => assigned.includes(m.key) && isMapelActiveInConfig(m.key));
   return filtered.length > 0 ? filtered : [];
 }
 
@@ -2584,17 +2607,15 @@ function renderDashboard(container) {
           </div>
         </div>
 
-        <!-- Data Periodik, Wali Kelas, Kepala Sekolah, Tanggal -->
+        <!-- Data Periodik & Kepala Sekolah (Rapi Tanpa Duplikasi Wali Kelas) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-700 text-white px-4 py-2 text-xs font-bold uppercase">DATA PERIODIK & TANGGAL</div>
+            <div class="bg-emerald-700 text-white px-4 py-2 text-xs font-bold uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-days"></i> DATA PERIODIK
+            </div>
             <div class="p-3.5 space-y-2.5 text-xs">
-              ${renderFieldInput('Tahun Pelajaran', p.tahunPelajaran, "updatePeriodik('tahunPelajaran', this.value)")}
               <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kelas Aktif (Jenjang ${escapeHtml(activeCls.jenjang)})</label>
-                  <input type="text" value="${escapeHtml(activeCls.nama)}" disabled class="w-full border border-slate-200 bg-slate-100 rounded-lg px-2.5 py-1.5 font-bold text-slate-700">
-                </div>
+                ${renderFieldInput('Tahun Pelajaran', p.tahunPelajaran, "updatePeriodik('tahunPelajaran', this.value)")}
                 ${renderFieldInput('Fase', p.fase, "updatePeriodik('fase', this.value)")}
               </div>
               <div>
@@ -2617,14 +2638,18 @@ function renderDashboard(container) {
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-purple-700 text-white px-4 py-2 text-xs font-bold uppercase">WALI KELAS (${escapeHtml(activeCls.nama)}) & KEPALA SEKOLAH</div>
-            <div class="p-3.5 space-y-2.5 text-xs">
-              ${renderFieldInput('Nama Wali Kelas ' + activeCls.nama, activeWali.nama, "updateActiveClassWali('waliNama', this.value)")}
-              ${renderFieldInput('NIP/NIY/NUPTK Wali Kelas', activeWali.nip, "updateActiveClassWali('waliNip', this.value)")}
-              <hr class="border-slate-100 my-1">
-              ${renderFieldInput('Nama Kepala Sekolah', p.namaKS, "updatePeriodik('namaKS', this.value)")}
-              ${renderFieldInput('NIP/NIY/NUPTK Kepala Sekolah', p.nipKS, "updatePeriodik('nipKS', this.value)")}
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <div class="bg-purple-700 text-white px-4 py-2 text-xs font-bold uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-user-tie"></i> KEPALA SEKOLAH
+            </div>
+            <div class="p-3.5 space-y-2.5 text-xs flex-1 flex flex-col justify-between">
+              <div class="space-y-2.5">
+                ${renderFieldInput('Nama Kepala Sekolah', p.namaKS, "updatePeriodik('namaKS', this.value)")}
+                ${renderFieldInput('NIP/NIY/NUPTK Kepala Sekolah', p.nipKS, "updatePeriodik('nipKS', this.value)")}
+              </div>
+              <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[11px] text-indigo-800">
+                <i class="fa-solid fa-circle-info text-indigo-500 mr-1"></i> Data <strong>Wali Kelas & NIP</strong> per rombel dikelola terpusat pada panel <strong>Pengaturan Jenjang & Daftar Kelas</strong> di bawah.
+              </div>
             </div>
           </div>
         </div>
@@ -3132,7 +3157,7 @@ function openUserModal(userId = null) {
               <div class="bg-white rounded-lg border border-slate-200 p-2">
                 <label class="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" class="um_mapel_cb rounded accent-blue-600" value="${m.key}" ${isChecked ? 'checked' : ''} onchange="toggleMapelClassesRow('${m.key}', this.checked)">
-                  <span class="font-semibold text-slate-800"><strong>${escapeHtml(m.code)}</strong> — ${escapeHtml(getMapelDisplayName(m.key))}</span>
+                  <span class="font-semibold text-slate-800"><strong>${escapeHtml(getMapelTabLabel(m))}</strong> — ${escapeHtml(getMapelDisplayName(m.key))}</span>
                 </label>
                 <div id="um_mcls_${m.key}" class="${isChecked ? '' : 'hidden'} mt-2 pt-2 border-t border-slate-100 pl-5">
                   <div class="text-[10px] font-bold text-indigo-700 mb-1">Pilih Kelas untuk ${escapeHtml(m.short)} <span class="font-normal text-slate-400">(kosong = semua kelas)</span>:</div>
@@ -3607,7 +3632,7 @@ function renderDataTP(container) {
       <div class="flex flex-wrap gap-1.5">
         ${allowedMapels.map(m => {
           const active = ACTIVE_TP_MAPEL === m.key;
-          return `<button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(m.code)}</button>`;
+          return `<button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
         }).join('')}
       </div>
     </div>
@@ -3747,7 +3772,7 @@ function renderNilaiMapel(container) {
       <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
         ${allowedMapels.map(m => {
           const active = ACTIVE_NILAI_MAPEL === m.key;
-          return `<button onclick="openTeacherNilai('${m.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-amber-800 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(m.code)}</button>`;
+          return `<button onclick="openTeacherNilai('${m.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-amber-800 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
         }).join('')}
       </div>
 
@@ -5289,4 +5314,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan index_rapor_pai_supabase-v5.html.
+Menampilkan index_rapor_pai_supabase-v6.html.
