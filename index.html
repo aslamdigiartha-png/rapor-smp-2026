@@ -1,5 +1,5 @@
 
-index_rapor_pai_supabase-v6.html
+index_rapor_pai_supabase-v7.html
 
 100%
 <!DOCTYPE html>
@@ -1570,6 +1570,9 @@ function calcMapelStudent(mapelKey, st) {
     }
   });
 
+  if (rec.absensi !== '' && rec.absensi !== null && rec.absensi !== undefined && !isNaN(Number(rec.absensi))) {
+    allVals.push(Number(rec.absensi));
+  }
   if (rec.asts !== '' && rec.asts !== null && rec.asts !== undefined && !isNaN(Number(rec.asts))) {
     allVals.push(Number(rec.asts));
   }
@@ -3752,7 +3755,7 @@ function renderNilaiMapel(container) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(activeClsName)}</h3>
-          <p class="text-xs text-slate-500">NR = Rata-rata bulat dari nilai TP terisi + ASTS + ASAS. Capaian Maksimal & Minimum terbentuk otomatis dari nilai TP.</p>
+          <p class="text-xs text-slate-500">NR = Rata-rata bulat dari nilai TP terisi + Absensi (0–100) + ASTS + ASAS. Capaian Maksimal & Minimum terbentuk otomatis dari nilai TP.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="openLihatTPModal('${ACTIVE_NILAI_MAPEL}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
@@ -3794,6 +3797,7 @@ function renderNilaiMapel(container) {
               <th class="p-2 bg-slate-800 border border-slate-700 text-center w-10">No</th>
               <th class="p-2 bg-slate-800 border border-slate-700 text-left min-w-[190px]">Nama Siswa</th>
               ${Array.from({length: 10}, (_, i) => `<th class="p-2 bg-amber-800 border border-amber-900 text-center min-w-[82px]">TP${i+1}</th>`).join('')}
+              <th class="p-2 bg-cyan-700 border border-cyan-800 text-center min-w-[88px]" title="Persentase Kehadiran (0-100)">Absensi</th>
               <th class="p-2 bg-purple-700 border border-purple-800 text-center min-w-[84px]">ASTS</th>
               <th class="p-2 bg-emerald-700 border border-emerald-800 text-center min-w-[84px]">ASAS</th>
               <th class="p-2 bg-blue-900 border border-blue-950 text-center min-w-[72px]">NR</th>
@@ -3803,7 +3807,7 @@ function renderNilaiMapel(container) {
           </thead>
           <tbody>
             ${getActiveClassStudents().map((st, idx) => {
-              const rec = mapelScores[st.id] || { tp: Array(10).fill(''), asts: '', asas: '' };
+              const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
               const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st);
               return `
                 <tr class="border-b border-slate-200 hover:bg-blue-50/40">
@@ -3816,6 +3820,9 @@ function renderNilaiMapel(container) {
                       <input type="number" min="0" max="100" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input score-input">
                     </td>
                   `).join('')}
+                  <td class="p-1 border border-slate-200 bg-cyan-50/40 text-center min-w-[88px]">
+                    <input type="number" min="0" max="100" placeholder="0-100" value="${rec.absensi !== undefined ? rec.absensi : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" class="excel-input score-input">
+                  </td>
                   <td class="p-1 border border-slate-200 bg-purple-50/40 text-center min-w-[84px]">
                     <input type="number" min="0" max="100" value="${rec.asts !== undefined ? rec.asts : ''}" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input score-input">
                   </td>
@@ -3838,7 +3845,7 @@ function renderNilaiMapel(container) {
 function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
   if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
   if (!APP_STATE.scores[mapelKey][studentId]) {
-    APP_STATE.scores[mapelKey][studentId] = { tp: Array(10).fill(''), asts: '', asas: '' };
+    APP_STATE.scores[mapelKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
   }
   const cleanVal = val === '' ? '' : Math.min(100, Math.max(0, Number(val)));
   if (field === 'tp') APP_STATE.scores[mapelKey][studentId].tp[tpIdx] = cleanVal;
@@ -3875,12 +3882,12 @@ function openLihatTPModal(mapelKey) {
 
 function exportNilaiMapelExcel(mapelKey) {
   const clsName = getActiveClassName();
-  const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','ASTS','ASAS','NR','Capaian Maksimal','Capaian Minimum'];
+  const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','Absensi','ASTS','ASAS','NR','Capaian Maksimal','Capaian Minimum'];
   const mapelScores = APP_STATE.scores[mapelKey] || {};
   const data = getActiveClassStudents().map((st, idx) => {
-    const rec = mapelScores[st.id] || { tp: Array(10).fill(''), asts: '', asas: '' };
+    const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
     const calc = calcMapelStudent(mapelKey, st);
-    return [idx+1, st.nis, st.nama, ...(rec.tp || Array(10).fill('')), rec.asts ?? '', rec.asas ?? '', calc.nr ?? '', calc.maxDesc, calc.minDesc];
+    return [idx+1, st.nis, st.nama, ...(rec.tp || Array(10).fill('')), rec.absensi ?? '', rec.asts ?? '', rec.asas ?? '', calc.nr ?? '', calc.maxDesc, calc.minDesc];
   });
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   const wb = XLSX.utils.book_new();
@@ -3899,6 +3906,8 @@ function importNilaiMapelExcel(event, mapelKey) {
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
       if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
+      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
+      const hasAbsensiCol = headerRow[13] === 'absensi';
       let count = 0;
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
@@ -3912,9 +3921,12 @@ function importNilaiMapelExcel(event, mapelKey) {
           const v = r[3 + t];
           tpArr.push(v !== undefined && v !== '' && !isNaN(Number(v)) ? Number(v) : '');
         }
-        const asts = r[13] !== undefined && r[13] !== '' && !isNaN(Number(r[13])) ? Number(r[13]) : '';
-        const asas = r[14] !== undefined && r[14] !== '' && !isNaN(Number(r[14])) ? Number(r[14]) : '';
-        APP_STATE.scores[mapelKey][st.id] = { tp: tpArr, asts, asas };
+        const absensi = hasAbsensiCol && r[13] !== undefined && r[13] !== '' && !isNaN(Number(r[13])) ? Number(r[13]) : '';
+        const astsIdx = hasAbsensiCol ? 14 : 13;
+        const asasIdx = hasAbsensiCol ? 15 : 14;
+        const asts = r[astsIdx] !== undefined && r[astsIdx] !== '' && !isNaN(Number(r[astsIdx])) ? Number(r[astsIdx]) : '';
+        const asas = r[asasIdx] !== undefined && r[asasIdx] !== '' && !isNaN(Number(r[asasIdx])) ? Number(r[asasIdx]) : '';
+        APP_STATE.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
         count++;
       }
       saveState();
@@ -5314,4 +5326,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan index_rapor_pai_supabase-v6.html.
+Menampilkan index_rapor_pai_supabase-v7.html.
