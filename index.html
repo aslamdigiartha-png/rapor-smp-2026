@@ -1079,7 +1079,22 @@ function collectVisibleInputsIntoState() {
   // 2. Paksa komit semua input Nilai Intrakurikuler yang sedang terbuka di layar
   document.querySelectorAll('input[data-nilai-mapel]').forEach(el => {
     const mk = el.getAttribute('data-nilai-mapel');
-    APP_STATE.scores[mk][sid][field] = cleanVal;
+    const sid = el.getAttribute('data-nilai-sid');
+    const field = el.getAttribute('data-nilai-field');
+    const tpIdx = Number(el.getAttribute('data-nilai-tpidx') || 0);
+    if (!mk || !sid || !field) return;
+    if (!APP_STATE.scores[mk]) APP_STATE.scores[mk] = {};
+    if (!APP_STATE.scores[mk][sid]) {
+      APP_STATE.scores[mk][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    }
+    const rawVal = el.value;
+    const cleanVal = rawVal === '' ? '' : Math.min(100, Math.max(0, Number(rawVal)));
+    if (field === 'tp') {
+      if (!Array.isArray(APP_STATE.scores[mk][sid].tp)) APP_STATE.scores[mk][sid].tp = Array(10).fill('');
+      APP_STATE.scores[mk][sid].tp[tpIdx] = cleanVal;
+    } else {
+      APP_STATE.scores[mk][sid][field] = cleanVal;
+    }
     DIRTY_KEYS.add(`score:${mk}:${sid}`);
   });
 
@@ -4060,6 +4075,395 @@ function updateKKTP(idx, key, val) {
   const testOut = document.getElementById('kktp-test-out');
   if (testOut) {
     testOut.textContent = getPredikat(KKTP_TEST_SCORE) + ' dalam ...';
+  }
+}
+
+/* =========================================================================
+   9. MODUL E: NILAI INTRAKURIKULER (MAPEL)
+   ========================================================================= */
+function renderNilaiMapel(container) {
+  const allowedMapels = getAllowedMapels();
+  if (!allowedMapels.length) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
+    return;
+  }
+  if (!allowedMapels.some(m => m.key === ACTIVE_NILAI_MAPEL)) {
+    ACTIVE_NILAI_MAPEL = allowedMapels[0].key;
+  }
+  const mapelAllowedClasses = getAllowedClasses(ACTIVE_NILAI_MAPEL);
+  if (mapelAllowedClasses.length > 0 && !mapelAllowedClasses.some(c => c.nama === ACTIVE_CLASS)) {
+    ACTIVE_CLASS = mapelAllowedClasses[0].nama;
+    renderTopbarClassSelector();
+    updateTopbarSubtitle();
+  }
+  const activeClsName = getActiveClassName();
+  const activeJenjang = getActiveClassObj().jenjang || 'VII';
+  const currentMapel = allowedMapels.find(m => m.key === ACTIVE_NILAI_MAPEL) || allowedMapels[0];
+  const mapelScores = APP_STATE.scores[ACTIVE_NILAI_MAPEL] || {};
+
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(activeClsName)}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">TP Jenjang ${escapeHtml(activeJenjang)}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">NR = Rata-rata bulat dari nilai TP terisi + Absensi (0–100) + ASTS + ASAS. Gunakan tombol <strong>Simpan Nilai</strong> agar tersimpan ke Cloud.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="explicitSaveData('Nilai ${escapeHtml(currentMapel.short)} Kelas ${escapeHtml(activeClsName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai
+          </button>
+          <button type="button" onclick="openLihatTPModal('${ACTIVE_NILAI_MAPEL}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-eye"></i> LIHAT TP (${escapeHtml(activeJenjang)})
+          </button>
+          <button type="button" onclick="exportNilaiMapelExcel('${ACTIVE_NILAI_MAPEL}')" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-file-excel"></i> Export
+          </button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-file-import"></i> Import
+            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importNilaiMapelExcel(event, '${ACTIVE_NILAI_MAPEL}')">
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab Selector Mapel -->
+      <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+        ${allowedMapels.map(m => {
+          const active = ACTIVE_NILAI_MAPEL === m.key;
+          return `<button onclick="openTeacherNilai('${m.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-amber-800 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
+        }).join('')}
+      </div>
+
+      <!-- Pemilih Kelas Tugas untuk Mapel Aktif -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+        <span class="text-[11px] font-bold text-slate-500 mr-1"><i class="fa-solid fa-layer-group text-indigo-600 mr-1"></i>Kelas Diampu:</span>
+        ${mapelAllowedClasses.map(c => {
+          const isCur = c.nama === activeClsName;
+          return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow-xs' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">Kelas ${escapeHtml(c.nama)}</button>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table class="excel-table w-max min-w-full text-xs border-collapse">
+          <thead>
+            <tr class="text-white">
+              <th class="p-2 bg-slate-800 border border-slate-700 text-center w-10">No</th>
+              <th class="p-2 bg-slate-800 border border-slate-700 text-left min-w-[190px]">Nama Siswa</th>
+              ${Array.from({length: 10}, (_, i) => `<th class="p-2 bg-amber-800 border border-amber-900 text-center min-w-[82px]">TP${i+1}</th>`).join('')}
+              <th class="p-2 bg-cyan-700 border border-cyan-800 text-center min-w-[88px]" title="Persentase Kehadiran (0-100)">Absensi</th>
+              <th class="p-2 bg-purple-700 border border-purple-800 text-center min-w-[84px]">ASTS</th>
+              <th class="p-2 bg-emerald-700 border border-emerald-800 text-center min-w-[84px]">ASAS</th>
+              <th class="p-2 bg-blue-900 border border-blue-950 text-center min-w-[72px]">NR</th>
+              <th class="p-2 bg-slate-700 border border-slate-600 text-left min-w-[230px]">Capaian Maksimal</th>
+              <th class="p-2 bg-slate-700 border border-slate-600 text-left min-w-[230px]">Capaian Minimum</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${getActiveClassStudents().map((st, idx) => {
+              const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+              const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st);
+              return `
+                <tr class="border-b border-slate-200 hover:bg-blue-50/40">
+                  <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                  <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(st.nama)}</td>
+                  ${Array.from({length: 10}, (_, i) => `
+                    <td class="p-1 border border-slate-200 text-center min-w-[82px]">
+                      <input type="number" min="0" max="100" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="tp" data-nilai-tpidx="${i}" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input score-input">
+                    </td>
+                  `).join('')}
+                  <td class="p-1 border border-slate-200 bg-cyan-50/40 text-center min-w-[88px]">
+                    <input type="number" min="0" max="100" placeholder="0-100" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="absensi" value="${rec.absensi !== undefined ? rec.absensi : ''}" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" class="excel-input score-input">
+                  </td>
+                  <td class="p-1 border border-slate-200 bg-purple-50/40 text-center min-w-[84px]">
+                    <input type="number" min="0" max="100" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asts" value="${rec.asts !== undefined ? rec.asts : ''}" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input score-input">
+                  </td>
+                  <td class="p-1 border border-slate-200 bg-emerald-50/40 text-center min-w-[84px]">
+                    <input type="number" min="0" max="100" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asas" value="${rec.asas !== undefined ? rec.asas : ''}" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input score-input">
+                  </td>
+                  <td id="nr_${st.id}" class="p-1.5 border border-slate-200 text-center font-extrabold text-sm text-blue-900 bg-blue-50 min-w-[72px]">${calc.nr !== null ? calc.nr : '-'}</td>
+                  <td id="max_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.maxDesc)}</td>
+                  <td id="min_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.minDesc)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
+  if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
+  if (!APP_STATE.scores[mapelKey][studentId]) {
+    APP_STATE.scores[mapelKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+  }
+  const cleanVal = val === '' ? '' : Math.min(100, Math.max(0, Number(val)));
+  if (field === 'tp') {
+    if (!Array.isArray(APP_STATE.scores[mapelKey][studentId].tp)) {
+      APP_STATE.scores[mapelKey][studentId].tp = Array(10).fill('');
+    }
+    APP_STATE.scores[mapelKey][studentId].tp[tpIdx] = cleanVal;
+  } else {
+    APP_STATE.scores[mapelKey][studentId][field] = cleanVal;
+  }
+  DIRTY_KEYS.add(`score:${mapelKey}:${studentId}`);
+  saveState();
+
+  const st = APP_STATE.students.find(s => s.id === studentId);
+  if (st) {
+    const calc = calcMapelStudent(mapelKey, st);
+    const nrEl = document.getElementById('nr_' + studentId);
+    const maxEl = document.getElementById('max_' + studentId);
+    const minEl = document.getElementById('min_' + studentId);
+    if (nrEl) nrEl.textContent = calc.nr !== null ? calc.nr : '-';
+    if (maxEl) maxEl.textContent = calc.maxDesc;
+    if (minEl) minEl.textContent = calc.minDesc;
+  }
+}
+
+function openLihatTPModal(mapelKey) {
+  const jenjang = getActiveClassObj().jenjang || 'VII';
+  const tps = getTPArrayFor(mapelKey, jenjang);
+  const rows = tps.map((t, i) => `
+    <tr class="border-b border-slate-200">
+      <td class="p-2 font-bold text-emerald-800 bg-emerald-50 w-16 text-center">TP${i+1}</td>
+      <td class="p-2 text-xs">${t ? escapeHtml(t) : '<span class="text-slate-400 italic">(kosong)</span>'}</td>
+    </tr>
+  `).join('');
+  openModal(
+    `Daftar TP (${jenjang}) — ${getMapelDisplayName(mapelKey)}`,
+    `<table class="w-full border-collapse border border-slate-200">${rows}</table>`,
+    `<button onclick="closeModal(); ACTIVE_TP_MAPEL='${mapelKey}'; navigate('tp');" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Edit TP</button>
+     <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>`
+  );
+}
+
+function exportNilaiMapelExcel(mapelKey) {
+  const clsName = getActiveClassName();
+  const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','Absensi','ASTS','ASAS','NR','Capaian Maksimal','Capaian Minimum'];
+  const mapelScores = APP_STATE.scores[mapelKey] || {};
+  const data = getActiveClassStudents().map((st, idx) => {
+    const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    const calc = calcMapelStudent(mapelKey, st);
+    return [idx+1, st.nis, st.nama, ...(rec.tp || Array(10).fill('')), rec.absensi ?? '', rec.asts ?? '', rec.asas ?? '', calc.nr ?? '', calc.maxDesc, calc.minDesc];
+  });
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
+  XLSX.writeFile(wb, `Nilai_${mapelKey}_${clsName.replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Nilai mapel Kelas ${clsName} berhasil diekspor ke Excel!`);
+}
+
+function importNilaiMapelExcel(event, mapelKey) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
+      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
+      const hasAbsensiCol = headerRow[13] === 'absensi';
+      let count = 0;
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r[2]) continue;
+        const nama = String(r[2]).trim().toLowerCase();
+        const activeList = getActiveClassStudents();
+        const st = activeList.find(s => s.nama.trim().toLowerCase() === nama) || activeList[i - 1];
+        if (!st) continue;
+        const tpArr = [];
+        for (let t = 0; t < 10; t++) {
+          const v = r[3 + t];
+          tpArr.push(v !== undefined && v !== '' && !isNaN(Number(v)) ? Number(v) : '');
+        }
+        const absensi = hasAbsensiCol && r[13] !== undefined && r[13] !== '' && !isNaN(Number(r[13])) ? Number(r[13]) : '';
+        const astsIdx = hasAbsensiCol ? 14 : 13;
+        const asasIdx = hasAbsensiCol ? 15 : 14;
+        const asts = r[astsIdx] !== undefined && r[astsIdx] !== '' && !isNaN(Number(r[astsIdx])) ? Number(r[astsIdx]) : '';
+        const asas = r[asasIdx] !== undefined && r[asasIdx] !== '' && !isNaN(Number(r[asasIdx])) ? Number(r[asasIdx]) : '';
+        APP_STATE.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
+        DIRTY_KEYS.add(`score:${mapelKey}:${st.id}`);
+        count++;
+      }
+      saveState();
+      navigate('nilai');
+      showToast(`Berhasil mengimpor nilai untuk ${count} siswa!`);
+    } catch (err) {
+      showToast('Gagal mengimpor file nilai Excel.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+/* =========================================================================
+   10. MODUL F1: DPL KOKURIKULER (TEMA & DIMENSI)
+   ========================================================================= */
+function renderDPLKokurikuler(container) {
+  const cfg = APP_STATE.kokurikulerConfig || { tema: '', namaKegiatan: '', bentukKegiatan: '', tujuan: '', dimensi: [] };
+  const dimColors = [
+    { head: 'bg-sky-200 text-sky-950', bg: 'bg-sky-50/50' },
+    { head: 'bg-amber-200 text-amber-950', bg: 'bg-amber-50/50' },
+    { head: 'bg-slate-200 text-slate-900', bg: 'bg-slate-50/50' }
+  ];
+
+  container.innerHTML = `
+    <div class="max-w-5xl space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Data Kokurikuler (Dimensi Profil Lulusan)</h3>
+            <p class="text-xs text-slate-500">Merujuk pada Aplikasi E-Rapor Kemendikdasmen & Kepka BSKAP No. 058/H/KR/2025.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="explicitSaveData('Tema & Dimensi Kokurikuler')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Tema & Dimensi
+            </button>
+            <button type="button" onclick="navigate('kokurikuler')" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-check"></i> Ke Penilaian Kokurikuler
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mb-5">
+          ${renderFieldInput('Tema', cfg.tema, "updateKokuCfg('tema', this.value)")}
+          ${renderFieldInput('Nama Kegiatan', cfg.namaKegiatan, "updateKokuCfg('namaKegiatan', this.value)")}
+          ${renderFieldInput('Bentuk Kegiatan', cfg.bentukKegiatan, "updateKokuCfg('bentukKegiatan', this.value)")}
+          ${renderFieldInput('Tujuan Ringkas untuk Deskripsi', cfg.tujuan, "updateKokuCfg('tujuan', this.value)")}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${(cfg.dimensi || []).map((dim, dIdx) => `
+            <div class="border border-slate-300 rounded-xl overflow-hidden ${dimColors[dIdx]?.bg || 'bg-slate-50/50'}">
+              <div class="p-2.5 ${dimColors[dIdx]?.head || 'bg-slate-200 text-slate-900'} border-b border-slate-300">
+                <label class="block text-[10px] font-bold uppercase mb-1">Dimensi Profil Lulusan ${dIdx + 1}</label>
+                <input type="text" value="${escapeHtml(dim.nama)}" placeholder="Nama Dimensi..." oninput="markFormDirty()" onchange="updateKokuDim(${dIdx}, this.value)" class="w-full bg-white/90 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+              </div>
+              <div class="p-3 space-y-2">
+                ${(dim.sub || []).map((sVal, sIdx) => `
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-slate-500 w-4">${sIdx + 1}</span>
+                    <input type="text" value="${escapeHtml(sVal)}" placeholder="Subdimensi ${sIdx + 1} (kosongkan jika tidak ada)" oninput="markFormDirty()" onchange="updateKokuSub(${dIdx}, ${sIdx}, this.value)" class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateKokuCfg(key, val) { APP_STATE.kokurikulerConfig[key] = val; saveState(); }
+function updateKokuDim(dIdx, val) { APP_STATE.kokurikulerConfig.dimensi[dIdx].nama = val; saveState(); }
+function updateKokuSub(dIdx, sIdx, val) { APP_STATE.kokurikulerConfig.dimensi[dIdx].sub[sIdx] = val; saveState(); }
+
+/* =========================================================================
+   11. MODUL F2: PENILAIAN KOKURIKULER
+   ========================================================================= */
+function renderPenilaianKokurikuler(container) {
+  const cfg = APP_STATE.kokurikulerConfig || { tema: '', namaKegiatan: '', dimensi: [] };
+  const capaianOpts = ['', 'sangat baik', 'baik', 'cukup', 'kurang'];
+  const subOpts = ['', 'mahir', 'cakap', 'berkembang', 'mulai berkembang'];
+  const dKeys = ['d1', 'd2', 'd3'];
+
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="font-bold text-slate-800 text-sm">Penilaian Kokurikuler — ${escapeHtml(cfg.namaKegiatan || cfg.tema)} (Kelas ${escapeHtml(getActiveClassName())})</h3>
+        <p class="text-xs text-slate-500">Pilih tingkat capaian umum & subdimensi aktif. Deskripsi rapor terbentuk otomatis.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="explicitSaveData('Penilaian Kokurikuler Kelas ${escapeHtml(getActiveClassName())}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Kokurikuler
+        </button>
+        <button type="button" onclick="navigate('dpl')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-gear"></i> Pengaturan Kokurikuler
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table class="excel-table w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-white">
+              <th class="p-2 border border-slate-700 w-9 text-center">No</th>
+              <th class="p-2 border border-slate-700 min-w-[160px] text-left">Nama Siswa</th>
+              <th class="p-2 border border-slate-700 bg-purple-800 w-28">Capaian Umum</th>
+              ${(cfg.dimensi || []).map((dim, dIdx) => {
+                const activeSubs = (dim.sub || []).map((s, si) => ({ name: s, si })).filter(x => x.name && x.name.trim());
+                return activeSubs.map(x => `<th class="p-2 border border-slate-700 ${dIdx === 0 ? 'bg-sky-800' : dIdx === 1 ? 'bg-amber-700' : 'bg-slate-700'} min-w-[115px]" title="${escapeHtml(dim.nama + ' - ' + x.name)}">${escapeHtml(dim.nama)}<br><span class="font-normal text-[10px] opacity-85">${escapeHtml(x.name.slice(0,22))}</span></th>`).join('');
+              }).join('')}
+              <th class="p-2 border border-slate-700 bg-emerald-800 min-w-[300px] text-left">Pratinjau Deskripsi Rapor</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${getActiveClassStudents().map((st, idx) => {
+              const val = APP_STATE.kokurikulerNilai[st.id] || { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
+              const desc = getKokurikulerDesc(st.id);
+              return `
+                <tr class="border-b border-slate-200 hover:bg-amber-50/30">
+                  <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                  <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
+                  <td class="p-1 border border-slate-200">
+                    <select onchange="updateKokuNilai('${st.id}','capaian',0,this.value)" class="excel-input bg-purple-50/50 font-semibold">
+                      ${capaianOpts.map(o => `<option value="${o}" ${val.capaian === o ? 'selected' : ''}>${o || '-'}</option>`).join('')}
+                    </select>
+                  </td>
+                  ${(cfg.dimensi || []).map((dim, dIdx) => {
+                    const activeSubs = (dim.sub || []).map((s, si) => ({ name: s, si })).filter(x => x.name && x.name.trim());
+                    return activeSubs.map(x => `
+                      <td class="p-1 border border-slate-200">
+                        <select onchange="updateKokuNilai('${st.id}','${dKeys[dIdx]}',${x.si},this.value)" class="excel-input">
+                          ${subOpts.map(o => `<option value="${o}" ${(val[dKeys[dIdx]] && val[dKeys[dIdx]][x.si] === o) ? 'selected' : ''}>${o || '-'}</option>`).join('')}
+                        </select>
+                      </td>
+                    `).join('');
+                  }).join('')}
+                  <td id="koku_prev_${st.id}" class="p-2 border border-slate-200 text-[11px] text-slate-700 space-y-1">
+                    ${desc.pembuka ? `<div>${escapeHtml(desc.pembuka)}</div>` : ''}
+                    ${desc.dimDescs.map(d => `<div>${escapeHtml(d)}</div>`).join('')}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function updateKokuNilai(studentId, key, subIdx, val) {
+  if (!APP_STATE.kokurikulerNilai) APP_STATE.kokurikulerNilai = {};
+  if (!APP_STATE.kokurikulerNilai[studentId]) {
+    APP_STATE.kokurikulerNilai[studentId] = { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
+  }
+  if (key === 'capaian') {
+    APP_STATE.kokurikulerNilai[studentId].capaian = val;
+  } else {
+    if (!Array.isArray(APP_STATE.kokurikulerNilai[studentId][key])) {
+      APP_STATE.kokurikulerNilai[studentId][key] = ['','','',''];
+    }
+    APP_STATE.kokurikulerNilai[studentId][key][subIdx] = val;
+  }
+  DIRTY_KEYS.add(`koku:${studentId}`);
+  saveState();
+
+  const el = document.getElementById('koku_prev_' + studentId);
+  if (el) {
+    const desc = getKokurikulerDesc(studentId);
+    el.innerHTML = (desc.pembuka ? `<div>${escapeHtml(desc.pembuka)}</div>` : '') + desc.dimDescs.map(d => `<div>${escapeHtml(d)}</div>`).join('');
   }
 }
 
