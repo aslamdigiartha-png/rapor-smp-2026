@@ -2009,6 +2009,27 @@ function getActiveWaliInfo() {
   };
 }
 
+function formatKelasDisplayLabel(kelasNama) {
+  const raw = String(kelasNama || '').trim();
+  if (!raw) return '-';
+  const all = getClassesList();
+  const clsObj = all.find(c => c.nama === raw);
+  if (clsObj) {
+    const sameJenjang = all.filter(c => c.jenjang === clsObj.jenjang);
+    if (sameJenjang.length === 1) {
+      return clsObj.jenjang;
+    }
+    return clsObj.nama;
+  }
+  const jMatch = raw.match(/^(VIII|VII|IX)(?:[-\s]+(.+))?$/i);
+  if (jMatch) {
+    const j = jMatch[1].toUpperCase();
+    const sameJenjang = all.filter(c => c.jenjang === j);
+    if (sameJenjang.length === 1) return j;
+  }
+  return raw;
+}
+
 function getDefaultKeputusanByJenjang(jenjang) {
   if (jenjang === 'IX') return 'Lulus';
   if (jenjang === 'VIII') return 'Naik ke Kelas IX';
@@ -2026,7 +2047,7 @@ function buildClassOptionsHTML(selectedKelas) {
     const list = allowed.filter(c => c.jenjang === j);
     if (!list.length) return '';
     return `<optgroup label="Jenjang Kelas ${j}">
-      ${list.map(c => `<option value="${escapeHtml(c.nama)}" ${c.nama === selectedKelas ? 'selected' : ''}>Kelas ${escapeHtml(c.nama)}</option>`).join('')}
+      ${list.map(c => `<option value="${escapeHtml(c.nama)}" ${c.nama === selectedKelas ? 'selected' : ''}>Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))}</option>`).join('')}
     </optgroup>`;
   }).join('');
 }
@@ -2052,8 +2073,7 @@ function renderTopbarClassSelector() {
     wrap.innerHTML = `
       <div title="Terkunci sesuai kelas tugas Anda" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
         <i class="fa-solid fa-lock text-[10px] text-emerald-600"></i>
-        <span>Kelas ${escapeHtml(activeName)}</span>
-        <span class="hidden sm:inline text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-200/70">Jenjang ${escapeHtml(clsObj.jenjang)}</span>
+        <span>Kelas ${escapeHtml(formatKelasDisplayLabel(activeName))}</span>
       </div>
     `;
   } else {
@@ -2339,7 +2359,7 @@ function updateTopbarSubtitle() {
   const cls = getActiveClassObj();
   const sub = document.getElementById('page-subtitle');
   if (sub) {
-    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Jenjang ${cls.jenjang} (Kelas ${cls.nama}) • Semester ${p.semester}`;
+    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Kelas ${formatKelasDisplayLabel(cls.nama)} • Semester ${p.semester}`;
   }
 }
 
@@ -2433,7 +2453,7 @@ function renderMapelCompletionMonitor() {
   return `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i> STATUS PENYETORAN NILAI GURU MAPEL — KELAS ${escapeHtml(activeCls.nama)}</span>
+        <span><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i> STATUS PENYETORAN NILAI GURU MAPEL — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
         <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1">
           <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
         </button>
@@ -2481,7 +2501,7 @@ function renderDashboard(container) {
         <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 text-white shadow-sm">
           <div class="text-xs uppercase font-bold text-blue-200 tracking-wider">Portal Guru Mata Pelajaran</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
-          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(activeCls.nama)} (Jenjang ${escapeHtml(jenjang)})</strong> • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
+          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(jenjang)})</strong> • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
@@ -2494,7 +2514,7 @@ function renderDashboard(container) {
               const isCur = c.nama === activeCls.nama;
               const cnt = APP_STATE.students.filter(st => st.kelas === c.nama).length;
               return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">
-                Kelas ${escapeHtml(c.nama)} <span class="text-[10px] opacity-80">(${cnt} siswa)</span>
+                Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] opacity-80">(${cnt} siswa)</span>
               </button>`;
             }).join('')}
           </div>
@@ -2521,11 +2541,11 @@ function renderDashboard(container) {
                     <div>
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(m.code)}</span>
-                        <span class="text-[10px] font-bold text-slate-500">TP Jenjang ${tJenjang}: ${tpCount} • Nilai ${escapeHtml(targetCls.nama)}: ${filledCount}/${targetStudents.length} (${pct}%)</span>
+                        <span class="text-[10px] font-bold text-slate-500">TP Jenjang ${tJenjang}: ${tpCount} • Nilai ${escapeHtml(formatKelasDisplayLabel(targetCls.nama))}: ${filledCount}/${targetStudents.length} (${pct}%)</span>
                       </div>
                       <div class="font-bold text-slate-800 text-sm mt-1.5">${escapeHtml(getMapelDisplayName(m.key))}</div>
                       <div class="flex flex-wrap gap-1 mt-2">
-                        ${mapelClasses.map(c => `<button onclick="openTeacherNilai('${m.key}','${escapeHtml(c.nama)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${c.nama === targetCls.nama ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'}">Kelas ${escapeHtml(c.nama)}</button>`).join('')}
+                        ${mapelClasses.map(c => `<button onclick="openTeacherNilai('${m.key}','${escapeHtml(c.nama)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${c.nama === targetCls.nama ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'}">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))}</button>`).join('')}
                       </div>
                       <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2.5 overflow-hidden">
                         <div class="bg-emerald-600 h-1.5 rounded-full" style="width:${pct}%"></div>
@@ -2572,12 +2592,12 @@ function renderDashboard(container) {
               const isCur = c.nama === activeCls.nama;
               const cnt = APP_STATE.students.filter(st => st.kelas === c.nama).length;
               return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-amber-600 text-white border-amber-600 shadow' : 'bg-slate-50 hover:bg-amber-50 text-slate-700 border-slate-200'}">
-                Kelas ${escapeHtml(c.nama)} (${cnt} siswa)
+                Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} (${cnt} siswa)
               </button>`;
             }).join('')}
           </div>
           <div class="mt-3 pt-3 border-t border-slate-100 text-xs">
-            ${renderProgressBar(`Progres Penilaian Kokurikuler Kelas ${activeCls.nama} (${filledKoku}/${classStudents.length} siswa)`, pctKoku, 'bg-amber-500')}
+            ${renderProgressBar(`Progres Penilaian Kokurikuler Kelas ${formatKelasDisplayLabel(activeCls.nama)} (${filledKoku}/${classStudents.length} siswa)`, pctKoku, 'bg-amber-500')}
           </div>
         </div>
 
@@ -2589,7 +2609,7 @@ function renderDashboard(container) {
           </button>
           <button onclick="navigate('kokurikuler')" class="bg-white hover:border-purple-500 border-2 border-slate-200 rounded-2xl p-5 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
-            <div class="font-bold text-slate-800 text-sm">2. Penilaian Kokurikuler Kelas ${escapeHtml(activeCls.nama)}</div>
+            <div class="font-bold text-slate-800 text-sm">2. Penilaian Kokurikuler Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</div>
             <p class="text-xs text-slate-500 mt-1">Input capaian umum & subdimensi untuk ${classStudents.length} siswa (langsung masuk ke Rapor Wali Kelas).</p>
           </button>
         </div>
@@ -2609,7 +2629,7 @@ function renderDashboard(container) {
         <div class="bg-gradient-to-r from-teal-700 to-emerald-800 rounded-2xl p-6 text-white shadow-sm">
           <div class="text-xs uppercase font-bold text-teal-200 tracking-wider">Portal Pembina Ekstrakurikuler</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
-          <p class="text-xs text-teal-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(activeCls.nama)} (Jenjang ${escapeHtml(activeCls.jenjang)})</strong> • Nilai otomatis tersinkron ke Rapor Wali Kelas</p>
+          <p class="text-xs text-teal-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(activeCls.jenjang)})</strong> • Nilai otomatis tersinkron ke Rapor Wali Kelas</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
@@ -2619,7 +2639,7 @@ function renderDashboard(container) {
               const isCur = c.nama === activeCls.nama;
               const cnt = APP_STATE.students.filter(st => st.kelas === c.nama).length;
               return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-teal-700 text-white border-teal-700 shadow' : 'bg-slate-50 hover:bg-teal-50 text-slate-700 border-slate-200'}">
-                Kelas ${escapeHtml(c.nama)} (${cnt} siswa)
+                Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} (${cnt} siswa)
               </button>`;
             }).join('')}
           </div>
@@ -2649,7 +2669,7 @@ function renderDashboard(container) {
                   <div>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">Slot Ekstra ${idx + 1}</span>
                     <div class="font-bold text-slate-800 text-sm mt-1.5">${escapeHtml(name)}</div>
-                    <div class="text-[11px] text-slate-500 mt-1">Terisi di Kelas ${escapeHtml(activeCls.nama)}: <strong>${filledCls}/${classStudents.length} siswa</strong></div>
+                    <div class="text-[11px] text-slate-500 mt-1">Terisi di Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}: <strong>${filledCls}/${classStudents.length} siswa</strong></div>
                     <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2 overflow-hidden">
                       <div class="bg-teal-600 h-1.5 rounded-full" style="width:${pct}%"></div>
                     </div>
@@ -2683,7 +2703,7 @@ function renderDashboard(container) {
         <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div>
             <div class="text-xs uppercase font-bold text-emerald-200 tracking-wider">Portal Wali Kelas • Jenjang ${escapeHtml(activeCls.jenjang)}</div>
-            <h3 class="text-xl font-extrabold mt-1">Kelas ${escapeHtml(activeCls.nama)} — ${escapeHtml(activeWali.nama)}</h3>
+            <h3 class="text-xl font-extrabold mt-1">Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} — ${escapeHtml(activeWali.nama)}</h3>
             <p class="text-xs text-emerald-100 mt-1">${escapeHtml(s.nama)} • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)} • ${classStudents.length} Peserta Didik</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -2699,7 +2719,7 @@ function renderDashboard(container) {
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div class="bg-emerald-600 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-pen-to-square mr-1.5"></i> TUPOKSI INPUT WALI KELAS</div>
               <div class="p-3 space-y-2">
-                <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(activeCls.nama)} (${classStudents.length})</button>
+                <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length})</button>
                 <button onclick="navigate('kehadiran')" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4"></i> Kehadiran, Catatan & Keputusan</button>
                 <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (Sinkron Pembina)</button>
                 <div class="grid grid-cols-2 gap-2">
@@ -2711,7 +2731,7 @@ function renderDashboard(container) {
 
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div class="bg-purple-700 text-white px-4 py-2 text-xs font-bold uppercase flex items-center justify-between">
-                <span>IDENTITAS WALI KELAS ${escapeHtml(activeCls.nama)}</span>
+                <span>IDENTITAS WALI KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
                 <button onclick="explicitSaveData('Identitas Wali Kelas')" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
               </div>
               <div class="p-3.5 space-y-2.5 text-xs">
@@ -2723,7 +2743,7 @@ function renderDashboard(container) {
 
           <div class="xl:col-span-4 space-y-4">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              <div class="bg-amber-500 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-bars-progress mr-1.5"></i> PROGRES KELAS ${escapeHtml(activeCls.nama)}</div>
+              <div class="bg-amber-500 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-bars-progress mr-1.5"></i> PROGRES KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</div>
               <div class="p-4 space-y-3 text-xs">
                 ${renderProgressBar('Kelengkapan Data Siswa', stats.pctSiswa, 'bg-blue-600')}
                 ${renderProgressBar('Entry Nilai Mapel (Semua Guru)', stats.pctNilai, 'bg-emerald-600')}
@@ -2733,7 +2753,7 @@ function renderDashboard(container) {
             </div>
 
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-trophy mr-1.5 text-amber-300"></i> TOP 5 NILAI KELAS ${escapeHtml(activeCls.nama)}</div>
+              <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-trophy mr-1.5 text-amber-300"></i> TOP 5 NILAI KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</div>
               <div class="p-3 space-y-1.5 text-xs">
                 ${top5.length ? top5.map((r, i) => `
                   <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
@@ -2805,7 +2825,7 @@ function renderDashboard(container) {
             </div>
             <div class="p-3 space-y-2">
               ${isAdmin ? `<button onclick="navigate('users')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-user-shield w-4 text-amber-400"></i> Manajemen Akun (${APP_STATE.users.length})</button>` : ''}
-              <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(activeCls.nama)} (${classStudents.length})</button>
+              <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length})</button>
               ${isAdmin ? `
                 <button onclick="navigate('tp')" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-bullseye w-4"></i> Tujuan Pembelajaran (TP)</button>
                 <button onclick="navigate('kktp')" class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-sliders w-4"></i> KKM / KKTP</button>
@@ -2975,7 +2995,7 @@ function renderDashboard(container) {
                           return `
                             <div class="p-2 rounded-lg border ${isCur ? 'bg-blue-50 border-blue-400' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
                               <div class="min-w-0 cursor-pointer" onclick="setActiveClass('${escapeHtml(c.nama)}')">
-                                <div class="font-bold text-slate-800 truncate">${escapeHtml(c.nama)} <span class="text-[10px] font-normal text-slate-500">(${cnt} siswa)</span></div>
+                                <div class="font-bold text-slate-800 truncate">${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] font-normal text-slate-500">(${cnt} siswa)</span></div>
                                 <div class="text-[10px] text-slate-500 truncate">${escapeHtml(c.waliNama || '-')}</div>
                               </div>
                               <div class="flex items-center shrink-0">
@@ -3128,33 +3148,43 @@ function updateActiveClassWali(key, val) {
   saveState();
 }
 
-function syncClassPreviewName() {
+function syncClassPreviewName(isEdit = false, editingId = '') {
   const j = (document.getElementById('cm_jenjang')?.value || 'VII').trim();
   const r = (document.getElementById('cm_rombel')?.value || '').trim().toUpperCase();
   const prev = document.getElementById('cm_nama');
-  if (prev && r) prev.value = `${j}-${r}`;
+  if (!prev) return;
+  const othersInJenjang = getClassesList().filter(c => c.jenjang === j && c.id !== editingId);
+  if (othersInJenjang.length === 0 && (!r || r === 'A')) {
+    prev.value = j;
+  } else {
+    prev.value = r ? `${j}-${r}` : j;
+  }
 }
 
 function openClassModal(classId = null) {
   const existing = classId ? getClassesList().find(c => c.id === classId) : null;
-  const c = existing || { id: 'k_' + Date.now(), jenjang: 'VII', rombel: 'C', nama: 'VII-C', waliNama: '', waliNip: '' };
+  const defaultJenjang = 'VII';
+  const existingInDefault = getClassesList().filter(c => c.jenjang === defaultJenjang);
+  const nextLetter = String.fromCharCode(65 + existingInDefault.length);
+  const autoName = existingInDefault.length === 0 ? defaultJenjang : `${defaultJenjang}-${nextLetter}`;
+  const c = existing || { id: 'k_' + Date.now(), jenjang: defaultJenjang, rombel: existingInDefault.length === 0 ? '' : nextLetter, nama: autoName, waliNama: '', waliNip: '' };
 
   const bodyHtml = `
     <div class="space-y-3 text-xs">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block font-bold text-slate-600 mb-1">Jenjang Kelas</label>
-          <select id="cm_jenjang" onchange="syncClassPreviewName()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold">
+          <select id="cm_jenjang" onchange="syncClassPreviewName(${existing ? 'true' : 'false'}, '${c.id}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold">
             ${JENJANG_LIST.map(j => `<option value="${j}" ${c.jenjang === j ? 'selected' : ''}>Kelas ${j}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Rombel</label>
-          <input id="cm_rombel" type="text" value="${escapeHtml(c.rombel || '')}" oninput="syncClassPreviewName()" placeholder="Contoh: A, B, C, Unggulan" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-bold uppercase">
+          <label class="block font-bold text-slate-600 mb-1">Rombel <span class="font-normal text-slate-400">(opsional jika 1 rombel)</span></label>
+          <input id="cm_rombel" type="text" value="${escapeHtml(c.rombel || '')}" oninput="syncClassPreviewName(${existing ? 'true' : 'false'}, '${c.id}')" placeholder="Kosongkan jika 1 rombel, atau A, B, C" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-bold uppercase">
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Nama Kelas (Otomatis)</label>
-          <input id="cm_nama" type="text" value="${escapeHtml(c.nama)}" placeholder="Contoh: VII-A, VIII-B" class="w-full border border-indigo-300 bg-indigo-50/40 rounded-lg px-2.5 py-2 font-extrabold text-indigo-900">
+          <input id="cm_nama" type="text" value="${escapeHtml(existing ? formatKelasDisplayLabel(c.nama) : c.nama)}" placeholder="Contoh: VII atau VII-A" class="w-full border border-indigo-300 bg-indigo-50/40 rounded-lg px-2.5 py-2 font-extrabold text-indigo-900">
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3171,17 +3201,67 @@ function openClassModal(classId = null) {
   `;
 
   openModal(
-    existing ? `Edit Jenjang & Rombel: ${existing.nama}` : 'Tambah Jenjang & Rombel Baru',
+    existing ? `Edit Jenjang & Rombel: ${formatKelasDisplayLabel(existing.nama)}` : 'Tambah Jenjang & Rombel Baru',
     bodyHtml,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
      <button onclick="saveClassModal('${c.id}', ${existing ? 'true' : 'false'})" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Simpan Rombel</button>`
   );
 }
 
+function normalizeJenjangClassNames(jenjang) {
+  const inJenjang = APP_STATE.classes.filter(c => c.jenjang === jenjang);
+  if (inJenjang.length === 1) {
+    const only = inJenjang[0];
+    const oldNama = only.nama;
+    if (oldNama !== jenjang) {
+      only.nama = jenjang;
+      APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = jenjang; });
+      APP_STATE.users.forEach(u => {
+        if (u.kelas === oldNama) u.kelas = jenjang;
+        if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? jenjang : cn);
+        if (u.assignments && typeof u.assignments === 'object') {
+          Object.keys(u.assignments).forEach(mk => {
+            if (Array.isArray(u.assignments[mk])) {
+              u.assignments[mk] = u.assignments[mk].map(cn => cn === oldNama ? jenjang : cn);
+            }
+          });
+        }
+      });
+      if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = jenjang;
+    }
+  } else if (inJenjang.length > 1) {
+    inJenjang.forEach((cls, idx) => {
+      const oldNama = cls.nama;
+      if (oldNama === jenjang) {
+        const suffix = (cls.rombel && cls.rombel.trim()) ? cls.rombel.trim().toUpperCase() : String.fromCharCode(65 + idx);
+        const newNama = `${jenjang}-${suffix}`;
+        cls.rombel = suffix;
+        cls.nama = newNama;
+        APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = newNama; });
+        APP_STATE.users.forEach(u => {
+          if (u.kelas === oldNama) u.kelas = newNama;
+          if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? newNama : cn);
+          if (u.assignments && typeof u.assignments === 'object') {
+            Object.keys(u.assignments).forEach(mk => {
+              if (Array.isArray(u.assignments[mk])) {
+                u.assignments[mk] = u.assignments[mk].map(cn => cn === oldNama ? newNama : cn);
+              }
+            });
+          }
+        });
+        if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = newNama;
+      }
+    });
+  }
+}
+
 function saveClassModal(id, isEdit) {
   const jenjang = document.getElementById('cm_jenjang').value;
-  const rombel = (document.getElementById('cm_rombel').value || '').trim().toUpperCase() || 'A';
-  const nama = (document.getElementById('cm_nama').value || `${jenjang}-${rombel}`).trim();
+  const rawRombel = (document.getElementById('cm_rombel').value || '').trim().toUpperCase();
+  const othersInJenjang = APP_STATE.classes.filter(c => c.jenjang === jenjang && c.id !== id);
+  const rombel = rawRombel || (othersInJenjang.length === 0 ? '' : String.fromCharCode(65 + othersInJenjang.length));
+  const defaultNama = (othersInJenjang.length === 0 && !rawRombel) ? jenjang : `${jenjang}-${rombel}`;
+  const nama = (document.getElementById('cm_nama').value || defaultNama).trim();
   const waliNama = (document.getElementById('cm_waliNama').value || '').trim();
   const waliNip = (document.getElementById('cm_waliNip').value || '').trim();
 
@@ -3195,10 +3275,12 @@ function saveClassModal(id, isEdit) {
     return;
   }
 
+  let oldJenjang = jenjang;
   if (isEdit) {
     const idx = APP_STATE.classes.findIndex(c => c.id === id);
     if (idx !== -1) {
       const oldNama = APP_STATE.classes[idx].nama;
+      oldJenjang = APP_STATE.classes[idx].jenjang;
       APP_STATE.classes[idx] = { id, jenjang, rombel, nama, waliNama, waliNip };
       if (oldNama !== nama) {
         APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = nama; });
@@ -3221,11 +3303,16 @@ function saveClassModal(id, isEdit) {
     ACTIVE_CLASS = nama;
   }
 
+  normalizeJenjangClassNames(jenjang);
+  if (oldJenjang !== jenjang) normalizeJenjangClassNames(oldJenjang);
+
   DIRTY_KEYS.add('classes');
   saveState();
   closeModal();
   navigate(CURRENT_VIEW);
-  showToast(isEdit ? `Rombel ${nama} diperbarui!` : `Rombel ${nama} (Jenjang ${jenjang}) berhasil ditambahkan!`);
+  const finalObj = APP_STATE.classes.find(c => c.id === id);
+  const dispName = finalObj ? formatKelasDisplayLabel(finalObj.nama) : nama;
+  showToast(isEdit ? `Rombel ${dispName} diperbarui!` : `Rombel ${dispName} (Jenjang ${jenjang}) berhasil ditambahkan!`);
 }
 
 function deleteClassItem(id) {
@@ -3238,7 +3325,7 @@ function deleteClassItem(id) {
   const count = APP_STATE.students.filter(st => st.kelas === target.nama).length;
   openModal(
     'Hapus Kelas',
-    `<p>Yakin ingin menghapus <strong>Kelas ${escapeHtml(target.nama)}</strong>?${count > 0 ? ` Terdapat <strong>${count} siswa</strong> di kelas ini yang akan ikut dipindahkan ke kelas pertama.` : ''}</p>`,
+    `<p>Yakin ingin menghapus <strong>Kelas ${escapeHtml(formatKelasDisplayLabel(target.nama))}</strong>?${count > 0 ? ` Terdapat <strong>${count} siswa</strong> di kelas ini yang akan ikut dipindahkan ke kelas pertama.` : ''}</p>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
      <button onclick="doDeleteClassItem('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus Kelas</button>`
   );
@@ -3247,6 +3334,7 @@ function deleteClassItem(id) {
 function doDeleteClassItem(id) {
   const target = APP_STATE.classes.find(c => c.id === id);
   if (!target) return;
+  const deletedJenjang = target.jenjang;
   APP_STATE.classes = APP_STATE.classes.filter(c => c.id !== id);
   const fallback = APP_STATE.classes[0].nama;
   APP_STATE.students.forEach(st => { if (st.kelas === target.nama) st.kelas = fallback; });
@@ -3262,11 +3350,12 @@ function doDeleteClassItem(id) {
     }
   });
   if (ACTIVE_CLASS === target.nama) ACTIVE_CLASS = fallback;
+  normalizeJenjangClassNames(deletedJenjang);
   DIRTY_KEYS.add('classes');
   saveState();
   closeModal();
   navigate(CURRENT_VIEW);
-  showToast(`Kelas ${target.nama} berhasil dihapus.`, 'info');
+  showToast(`Kelas ${formatKelasDisplayLabel(target.nama)} berhasil dihapus.`, 'info');
 }
 
 /* =========================================================================
@@ -3323,7 +3412,7 @@ function renderUserManagement(container) {
                       ? (u.mapels && u.mapels.length
                           ? u.mapels.map(mk => {
                               const clsList = (u.assignments && Array.isArray(u.assignments[mk])) ? u.assignments[mk] : (u.classes || []);
-                              const clsText = clsList.length ? clsList.join(', ') : 'Semua Rombel';
+                              const clsText = clsList.length ? clsList.map(cn => formatKelasDisplayLabel(cn)).join(', ') : 'Semua Rombel';
                               return `<div class="flex flex-wrap items-center gap-1 mb-1">
                                 <span class="inline-block bg-amber-50 border border-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(getMapelDisplayName(mk))}</span>
                                 <span class="inline-block bg-blue-50 border border-blue-200 text-blue-800 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-layer-group mr-0.5 text-[9px]"></i> ${escapeHtml(clsText)}</span>
@@ -3331,12 +3420,12 @@ function renderUserManagement(container) {
                             }).join('')
                           : '<span class="text-rose-500 italic">Mapel & Kelas belum dipilih</span>')
                       : u.role === 'walikelas'
-                        ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(u.kelas || '-')}</span>`
+                        ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(formatKelasDisplayLabel(u.kelas || '-'))}</span>`
                         : u.role === 'pembina_ekskul'
                           ? `<div>${u.ekskuls && u.ekskuls.length ? u.ekskuls.map(ei => `<span class="inline-block bg-teal-50 border border-teal-200 text-teal-800 px-1.5 py-0.5 rounded mr-1 mb-0.5 font-semibold">${escapeHtml(APP_STATE.ekskulNames[ei] || ('Ekstra '+(ei+1)))}</span>`).join('') : '<span class="text-teal-700 font-semibold">Semua Ekstrakurikuler</span>'}</div>
-                             <div>${u.classes && u.classes.length ? u.classes.map(cn => `<span class="inline-block bg-blue-50 border border-blue-200 text-blue-800 px-1.5 py-0.5 rounded mr-1 text-[10px] font-bold">${escapeHtml(cn)}</span>`).join('') : '<span class="text-slate-400 text-[10px]">Semua Rombel</span>'}</div>`
+                             <div>${u.classes && u.classes.length ? u.classes.map(cn => `<span class="inline-block bg-blue-50 border border-blue-200 text-blue-800 px-1.5 py-0.5 rounded mr-1 text-[10px] font-bold">${escapeHtml(formatKelasDisplayLabel(cn))}</span>`).join('') : '<span class="text-slate-400 text-[10px]">Semua Rombel</span>'}</div>`
                           : u.role === 'koordinator'
-                            ? `<div>${u.classes && u.classes.length ? u.classes.map(cn => `<span class="inline-block bg-purple-50 border border-purple-200 text-purple-800 px-1.5 py-0.5 rounded mr-1 text-[10px] font-bold">${escapeHtml(cn)}</span>`).join('') : '<span class="text-slate-400">Semua Rombel (Kokurikuler)</span>'}</div>`
+                            ? `<div>${u.classes && u.classes.length ? u.classes.map(cn => `<span class="inline-block bg-purple-50 border border-purple-200 text-purple-800 px-1.5 py-0.5 rounded mr-1 text-[10px] font-bold">${escapeHtml(formatKelasDisplayLabel(cn))}</span>`).join('') : '<span class="text-slate-400">Semua Rombel (Kokurikuler)</span>'}</div>`
                             : '<span class="text-slate-400">Akses Penuh Semua Kelas</span>'}
                   </td>
                   <td class="p-2.5 text-center whitespace-nowrap">
@@ -3455,7 +3544,7 @@ function openUserModal(userId = null) {
                     ${allClasses.map(c => `
                       <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-50 cursor-pointer text-[11px]">
                         <input type="checkbox" class="um_mapel_cls_cb rounded accent-indigo-600" data-mapel="${m.key}" value="${escapeHtml(c.nama)}" ${assignedForThis.includes(c.nama) ? 'checked' : ''}>
-                        <span class="font-semibold text-slate-700">${escapeHtml(c.nama)}</span>
+                        <span class="font-semibold text-slate-700">${escapeHtml(formatKelasDisplayLabel(c.nama))}</span>
                       </label>
                     `).join('')}
                   </div>
@@ -3490,7 +3579,7 @@ function openUserModal(userId = null) {
                 ${list.map(c => `
                   <label class="flex items-center gap-2 py-1 cursor-pointer">
                     <input type="checkbox" class="um_class_cb rounded accent-indigo-600" value="${escapeHtml(c.nama)}" ${(u.classes || []).includes(c.nama) ? 'checked' : ''}>
-                    <span class="font-semibold text-slate-700">Kelas ${escapeHtml(c.nama)}</span>
+                    <span class="font-semibold text-slate-700">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))}</span>
                   </label>
                 `).join('')}
               </div>
@@ -3606,7 +3695,7 @@ function renderDataSiswa(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(activeCls.nama)} (${classStudents.length} Peserta Didik)</h3>
+          <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length} Peserta Didik)</h3>
           <div class="mt-1"><span class="section-save-badge"></span></div>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -3631,7 +3720,7 @@ function renderDataSiswa(container) {
         ${isWali ? `
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
             <i class="fa-solid fa-lock text-emerald-600"></i>
-            <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(activeCls.nama)}</span>
+            <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
             <span class="text-[11px] font-normal text-emerald-700">(Wali Kelas: ${escapeHtml(activeCls.waliNama || '-')})</span>
           </div>
         ` : `
@@ -3652,10 +3741,10 @@ function renderDataSiswa(container) {
                       return `
                         <div class="inline-flex items-center rounded-lg border overflow-hidden ${isCur ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400'}">
                           <button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-2.5 py-1 text-xs font-bold flex items-center gap-1">
-                            <span>${escapeHtml(c.nama)}</span>
+                            <span>${escapeHtml(formatKelasDisplayLabel(c.nama))}</span>
                             <span class="text-[10px] opacity-80">(${cnt})</span>
                           </button>
-                          ${isAdmin ? `<button onclick="openClassModal('${c.id}')" title="Edit Rombel ${escapeHtml(c.nama)}" class="px-1.5 py-1 border-l ${isCur ? 'border-indigo-500 hover:bg-indigo-800' : 'border-slate-200 hover:bg-slate-100'} text-[10px]"><i class="fa-solid fa-pen"></i></button>` : ''}
+                          ${isAdmin ? `<button onclick="openClassModal('${c.id}')" title="Edit Rombel ${escapeHtml(formatKelasDisplayLabel(c.nama))}" class="px-1.5 py-1 border-l ${isCur ? 'border-indigo-500 hover:bg-indigo-800' : 'border-slate-200 hover:bg-slate-100'} text-[10px]"><i class="fa-solid fa-pen"></i></button>` : ''}
                         </div>
                       `;
                     }).join('')}
@@ -3690,7 +3779,7 @@ function renderDataSiswa(container) {
                   if (c.key === 'kelas') {
                     return `<td class="p-1 border border-slate-200 min-w-[95px]">
                       ${isWali
-                        ? `<div class="px-2 py-1 text-center font-bold text-emerald-800 bg-emerald-50 rounded">${escapeHtml(st.kelas)}</div>`
+                        ? `<div class="px-2 py-1 text-center font-bold text-emerald-800 bg-emerald-50 rounded">${escapeHtml(formatKelasDisplayLabel(st.kelas))}</div>`
                         : `<select onchange="updateSiswaField('${st.id}','kelas',this.value); navigate('siswa');" class="excel-input bg-indigo-50/60 font-bold text-indigo-900">
                             ${buildClassOptionsHTML(st.kelas)}
                           </select>`}
@@ -4109,12 +4198,12 @@ function renderNilaiMapel(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(activeClsName)}</h3>
+          <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}</h3>
           <p class="text-xs text-slate-500">Gunakan tombol <strong>Enter</strong> / <strong>Panah Atas-Bawah</strong> untuk pindah baris siswa. NR & Capaian dihitung otomatis.</p>
           <div class="mt-1"><span class="section-save-badge"></span></div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(activeClsName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+          <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
             <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai
           </button>
           <button onclick="openLihatTPModal('${ACTIVE_NILAI_MAPEL}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
@@ -4141,7 +4230,7 @@ function renderNilaiMapel(container) {
         <span class="text-[11px] font-bold text-slate-500 mr-1"><i class="fa-solid fa-layer-group text-indigo-600 mr-1"></i>Kelas Diampu:</span>
         ${mapelAllowedClasses.map(c => {
           const isCur = c.nama === activeClsName;
-          return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow-xs' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">Kelas ${escapeHtml(c.nama)}</button>`;
+          return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow-xs' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))}</button>`;
         }).join('')}
       </div>
     </div>
@@ -4195,7 +4284,7 @@ function renderNilaiMapel(container) {
       </div>
       <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
         <span class="section-save-badge"></span>
-        <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(activeClsName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+        <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
           <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai Mapel Ini
         </button>
       </div>
@@ -4558,7 +4647,7 @@ function renderEkskul(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Nilai Ekstrakurikuler — Kelas ${escapeHtml(activeCls.nama)} (Jenjang ${escapeHtml(activeCls.jenjang)})</h3>
+          <h3 class="font-bold text-slate-800 text-sm">Nilai Ekstrakurikuler — Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(activeCls.jenjang)})</h3>
           <p class="text-xs text-slate-500">Data yang diinput Pembina Ekstrakurikuler otomatis tersimpan & langsung tampil di Rapor Wali Kelas.</p>
           <div class="mt-1"><span class="section-save-badge"></span></div>
         </div>
@@ -4635,7 +4724,7 @@ function renderRekapNilai(container) {
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi Seluruh Mapel — Kelas ${escapeHtml(getActiveClassName())}</h3>
+        <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi Seluruh Mapel — Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</h3>
         <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa secara otomatis dari inputan seluruh guru.</p>
       </div>
       <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
@@ -4696,7 +4785,7 @@ function renderPrintToolbar(viewId, titleLabel) {
   return `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="text-xs font-bold text-slate-700 uppercase">${escapeHtml(titleLabel)} — Kelas ${escapeHtml(getActiveClassName())}</span>
+        <span class="text-xs font-bold text-slate-700 uppercase">${escapeHtml(titleLabel)} — Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</span>
         <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
           <div class="px-3 py-1.5 bg-blue-900 text-white text-xs font-extrabold min-w-[44px] text-center">${num}</div>
           <div class="flex flex-col border-l border-slate-300">
@@ -4705,7 +4794,7 @@ function renderPrintToolbar(viewId, titleLabel) {
           </div>
         </div>
         <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('${viewId}');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
-          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.kelas)})</option>`).join('')}
+          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(formatKelasDisplayLabel(s.kelas))})</option>`).join('')}
         </select>
       </div>
       <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
@@ -4722,6 +4811,7 @@ function buildRaporHTML(st, semesterNum) {
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
   const clsName = st.kelas || getActiveClassName();
+  const clsDisplay = formatKelasDisplayLabel(clsName);
   const clsObj = getClassesList().find(c => c.nama === clsName) || getActiveClassObj();
   const waliNama = clsObj.waliNama || p.namaWali;
   const waliNip = clsObj.waliNip || p.nipWali;
@@ -4775,7 +4865,7 @@ function buildRaporHTML(st, semesterNum) {
           <td style="width:45%; font-weight:700;">${escapeHtml(st.nama)}</td>
           <td style="width:15%;">Kelas</td>
           <td style="width:2%;">:</td>
-          <td style="width:21%; font-weight:700;">${escapeHtml(clsName)}</td>
+          <td style="width:21%; font-weight:700;">${escapeHtml(clsDisplay)}</td>
         </tr>
         <tr>
           <td style="padding:1.5px 0;">NIS/NISN</td>
@@ -5089,7 +5179,7 @@ function renderIdentitasRapor(container) {
           </div>
         </div>
         <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('identitas');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-blue-500">
-          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.kelas)})</option>`).join('')}
+          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(formatKelasDisplayLabel(s.kelas))})</option>`).join('')}
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -5340,7 +5430,7 @@ function renderLabelRapor(container) {
                 ${escapeHtml(st.nama)}
               </div>
               <div style="font-size:9pt;">NIS: ${escapeHtml(st.nis || '-')} &nbsp;|&nbsp; NISN: ${escapeHtml(st.nisn || '-')}</div>
-              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(st.kelas || getActiveClassName())}</strong></div>
+              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(formatKelasDisplayLabel(st.kelas || getActiveClassName()))}</strong></div>
             </div>
           `).join('')}
         </div>
@@ -5379,7 +5469,7 @@ function renderBukuInduk(container) {
             <tr><td>No. Telepon Rumah/HP</td><td>${escapeHtml(st.noTelp || '-')}</td><td>Nama Wali</td><td>${escapeHtml(st.namaWali || '-')}</td></tr>
           </table>
 
-          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(st.kelas || getActiveClassName())} • ${escapeHtml(p.semester)})</div>
+          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(formatKelasDisplayLabel(st.kelas || getActiveClassName()))} • ${escapeHtml(p.semester)})</div>
           <table class="rapor-table" style="margin-bottom:14px; font-size:9pt;">
             <thead>
               <tr>
@@ -5431,7 +5521,7 @@ function renderLegerNilai(container) {
   container.innerHTML = `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(getActiveClassName())}</h3>
+        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</h3>
         <p class="text-xs text-slate-500">Rekap angka seluruh mata pelajaran aktif, Jumlah, Rata-rata, Ketidakhadiran, dan Peringkat.</p>
       </div>
       <div class="flex gap-2">
@@ -5448,7 +5538,7 @@ function renderLegerNilai(container) {
       <div class="text-center mb-3">
         ${s.dinas ? `<div class="text-xs font-semibold text-slate-700 uppercase">${escapeHtml(s.dinas)}</div>` : ''}
         <div class="font-bold text-sm uppercase">LEGER NILAI RAPOR — ${escapeHtml(s.nama)}</div>
-        <div class="text-xs text-slate-600">Kelas: ${escapeHtml(getActiveClassName())} | Semester: ${escapeHtml(p.semester)} | Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+        <div class="text-xs text-slate-600">Kelas: ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))} | Semester: ${escapeHtml(p.semester)} | Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
       </div>
       <table class="rapor-table" style="font-size:8.5pt;">
         <thead>
@@ -5539,7 +5629,7 @@ function renderPenerimaanRapor(container) {
           ${s.dinas ? `<div style="font-size:9.5pt; font-weight:600; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
           <div>DAFTAR PENERIMAAN RAPOR PESERTA DIDIK</div>
           <div style="font-size:10.5pt;">${escapeHtml(s.nama)}</div>
-          <div style="font-size:9.5pt; font-weight:400;">Kelas: ${escapeHtml(clsName)} &nbsp;|&nbsp; Semester: ${escapeHtml(p.semester)} &nbsp;|&nbsp; Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
+          <div style="font-size:9.5pt; font-weight:400;">Kelas: ${escapeHtml(formatKelasDisplayLabel(clsName))} &nbsp;|&nbsp; Semester: ${escapeHtml(p.semester)} &nbsp;|&nbsp; Tahun Pelajaran: ${escapeHtml(p.tahunPelajaran)}</div>
         </div>
 
         <table class="rapor-table">
@@ -5687,11 +5777,11 @@ function renderCetakMasal(container) {
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-bold text-slate-800">Cetak Masal Kelas ${escapeHtml(clsName)} (${classStudents.length} Siswa)</h3>
+          <h3 class="text-sm font-bold text-slate-800">Cetak Masal Kelas ${escapeHtml(formatKelasDisplayLabel(clsName))} (${classStudents.length} Siswa)</h3>
           <p class="text-xs text-slate-500">Centang satu atau beberapa dokumen yang ingin dicetak sekaligus secara berurutan per siswa.</p>
         </div>
         <button onclick="window.print()" ${selectedCount === 0 || classStudents.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
-          <i class="fa-solid fa-print"></i> Cetak Semua Kelas ${escapeHtml(clsName)} (${classStudents.length} Siswa)
+          <i class="fa-solid fa-print"></i> Cetak Semua Kelas ${escapeHtml(formatKelasDisplayLabel(clsName))} (${classStudents.length} Siswa)
         </button>
       </div>
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
