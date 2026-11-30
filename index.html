@@ -1374,8 +1374,37 @@ function startSupabasePollingFallback() {
     if (!SUPABASE_CLIENT || !SUPABASE_CONNECTED || HAS_UNSAVED_CHANGES || IS_PUSHING_CLOUD) return;
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
-    await pullFromSupabase(false, false);
-  }, 15000);
+    const prevHash = JSON.stringify({
+      tp: APP_STATE.tpByJenjang,
+      scores: APP_STATE.scores,
+      koku: APP_STATE.kokurikulerNilai,
+      kokuCfg: APP_STATE.kokurikulerConfig,
+      ekskul: APP_STATE.ekskulNilai,
+      hadir: APP_STATE.kehadiran,
+      students: APP_STATE.students,
+      kktp: APP_STATE.kktp,
+      mapelCfg: APP_STATE.mapelConfig
+    });
+    const ok = await pullFromSupabase(false, false);
+    if (ok && CURRENT_USER) {
+      const nextHash = JSON.stringify({
+        tp: APP_STATE.tpByJenjang,
+        scores: APP_STATE.scores,
+        koku: APP_STATE.kokurikulerNilai,
+        kokuCfg: APP_STATE.kokurikulerConfig,
+        ekskul: APP_STATE.ekskulNilai,
+        hadir: APP_STATE.kehadiran,
+        students: APP_STATE.students,
+        kktp: APP_STATE.kktp,
+        mapelCfg: APP_STATE.mapelConfig
+      });
+      if (prevHash !== nextHash) {
+        const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
+        if (updatedUser) CURRENT_USER = updatedUser;
+        navigate(CURRENT_VIEW, true);
+      }
+    }
+  }, 8000);
 }
 
 function subscribeSupabaseRealtime() {
@@ -2218,11 +2247,15 @@ function hideLoginScreen() {
   if (scr) scr.classList.add('hidden');
 }
 
-function handleLogin(event) {
+async function handleLogin(event) {
   event.preventDefault();
   const uname = (document.getElementById('login-username').value || '').trim().toLowerCase();
   const pwd = document.getElementById('login-password').value || '';
   const errEl = document.getElementById('login-error');
+
+  if (SUPABASE_CLIENT && SUPABASE_CONNECTED) {
+    await pullFromSupabase(false, false);
+  }
 
   const user = (APP_STATE.users || []).find(u => u.username.toLowerCase() === uname && u.password === pwd);
   if (!user) {
@@ -2359,11 +2392,11 @@ function updateTopbarSubtitle() {
   const cls = getActiveClassObj();
   const sub = document.getElementById('page-subtitle');
   if (sub) {
-    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Kelas ${formatKelasDisplayLabel(cls.nama)} • Semester ${p.semester}`;
+    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Jenjang ${cls.jenjang} (Kelas ${formatKelasDisplayLabel(cls.nama)}) • Semester ${p.semester}`;
   }
 }
 
-function navigate(viewId) {
+function navigate(viewId, skipAutoPull = false) {
   if (!CURRENT_USER) {
     showLoginScreen();
     return;
@@ -2371,6 +2404,17 @@ function navigate(viewId) {
   if (!canAccessView(viewId)) {
     viewId = 'dashboard';
     showToast('Anda tidak memiliki hak akses ke menu tersebut.', 'error');
+  }
+
+  if (!skipAutoPull && SUPABASE_CLIENT && SUPABASE_CONNECTED && !HAS_UNSAVED_CHANGES && !IS_PUSHING_CLOUD) {
+    pullFromSupabase(false, false).then(ok => {
+      if (ok && CURRENT_USER && CURRENT_VIEW === viewId && !HAS_UNSAVED_CHANGES) {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
+          navigate(viewId, true);
+        }
+      }
+    });
   }
 
   CURRENT_VIEW = viewId;
@@ -2450,31 +2494,69 @@ function renderMapelCompletionMonitor() {
   const mapels = getActiveReportMapels();
   const totalSiswa = classStudents.length;
 
+  const kokuFilled = classStudents.filter(st => {
+    const v = APP_STATE.kokurikulerNilai[st.id];
+    return v && v.capaian && v.capaian.trim() !== '';
+  }).length;
+  const ekskulFilled = classStudents.filter(st => (APP_STATE.ekskulNilai[st.id] || []).some(v => v && v.trim())).length;
+  const hadirFilled = classStudents.filter(st => {
+    const h = APP_STATE.kehadiran[st.id];
+    return h && h.catatan && h.catatan.trim() !== '';
+  }).length;
+
+  const renderStatusPill = (filled) => {
+    const isComplete = totalSiswa > 0 && filled === totalSiswa;
+    const isPartial = filled > 0 && filled < totalSiswa;
+    const badgeCls = isComplete
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      : (isPartial ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
+    const statusText = isComplete ? 'Lengkap' : (isPartial ? 'Sebagian' : 'Kosong');
+    return `<span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold shrink-0 ${badgeCls}">${statusText}</span>`;
+  };
+
   return `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i> STATUS PENYETORAN NILAI GURU MAPEL — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
+        <span><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i> MONITORING SINKRONISASI DATA RAPOR — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
         <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1">
-          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
+          <i class="fa-solid fa-cloud-arrow-down"></i> Segarkan Data Terbaru
         </button>
       </div>
-      <div class="p-4">
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pb-3 border-b border-slate-200">
+          <div class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-amber-950">Kokurikuler (Koord. / Wali)</div>
+              <div class="text-[11px] text-amber-800">Terisi: <strong>${kokuFilled} / ${totalSiswa}</strong> siswa</div>
+            </div>
+            ${renderStatusPill(kokuFilled)}
+          </div>
+          <div class="p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-teal-950">Ekstrakurikuler (Pembina / Wali)</div>
+              <div class="text-[11px] text-teal-800">Terisi: <strong>${ekskulFilled} / ${totalSiswa}</strong> siswa</div>
+            </div>
+            ${renderStatusPill(ekskulFilled)}
+          </div>
+          <div class="p-2.5 rounded-xl border border-purple-200 bg-purple-50/60 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-purple-950">Kehadiran & Catatan Wali</div>
+              <div class="text-[11px] text-purple-800">Terisi: <strong>${hadirFilled} / ${totalSiswa}</strong> siswa</div>
+            </div>
+            ${renderStatusPill(hadirFilled)}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
           ${mapels.map(m => {
             const filled = classStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
-            const isComplete = totalSiswa > 0 && filled === totalSiswa;
-            const isPartial = filled > 0 && filled < totalSiswa;
-            const badgeCls = isComplete
-              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-              : (isPartial ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
-            const statusText = isComplete ? 'Lengkap' : (isPartial ? 'Sebagian' : 'Kosong');
             return `
               <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="font-bold text-slate-800 truncate" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</div>
                   <div class="text-[11px] text-slate-500">Terisi: <strong>${filled} / ${totalSiswa}</strong> siswa</div>
                 </div>
-                <span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold shrink-0 ${badgeCls}">${statusText}</span>
+                ${renderStatusPill(filled)}
               </div>
             `;
           }).join('')}
@@ -4725,11 +4807,16 @@ function renderRekapNilai(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi Seluruh Mapel — Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</h3>
-        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa secara otomatis dari inputan seluruh guru.</p>
+        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa secara otomatis dari inputan Admin & seluruh Guru Mapel.</p>
       </div>
-      <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-        <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Nilai Guru
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-file-excel"></i> Ekspor Rekap (.xlsx)
+        </button>
+        <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Nilai
+        </button>
+      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -4769,6 +4856,32 @@ function renderRekapNilai(container) {
       </div>
     </div>
   `;
+}
+
+function exportRekapExcel() {
+  const mapels = getActiveReportMapels();
+  const clsLabel = formatKelasDisplayLabel(getActiveClassName());
+  const headers = ['No', 'NIS', 'Nama Siswa'];
+  mapels.forEach((m, i) => {
+    headers.push(`${i + 1}. ${m.name} (Nilai)`);
+    headers.push(`${i + 1}. ${m.name} (Capaian Tertinggi)`);
+    headers.push(`${i + 1}. ${m.name} (Capaian Terendah)`);
+  });
+  const data = getActiveClassStudents().map((st, idx) => {
+    const row = [idx + 1, st.nis || '', st.nama];
+    mapels.forEach(m => {
+      const c = calcMapelStudent(m.key, st);
+      row.push(c.nr !== null ? c.nr : '');
+      row.push(c.maxDesc || '');
+      row.push(c.minDesc || '');
+    });
+    return row;
+  });
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai');
+  XLSX.writeFile(wb, `Rekap_Nilai_Deskripsi_${clsLabel.replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Rekap Nilai & Deskripsi Kelas ${clsLabel} berhasil diekspor!`);
 }
 
 function stepStudent(delta, viewId) {
@@ -5819,9 +5932,19 @@ function renderCetakMasal(container) {
   `;
 }
 
-/* =========================================================================
-   25. INISIALISASI APLIKASI (CEK SESI LOGIN)
-   ========================================================================= */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && CURRENT_USER && SUPABASE_CLIENT && SUPABASE_CONNECTED && !HAS_UNSAVED_CHANGES && !IS_PUSHING_CLOUD) {
+    pullFromSupabase(false, false).then(ok => {
+      if (ok && CURRENT_USER) {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
+          navigate(CURRENT_VIEW, true);
+        }
+      }
+    });
+  }
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   await initSupabaseClient();
 
