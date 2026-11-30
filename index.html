@@ -5317,14 +5317,25 @@ function buildCoverHTML(st) {
          <div style="font-size:8pt; font-weight:700; letter-spacing:1px;">TUT WURI HANDAYANI</div>
        </div>`;
 
-  const alamatLengkap = [
+  const kecDanPos = [
+    s.kecamatan ? `Kecamatan ${s.kecamatan}` : '',
+    s.kodePos ? String(s.kodePos).trim() : ''
+  ].filter(Boolean).join(' ');
+
+  const alamatBaris1 = [
     s.alamat,
-    s.kelurahan ? `Kel. ${s.kelurahan}` : '',
-    s.kecamatan ? `Kec. ${s.kecamatan}` : '',
-    s.kabKota,
-    s.provinsi,
-    s.kodePos ? `Kode Pos ${s.kodePos}` : ''
+    s.kelurahan ? `Kelurahan ${s.kelurahan}` : '',
+    kecDanPos
   ].filter(Boolean).join(', ');
+
+  const kabText = s.kabKota
+    ? (/^(kabupaten|kota)\b/i.test(s.kabKota.trim()) ? s.kabKota.trim() : `Kabupaten ${s.kabKota.trim()}`)
+    : '';
+  const provText = s.provinsi
+    ? (/^provinsi\b/i.test(s.provinsi.trim()) ? s.provinsi.trim() : `Provinsi ${s.provinsi.trim()}`)
+    : '';
+
+  const alamatBaris2 = [kabText, provText].filter(Boolean).join(' - ');
 
   return `
     <div class="a4-sheet print-page-break" style="display:flex; flex-direction:column; justify-content:space-between; text-align:center; border:3px double #000; padding:18mm 16mm;">
@@ -5351,88 +5362,9 @@ function buildCoverHTML(st) {
       <div style="margin-bottom:8mm; font-size:12pt; font-weight:700; line-height:1.5;">
         ${s.dinas ? `<div style="text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
         <div style="font-size:13pt; text-transform:uppercase;">${escapeHtml(s.nama)}</div>
-        <div style="font-size:10pt; font-weight:400; max-width:90%; margin:2px auto 0 auto;">${escapeHtml(alamatLengkap)}</div>
-      </div>
-    </div>
-  `;
-}
-
-function renderCoverRapor(container) {
-  const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
-  container.innerHTML = `
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2">
-          <i class="fa-solid fa-image"></i> Upload Logo Tut Wuri / Sekolah / Yayasan
-          <input type="file" accept="image/*" class="hidden" onchange="uploadLogoSekolah(event, 'cover')">
-        </label>
-        ${APP_STATE.sekolah.logoDataUrl ? `<button onclick="APP_STATE.sekolah.logoDataUrl=''; saveState(); navigate('cover');" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-semibold">Hapus Logo</button>` : ''}
-      </div>
-      <span class="text-xs text-slate-500">Logo tersimpan otomatis untuk Cover Rapor & Cetak Masal.</span>
-    </div>
-    ${renderPrintToolbar('cover', 'Cover Rapor')}
-    <div class="overflow-x-auto pb-8">
-      ${st ? buildCoverHTML(st) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
-    </div>
-  `;
-}
-
-function uploadLogoSekolah(event, returnView = 'cover') {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    APP_STATE.sekolah.logoDataUrl = e.target.result;
-    DIRTY_KEYS.add('sekolah');
-    saveState();
-    navigate(returnView);
-    showToast('Logo sekolah berhasil diunggah!');
-  };
-  reader.readAsDataURL(file);
-}
-
-/* =========================================================================
-   19. MODUL H6: LABEL NAMA RAPOR
-   ========================================================================= */
-function renderLabelRapor(container) {
-  const s = APP_STATE.sekolah;
-  const rawName = (s.nama || 'SMP Islam Terpadu Al-Muttaqin Tarogong Kaler').trim();
-  const splitKeyword = 'Tarogong Kaler';
-  let schoolLine1 = rawName;
-  let schoolLine2 = s.kecamatan || 'Tarogong Kaler';
-  if (rawName.toLowerCase().includes(splitKeyword.toLowerCase())) {
-    const idx = rawName.toLowerCase().indexOf(splitKeyword.toLowerCase());
-    schoolLine1 = rawName.slice(0, idx).trim() || 'SMP Islam Terpadu Al-Muttaqin';
-    schoolLine2 = rawName.slice(idx).trim() || splitKeyword;
-  }
-
-  container.innerHTML = `
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex items-center justify-between">
-      <div>
-        <h3 class="font-bold text-slate-800 text-sm">Label Nama Sampul Rapor</h3>
-        <p class="text-xs text-slate-500">Siap dicetak dan ditempel pada sampul map rapor siswa.</p>
-      </div>
-      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
-        <i class="fa-solid fa-print"></i> Cetak Label (A4)
-      </button>
-    </div>
-
-    <div class="overflow-x-auto pb-8">
-      <div class="a4-sheet">
-        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10mm;">
-          ${getActiveClassStudents().map((st) => `
-            <div class="avoid-break" style="border:2px solid #000; padding:10px 12px; text-align:center; border-radius:4px;">
-              <div style="font-size:8.5pt; font-weight:700; text-transform:uppercase; color:#334155; line-height:1.35;">
-                <div>${escapeHtml(schoolLine1)}</div>
-                <div>${escapeHtml(schoolLine2)}</div>
-              </div>
-              <div style="font-size:11pt; font-weight:800; margin:6px 0; text-transform:uppercase; border-top:1px solid #000; border-bottom:1px solid #000; padding:4px 0;">
-                ${escapeHtml(st.nama)}
-              </div>
-              <div style="font-size:9pt;">NIS: ${escapeHtml(st.nis || '-')} &nbsp;|&nbsp; NISN: ${escapeHtml(st.nisn || '-')}</div>
-              <div style="font-size:8.5pt; margin-top:2px;">Kelas: <strong>${escapeHtml(formatKelasDisplayLabel(st.kelas || getActiveClassName()))}</strong></div>
-            </div>
-          `).join('')}
+        <div style="font-size:10pt; font-weight:400; line-height:1.45; margin-top:3px;">
+          ${alamatBaris1 ? `<div style="white-space:nowrap;">${escapeHtml(alamatBaris1)}</div>` : ''}
+          ${alamatBaris2 ? `<div style="white-space:nowrap;">${escapeHtml(alamatBaris2)}</div>` : ''}
         </div>
       </div>
     </div>
