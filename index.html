@@ -136,6 +136,10 @@
       border-color: #2563eb;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
+    .excel-input:disabled {
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
     input[type="number"].excel-input::-webkit-outer-spin-button,
     input[type="number"].excel-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
@@ -329,6 +333,7 @@
 
       <!-- Quick Utility Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="topbar-semester-wrap" class="flex items-center"></div>
         <div id="topbar-class-wrap" class="flex items-center"></div>
         <div id="topbar-user-badge" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-xs">
           <i class="fa-solid fa-user-circle text-blue-700"></i>
@@ -384,7 +389,7 @@
 
 <script>
 /* =========================================================================
-   1. KONFIGURASI & DEFAULT STATE (SINGLE SOURCE OF TRUTH)
+   1. KONFIGURASI & DEFAULT STATE (SINGLE SOURCE OF TRUTH + SEMESTER 1 & 2)
    ========================================================================= */
 const STORAGE_KEY = 'RAPOR_KMPM_SMP_2026_11_STATE';
 const SESSION_KEY = 'RAPOR_KMPM_SMP_2026_11_SESSION';
@@ -407,6 +412,7 @@ let PENDING_CLOUD_PUSH = false;
 let LAST_PUSH_ISO = '';
 let HAS_UNSAVED_CHANGES = false;
 let LAST_SAVED_TIME = '';
+let TABLE_SEARCH_QUERY = '';
 const DIRTY_KEYS = new Set();
 const DELETED_STUDENT_IDS = new Set();
 
@@ -594,6 +600,12 @@ function createEmptyTP() {
   return obj;
 }
 
+function createEmptyScoresMap() {
+  const scores = {};
+  MAPEL_MASTER.forEach(m => { scores[m.key] = {}; });
+  return scores;
+}
+
 function getDefaultState() {
   const students = [
     {
@@ -668,8 +680,7 @@ function getDefaultState() {
     }
   ];
 
-  const scores = {};
-  MAPEL_MASTER.forEach(m => { scores[m.key] = {}; });
+  const scores = createEmptyScoresMap();
 
   scores.agama_islam.s1 = { tp: [90, 95, 80, 95, 99, '', '', '', '', ''], asts: 79, asas: 85 };
   scores.agama_islam.s2 = { tp: [85, 85, 84, '', '', '', '', '', '', ''], asts: 85, asas: 85 };
@@ -784,8 +795,16 @@ function getDefaultState() {
     ],
     tp: tpBase,
     tpByJenjang,
+    tpBySemester: {
+      '1': JSON.parse(JSON.stringify(tpByJenjang)),
+      '2': JSON.parse(JSON.stringify(tpByJenjang))
+    },
     students,
     scores,
+    scoresBySemester: {
+      '1': JSON.parse(JSON.stringify(scores)),
+      '2': createEmptyScoresMap()
+    },
     kokurikulerConfig: {
       tema: 'Hidup Sehat',
       namaKegiatan: 'Gerakan 7KAIH',
@@ -798,9 +817,22 @@ function getDefaultState() {
       ]
     },
     kokurikulerNilai,
+    kokurikulerNilaiBySemester: {
+      '1': JSON.parse(JSON.stringify(kokurikulerNilai)),
+      '2': {}
+    },
     kehadiran,
+    kehadiranBySemester: {
+      '1': JSON.parse(JSON.stringify(kehadiran)),
+      '2': {}
+    },
     ekskulNames: ['Pramuka', 'Komputer', 'Anak Beriman dan Berkepribadian', 'Ekstra 4', 'Ekstra 5'],
     ekskulNilai,
+    ekskulNilaiBySemester: {
+      '1': JSON.parse(JSON.stringify(ekskulNilai)),
+      '2': {}
+    },
+    lockedClasses: { '1': {}, '2': {} },
     classes: getDefaultClasses(),
     users: getDefaultUsers()
   };
@@ -819,8 +851,96 @@ let CHART_INSTANCES = [];
 let KKTP_TEST_SCORE = 62;
 
 /* =========================================================================
-   2. STORAGE, UTILITAS, TOAST & MODAL
+   2. MANAJEMEN SEMESTER 1 & 2, LOCK FINALISASI & NORMALISASI DATA
    ========================================================================= */
+function getActiveSemCode(semStr = null) {
+  const s = String(semStr || (APP_STATE && APP_STATE.periodik && APP_STATE.periodik.semester) || '1');
+  return s.trim().startsWith('2') ? '2' : '1';
+}
+
+function getSemScoresMap(semCode = null) {
+  const sc = semCode || getActiveSemCode();
+  if (!APP_STATE.scoresBySemester) APP_STATE.scoresBySemester = { '1': createEmptyScoresMap(), '2': createEmptyScoresMap() };
+  if (!APP_STATE.scoresBySemester[sc]) APP_STATE.scoresBySemester[sc] = createEmptyScoresMap();
+  MAPEL_MASTER.forEach(m => {
+    if (!APP_STATE.scoresBySemester[sc][m.key]) APP_STATE.scoresBySemester[sc][m.key] = {};
+  });
+  return APP_STATE.scoresBySemester[sc];
+}
+
+function getSemTpByJenjang(semCode = null) {
+  const sc = semCode || getActiveSemCode();
+  if (!APP_STATE.tpBySemester) {
+    APP_STATE.tpBySemester = {
+      '1': JSON.parse(JSON.stringify(APP_STATE.tpByJenjang || { VII: {}, VIII: {}, IX: {} })),
+      '2': JSON.parse(JSON.stringify(APP_STATE.tpByJenjang || { VII: {}, VIII: {}, IX: {} }))
+    };
+  }
+  if (!APP_STATE.tpBySemester[sc]) APP_STATE.tpBySemester[sc] = { VII: {}, VIII: {}, IX: {} };
+  return APP_STATE.tpBySemester[sc];
+}
+
+function getSemKokurikulerMap(semCode = null) {
+  const sc = semCode || getActiveSemCode();
+  if (!APP_STATE.kokurikulerNilaiBySemester) APP_STATE.kokurikulerNilaiBySemester = { '1': {}, '2': {} };
+  if (!APP_STATE.kokurikulerNilaiBySemester[sc]) APP_STATE.kokurikulerNilaiBySemester[sc] = {};
+  return APP_STATE.kokurikulerNilaiBySemester[sc];
+}
+
+function getSemKehadiranMap(semCode = null) {
+  const sc = semCode || getActiveSemCode();
+  if (!APP_STATE.kehadiranBySemester) APP_STATE.kehadiranBySemester = { '1': {}, '2': {} };
+  if (!APP_STATE.kehadiranBySemester[sc]) APP_STATE.kehadiranBySemester[sc] = {};
+  return APP_STATE.kehadiranBySemester[sc];
+}
+
+function getSemEkskulMap(semCode = null) {
+  const sc = semCode || getActiveSemCode();
+  if (!APP_STATE.ekskulNilaiBySemester) APP_STATE.ekskulNilaiBySemester = { '1': {}, '2': {} };
+  if (!APP_STATE.ekskulNilaiBySemester[sc]) APP_STATE.ekskulNilaiBySemester[sc] = {};
+  return APP_STATE.ekskulNilaiBySemester[sc];
+}
+
+function syncLegacySemesterAliases() {
+  const sc = getActiveSemCode();
+  APP_STATE.scores = getSemScoresMap(sc);
+  APP_STATE.tpByJenjang = getSemTpByJenjang(sc);
+  APP_STATE.tp = APP_STATE.tpByJenjang.VII || createEmptyTP();
+  APP_STATE.kokurikulerNilai = getSemKokurikulerMap(sc);
+  APP_STATE.kehadiran = getSemKehadiranMap(sc);
+  APP_STATE.ekskulNilai = getSemEkskulMap(sc);
+}
+
+function isClassLocked(kelasNama = null, semCode = null) {
+  const cls = kelasNama || getActiveClassName();
+  const sc = semCode || getActiveSemCode();
+  return Boolean(APP_STATE.lockedClasses && APP_STATE.lockedClasses[sc] && APP_STATE.lockedClasses[sc][cls]);
+}
+
+function canEditScoresNow(kelasNama = null) {
+  if (!CURRENT_USER) return false;
+  if (CURRENT_USER.role === 'admin') return true;
+  return !isClassLocked(kelasNama);
+}
+
+function toggleClassLock(kelasNama = null) {
+  const cls = kelasNama || getActiveClassName();
+  const sc = getActiveSemCode();
+  if (!APP_STATE.lockedClasses) APP_STATE.lockedClasses = { '1': {}, '2': {} };
+  if (!APP_STATE.lockedClasses[sc]) APP_STATE.lockedClasses[sc] = {};
+  const nextState = !Boolean(APP_STATE.lockedClasses[sc][cls]);
+  APP_STATE.lockedClasses[sc][cls] = nextState;
+  DIRTY_KEYS.add('lockedClasses');
+  saveState();
+  navigate(CURRENT_VIEW);
+  showToast(
+    nextState
+      ? `Nilai Kelas ${formatKelasDisplayLabel(cls)} (Semester ${sc}) resmi DIKUNCI / FINAL!`
+      : `Kunci Nilai Kelas ${formatKelasDisplayLabel(cls)} (Semester ${sc}) dibuka kembali.`,
+    nextState ? 'success' : 'info'
+  );
+}
+
 function normalizeState(parsed) {
   const def = getDefaultState();
   if (!parsed || typeof parsed !== 'object') return def;
@@ -836,38 +956,76 @@ function normalizeState(parsed) {
     return { nama, sub };
   });
 
-  const rawKokuNilai = (parsed.kokurikulerNilai && typeof parsed.kokurikulerNilai === 'object') ? parsed.kokurikulerNilai : def.kokurikulerNilai;
-  const normalizedKokuNilai = {};
-  Object.keys(rawKokuNilai).forEach(sid => {
-    const v = rawKokuNilai[sid] || {};
-    normalizedKokuNilai[sid] = {
-      capaian: typeof v.capaian === 'string' ? v.capaian : '',
-      d1: [0, 1, 2, 3].map(i => (Array.isArray(v.d1) && v.d1[i] !== undefined && v.d1[i] !== null) ? String(v.d1[i]) : ''),
-      d2: [0, 1, 2, 3].map(i => (Array.isArray(v.d2) && v.d2[i] !== undefined && v.d2[i] !== null) ? String(v.d2[i]) : ''),
-      d3: [0, 1, 2, 3].map(i => (Array.isArray(v.d3) && v.d3[i] !== undefined && v.d3[i] !== null) ? String(v.d3[i]) : '')
-    };
-  });
+  const sanitizeKokuMap = (rawMap) => {
+    const out = {};
+    if (!rawMap || typeof rawMap !== 'object') return out;
+    Object.keys(rawMap).forEach(sid => {
+      const v = rawMap[sid] || {};
+      out[sid] = {
+        capaian: typeof v.capaian === 'string' ? v.capaian : '',
+        d1: [0, 1, 2, 3].map(i => (Array.isArray(v.d1) && v.d1[i] !== undefined && v.d1[i] !== null) ? String(v.d1[i]) : ''),
+        d2: [0, 1, 2, 3].map(i => (Array.isArray(v.d2) && v.d2[i] !== undefined && v.d2[i] !== null) ? String(v.d2[i]) : ''),
+        d3: [0, 1, 2, 3].map(i => (Array.isArray(v.d3) && v.d3[i] !== undefined && v.d3[i] !== null) ? String(v.d3[i]) : '')
+      };
+    });
+    return out;
+  };
 
   const normalizedTp = { ...def.tp, ...(parsed.tp && typeof parsed.tp === 'object' ? parsed.tp : {}) };
   MAPEL_MASTER.forEach(m => {
     if (!Array.isArray(normalizedTp[m.key])) normalizedTp[m.key] = Array(10).fill('');
   });
 
-  const normalizedTpByJenjang = { VII: {}, VIII: {}, IX: {} };
-  JENJANG_LIST.forEach(j => {
-    const srcJenjang = (parsed.tpByJenjang && parsed.tpByJenjang[j] && typeof parsed.tpByJenjang[j] === 'object')
-      ? parsed.tpByJenjang[j]
-      : normalizedTp;
-    MAPEL_MASTER.forEach(m => {
-      const arr = Array.isArray(srcJenjang[m.key]) ? srcJenjang[m.key] : normalizedTp[m.key];
-      normalizedTpByJenjang[j][m.key] = [0,1,2,3,4,5,6,7,8,9].map(i => (arr && arr[i] !== undefined && arr[i] !== null) ? String(arr[i]) : '');
+  const buildJenjangTp = (rawTpJenjang) => {
+    const res = { VII: {}, VIII: {}, IX: {} };
+    JENJANG_LIST.forEach(j => {
+      const srcJenjang = (rawTpJenjang && rawTpJenjang[j] && typeof rawTpJenjang[j] === 'object') ? rawTpJenjang[j] : normalizedTp;
+      MAPEL_MASTER.forEach(m => {
+        const arr = Array.isArray(srcJenjang[m.key]) ? srcJenjang[m.key] : normalizedTp[m.key];
+        res[j][m.key] = [0,1,2,3,4,5,6,7,8,9].map(i => (arr && arr[i] !== undefined && arr[i] !== null) ? String(arr[i]) : '');
+      });
     });
-  });
+    return res;
+  };
 
-  const normalizedScores = { ...def.scores, ...(parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {}) };
-  MAPEL_MASTER.forEach(m => {
-    if (!normalizedScores[m.key] || typeof normalizedScores[m.key] !== 'object') normalizedScores[m.key] = {};
-  });
+  const normalizedTpByJenjang = buildJenjangTp(parsed.tpByJenjang);
+  const normalizedTpBySemester = {
+    '1': buildJenjangTp((parsed.tpBySemester && parsed.tpBySemester['1']) || normalizedTpByJenjang),
+    '2': buildJenjangTp((parsed.tpBySemester && parsed.tpBySemester['2']) || normalizedTpByJenjang)
+  };
+
+  const sanitizeScoresMap = (rawScores) => {
+    const out = createEmptyScoresMap();
+    if (!rawScores || typeof rawScores !== 'object') return out;
+    MAPEL_MASTER.forEach(m => {
+      out[m.key] = (rawScores[m.key] && typeof rawScores[m.key] === 'object') ? rawScores[m.key] : {};
+    });
+    return out;
+  };
+
+  const legacyScores = sanitizeScoresMap(parsed.scores || def.scores);
+  const normalizedScoresBySemester = {
+    '1': sanitizeScoresMap((parsed.scoresBySemester && parsed.scoresBySemester['1']) || legacyScores),
+    '2': sanitizeScoresMap((parsed.scoresBySemester && parsed.scoresBySemester['2']) || createEmptyScoresMap())
+  };
+
+  const legacyKoku = sanitizeKokuMap(parsed.kokurikulerNilai || def.kokurikulerNilai);
+  const normalizedKokuBySemester = {
+    '1': sanitizeKokuMap((parsed.kokurikulerNilaiBySemester && parsed.kokurikulerNilaiBySemester['1']) || legacyKoku),
+    '2': sanitizeKokuMap((parsed.kokurikulerNilaiBySemester && parsed.kokurikulerNilaiBySemester['2']) || {})
+  };
+
+  const legacyHadir = (parsed.kehadiran && typeof parsed.kehadiran === 'object') ? parsed.kehadiran : def.kehadiran;
+  const normalizedHadirBySemester = {
+    '1': (parsed.kehadiranBySemester && parsed.kehadiranBySemester['1']) ? parsed.kehadiranBySemester['1'] : legacyHadir,
+    '2': (parsed.kehadiranBySemester && parsed.kehadiranBySemester['2']) ? parsed.kehadiranBySemester['2'] : {}
+  };
+
+  const legacyEkskul = (parsed.ekskulNilai && typeof parsed.ekskulNilai === 'object') ? parsed.ekskulNilai : def.ekskulNilai;
+  const normalizedEkskulBySemester = {
+    '1': (parsed.ekskulNilaiBySemester && parsed.ekskulNilaiBySemester['1']) ? parsed.ekskulNilaiBySemester['1'] : legacyEkskul,
+    '2': (parsed.ekskulNilaiBySemester && parsed.ekskulNilaiBySemester['2']) ? parsed.ekskulNilaiBySemester['2'] : {}
+  };
 
   const normalizedEkskulNames = [0, 1, 2, 3, 4].map(i =>
     (Array.isArray(parsed.ekskulNames) && parsed.ekskulNames[i] !== undefined) ? String(parsed.ekskulNames[i]) : def.ekskulNames[i]
@@ -983,27 +1141,39 @@ function normalizeState(parsed) {
     };
   });
 
+  const periodikObj = { ...def.periodik, ...(parsed.periodik || {}) };
+  const activeSc = String(periodikObj.semester || '1').trim().startsWith('2') ? '2' : '1';
+
   return {
     ...def,
     ...parsed,
     sekolah: { ...def.sekolah, ...(parsed.sekolah || {}) },
-    periodik: { ...def.periodik, ...(parsed.periodik || {}) },
+    periodik: periodikObj,
     mapelConfig: { ...def.mapelConfig, ...(parsed.mapelConfig || {}) },
     kktp: normalizedBaseKktp,
     kktpByMapel: normalizedKktpByMapel,
-    tp: normalizedTp,
-    tpByJenjang: normalizedTpByJenjang,
+    tp: normalizedTpBySemester[activeSc].VII || normalizedTp,
+    tpByJenjang: normalizedTpBySemester[activeSc],
+    tpBySemester: normalizedTpBySemester,
     students: normalizedStudents,
-    scores: normalizedScores,
+    scores: normalizedScoresBySemester[activeSc],
+    scoresBySemester: normalizedScoresBySemester,
     kokurikulerConfig: {
       ...def.kokurikulerConfig,
       ...rawKoku,
       dimensi: normalizedDimensi
     },
-    kokurikulerNilai: normalizedKokuNilai,
-    kehadiran: (parsed.kehadiran && typeof parsed.kehadiran === 'object') ? parsed.kehadiran : def.kehadiran,
+    kokurikulerNilai: normalizedKokuBySemester[activeSc],
+    kokurikulerNilaiBySemester: normalizedKokuBySemester,
+    kehadiran: normalizedHadirBySemester[activeSc],
+    kehadiranBySemester: normalizedHadirBySemester,
     ekskulNames: normalizedEkskulNames,
-    ekskulNilai: (parsed.ekskulNilai && typeof parsed.ekskulNilai === 'object') ? parsed.ekskulNilai : def.ekskulNilai,
+    ekskulNilai: normalizedEkskulBySemester[activeSc],
+    ekskulNilaiBySemester: normalizedEkskulBySemester,
+    lockedClasses: {
+      '1': (parsed.lockedClasses && parsed.lockedClasses['1']) ? parsed.lockedClasses['1'] : {},
+      '2': (parsed.lockedClasses && parsed.lockedClasses['2']) ? parsed.lockedClasses['2'] : {}
+    },
     classes: normalizedClasses,
     users: normalizedUsers
   };
@@ -1057,7 +1227,7 @@ function updateSaveStatusUI(isDirty = false) {
       el.innerHTML = '<i class="fa-solid fa-circle-dot text-amber-500 mr-1"></i> Ada perubahan belum dikunci — klik Simpan';
       el.className = 'section-save-badge inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
     } else {
-      el.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Tersimpan ${LAST_SAVED_TIME ? 'pukul ' + LAST_SAVED_TIME : ''} • ${SUPABASE_CONNECTED ? 'Tersinkron Cloud' : 'Lokal Browser'}`;
+      el.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Tersimpan ${LAST_SAVED_TIME ? 'pukul ' + LAST_SAVED_TIME : ''} • Sem ${getActiveSemCode()} • ${SUPABASE_CONNECTED ? 'Tersinkron Cloud' : 'Lokal Browser'}`;
       el.className = 'section-save-badge inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
     }
   });
@@ -1071,24 +1241,24 @@ function markFormDirty() {
 
 function collectVisibleInputsIntoState() {
   const jenjang = getActiveClassObj().jenjang || 'VII';
+  const sc = getActiveSemCode();
+  const tpMap = getSemTpByJenjang(sc);
+  const scMap = getSemScoresMap(sc);
   let changed = false;
 
-  // 1. Kumpulkan seluruh input TP (textarea[data-tp-mapel])
   document.querySelectorAll('textarea[data-tp-mapel]').forEach(el => {
     const mk = el.getAttribute('data-tp-mapel');
     const idx = Number(el.getAttribute('data-tp-idx'));
     const val = el.value.trim();
-    if (!APP_STATE.tpByJenjang[jenjang]) APP_STATE.tpByJenjang[jenjang] = {};
-    if (!Array.isArray(APP_STATE.tpByJenjang[jenjang][mk])) APP_STATE.tpByJenjang[jenjang][mk] = Array(10).fill('');
-    if (APP_STATE.tpByJenjang[jenjang][mk][idx] !== val) {
-      APP_STATE.tpByJenjang[jenjang][mk][idx] = val;
-      if (jenjang === 'VII') APP_STATE.tp[mk][idx] = val;
-      DIRTY_KEYS.add(`tp:${jenjang}:${mk}`);
+    if (!tpMap[jenjang]) tpMap[jenjang] = {};
+    if (!Array.isArray(tpMap[jenjang][mk])) tpMap[jenjang][mk] = Array(10).fill('');
+    if (tpMap[jenjang][mk][idx] !== val) {
+      tpMap[jenjang][mk][idx] = val;
+      DIRTY_KEYS.add(`tp:${sc}:${jenjang}:${mk}`);
       changed = true;
     }
   });
 
-  // 2. Kumpulkan seluruh input Nilai Intrakurikuler
   document.querySelectorAll('input[data-nilai-mapel]').forEach(el => {
     const mk = el.getAttribute('data-nilai-mapel');
     const sid = el.getAttribute('data-nilai-sid');
@@ -1096,22 +1266,21 @@ function collectVisibleInputsIntoState() {
     const tpIdx = Number(el.getAttribute('data-nilai-tpidx'));
     const raw = el.value;
     const cleanVal = raw === '' ? '' : Math.min(100, Math.max(0, Number(raw)));
-    if (!APP_STATE.scores[mk]) APP_STATE.scores[mk] = {};
-    if (!APP_STATE.scores[mk][sid]) APP_STATE.scores[mk][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    if (!scMap[mk]) scMap[mk] = {};
+    if (!scMap[mk][sid]) scMap[mk][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
     if (field === 'tp') {
-      if (APP_STATE.scores[mk][sid].tp[tpIdx] !== cleanVal) {
-        APP_STATE.scores[mk][sid].tp[tpIdx] = cleanVal;
-        DIRTY_KEYS.add(`score:${mk}:${sid}`);
+      if (scMap[mk][sid].tp[tpIdx] !== cleanVal) {
+        scMap[mk][sid].tp[tpIdx] = cleanVal;
+        DIRTY_KEYS.add(`score:${sc}:${mk}:${sid}`);
         changed = true;
       }
-    } else if (APP_STATE.scores[mk][sid][field] !== cleanVal) {
-      APP_STATE.scores[mk][sid][field] = cleanVal;
-      DIRTY_KEYS.add(`score:${mk}:${sid}`);
+    } else if (scMap[mk][sid][field] !== cleanVal) {
+      scMap[mk][sid][field] = cleanVal;
+      DIRTY_KEYS.add(`score:${sc}:${mk}:${sid}`);
       changed = true;
     }
   });
 
-  // 3. Kumpulkan seluruh input KKTP (input[data-kktp-idx])
   document.querySelectorAll('input[data-kktp-idx]').forEach(el => {
     const idx = Number(el.getAttribute('data-kktp-idx'));
     const field = el.getAttribute('data-kktp-field');
@@ -1126,11 +1295,13 @@ function collectVisibleInputsIntoState() {
     }
   });
 
+  syncLegacySemesterAliases();
   return changed;
 }
 
 function saveState(skipCloud = false) {
   try {
+    syncLegacySemesterAliases();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
     LAST_SAVED_TIME = getNowTimeStr();
     updateSaveStatusUI(false);
@@ -1185,51 +1356,55 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   const merged = normalizeState(cloudRaw);
   if (!localState) return merged;
 
-  // 1. Gabungkan TP per jenjang (VII, VIII, IX) tanpa menimpa mapel/jenjang guru lain
-  JENJANG_LIST.forEach(j => {
-    MAPEL_MASTER.forEach(m => {
-      const localArr = (localState.tpByJenjang && localState.tpByJenjang[j] && localState.tpByJenjang[j][m.key]) || [];
-      const cloudArr = (merged.tpByJenjang && merged.tpByJenjang[j] && merged.tpByJenjang[j][m.key]) || [];
-      const isDirtyTp = DIRTY_KEYS.has(`tp:${j}:${m.key}`);
-      merged.tpByJenjang[j][m.key] = [0,1,2,3,4,5,6,7,8,9].map(i => {
-        if (isDirtyTp) return localArr[i] || '';
-        return (cloudArr[i] && cloudArr[i].trim()) ? cloudArr[i] : (localArr[i] || '');
+  if (localState.periodik && localState.periodik.semester) {
+    merged.periodik.semester = localState.periodik.semester;
+  }
+
+  ['1', '2'].forEach(sc => {
+    JENJANG_LIST.forEach(j => {
+      MAPEL_MASTER.forEach(m => {
+        const localArr = (localState.tpBySemester && localState.tpBySemester[sc] && localState.tpBySemester[sc][j] && localState.tpBySemester[sc][j][m.key]) || [];
+        const cloudArr = (merged.tpBySemester && merged.tpBySemester[sc] && merged.tpBySemester[sc][j] && merged.tpBySemester[sc][j][m.key]) || [];
+        const isDirtyTp = DIRTY_KEYS.has(`tp:${sc}:${j}:${m.key}`) || DIRTY_KEYS.has(`tp:${j}:${m.key}`);
+        merged.tpBySemester[sc][j][m.key] = [0,1,2,3,4,5,6,7,8,9].map(i => {
+          if (isDirtyTp) return localArr[i] || '';
+          return (cloudArr[i] && cloudArr[i].trim()) ? cloudArr[i] : (localArr[i] || '');
+        });
       });
-      if (j === 'VII') {
-        merged.tp[m.key] = [...merged.tpByJenjang[j][m.key]];
+    });
+
+    MAPEL_MASTER.forEach(m => {
+      const localMapel = (localState.scoresBySemester && localState.scoresBySemester[sc] && localState.scoresBySemester[sc][m.key]) || {};
+      if (!merged.scoresBySemester[sc][m.key]) merged.scoresBySemester[sc][m.key] = {};
+      Object.keys(localMapel).forEach(sid => {
+        if (DIRTY_KEYS.has(`score:${sc}:${m.key}:${sid}`) || DIRTY_KEYS.has(`score:${m.key}:${sid}`) || !merged.scoresBySemester[sc][m.key][sid]) {
+          merged.scoresBySemester[sc][m.key][sid] = JSON.parse(JSON.stringify(localMapel[sid]));
+        }
+      });
+    });
+
+    const localHadir = (localState.kehadiranBySemester && localState.kehadiranBySemester[sc]) || {};
+    Object.keys(localHadir).forEach(sid => {
+      if (DIRTY_KEYS.has(`hadir:${sc}:${sid}`) || DIRTY_KEYS.has(`hadir:${sid}`) || !merged.kehadiranBySemester[sc][sid]) {
+        merged.kehadiranBySemester[sc][sid] = { ...localHadir[sid] };
+      }
+    });
+
+    const localEkskul = (localState.ekskulNilaiBySemester && localState.ekskulNilaiBySemester[sc]) || {};
+    Object.keys(localEkskul).forEach(sid => {
+      if (DIRTY_KEYS.has(`ekskul:${sc}:${sid}`) || DIRTY_KEYS.has(`ekskul:${sid}`) || !merged.ekskulNilaiBySemester[sc][sid]) {
+        merged.ekskulNilaiBySemester[sc][sid] = [...localEkskul[sid]];
+      }
+    });
+
+    const localKoku = (localState.kokurikulerNilaiBySemester && localState.kokurikulerNilaiBySemester[sc]) || {};
+    Object.keys(localKoku).forEach(sid => {
+      if (DIRTY_KEYS.has(`koku:${sc}:${sid}`) || DIRTY_KEYS.has(`koku:${sid}`) || !merged.kokurikulerNilaiBySemester[sc][sid]) {
+        merged.kokurikulerNilaiBySemester[sc][sid] = JSON.parse(JSON.stringify(localKoku[sid]));
       }
     });
   });
 
-  // 2. Gabungkan Nilai Intrakurikuler per mapel & per siswa (Anti-Tumpuk & Hormati Hapus Nilai)
-  MAPEL_MASTER.forEach(m => {
-    const localMapel = (localState.scores && localState.scores[m.key]) || {};
-    if (!merged.scores[m.key]) merged.scores[m.key] = {};
-    Object.keys(localMapel).forEach(sid => {
-      if (DIRTY_KEYS.has(`score:${m.key}:${sid}`) || !merged.scores[m.key][sid]) {
-        merged.scores[m.key][sid] = JSON.parse(JSON.stringify(localMapel[sid]));
-      }
-    });
-  });
-
-  // 3. Gabungkan Kehadiran, Kokurikuler & Ekskul yang sedang diedit lokal
-  Object.keys(localState.kehadiran || {}).forEach(sid => {
-    if (DIRTY_KEYS.has(`hadir:${sid}`) || !merged.kehadiran[sid]) {
-      merged.kehadiran[sid] = { ...localState.kehadiran[sid] };
-    }
-  });
-  Object.keys(localState.ekskulNilai || {}).forEach(sid => {
-    if (DIRTY_KEYS.has(`ekskul:${sid}`) || !merged.ekskulNilai[sid]) {
-      merged.ekskulNilai[sid] = [...localState.ekskulNilai[sid]];
-    }
-  });
-  Object.keys(localState.kokurikulerNilai || {}).forEach(sid => {
-    if (DIRTY_KEYS.has(`koku:${sid}`) || !merged.kokurikulerNilai[sid]) {
-      merged.kokurikulerNilai[sid] = JSON.parse(JSON.stringify(localState.kokurikulerNilai[sid]));
-    }
-  });
-
-  // 4. Gabungkan Data Siswa (tambahkan siswa baru lokal & hormati penghapusan lokal)
   if (Array.isArray(localState.students)) {
     const cloudMap = new Map((merged.students || []).map(s => [s.id, s]));
     localState.students.forEach(ls => {
@@ -1241,7 +1416,9 @@ function mergeCloudWithLocal(cloudRaw, localState) {
     merged.students = Array.from(cloudMap.values());
   }
 
-  // 5. Pertahankan pengaturan admin/dpl/kktp yang baru diubah lokal
+  if (DIRTY_KEYS.has('lockedClasses') && localState.lockedClasses) {
+    merged.lockedClasses = JSON.parse(JSON.stringify(localState.lockedClasses));
+  }
   if (DIRTY_KEYS.has('kktp') && Array.isArray(localState.kktp)) {
     merged.kktp = localState.kktp.map(r => ({ ...r }));
   }
@@ -1257,6 +1434,14 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('ekskulNames')) merged.ekskulNames = [...localState.ekskulNames];
   if (DIRTY_KEYS.has('users')) merged.users = JSON.parse(JSON.stringify(localState.users));
   if (DIRTY_KEYS.has('classes')) merged.classes = JSON.parse(JSON.stringify(localState.classes));
+
+  const activeSc = String(merged.periodik.semester || '1').trim().startsWith('2') ? '2' : '1';
+  merged.scores = merged.scoresBySemester[activeSc];
+  merged.tpByJenjang = merged.tpBySemester[activeSc];
+  merged.tp = merged.tpByJenjang.VII || createEmptyTP();
+  merged.kokurikulerNilai = merged.kokurikulerNilaiBySemester[activeSc];
+  merged.kehadiran = merged.kehadiranBySemester[activeSc];
+  merged.ekskulNilai = merged.ekskulNilaiBySemester[activeSc];
 
   return merged;
 }
@@ -1286,7 +1471,6 @@ CREATE POLICY "Allow public insert rapor_state"
 CREATE POLICY "Allow public update rapor_state"
   ON public.rapor_state FOR UPDATE USING (true) WITH CHECK (true);
 
--- Opsional: Aktifkan Realtime agar perubahan antar perangkat langsung muncul
 ALTER PUBLICATION supabase_realtime ADD TABLE public.rapor_state;`;
 
 function cleanSupabaseUrl(rawUrl) {
@@ -1397,28 +1581,28 @@ function startSupabasePollingFallback() {
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
     const prevHash = JSON.stringify({
-      tp: APP_STATE.tpByJenjang,
-      scores: APP_STATE.scores,
-      koku: APP_STATE.kokurikulerNilai,
+      tp: APP_STATE.tpBySemester,
+      scores: APP_STATE.scoresBySemester,
+      koku: APP_STATE.kokurikulerNilaiBySemester,
       kokuCfg: APP_STATE.kokurikulerConfig,
-      ekskul: APP_STATE.ekskulNilai,
-      hadir: APP_STATE.kehadiran,
+      ekskul: APP_STATE.ekskulNilaiBySemester,
+      hadir: APP_STATE.kehadiranBySemester,
       students: APP_STATE.students,
-      kktp: APP_STATE.kktp,
-      mapelCfg: APP_STATE.mapelConfig
+      kktp: APP_STATE.kktpByMapel,
+      locks: APP_STATE.lockedClasses
     });
     const ok = await pullFromSupabase(false, false);
     if (ok && CURRENT_USER) {
       const nextHash = JSON.stringify({
-        tp: APP_STATE.tpByJenjang,
-        scores: APP_STATE.scores,
-        koku: APP_STATE.kokurikulerNilai,
+        tp: APP_STATE.tpBySemester,
+        scores: APP_STATE.scoresBySemester,
+        koku: APP_STATE.kokurikulerNilaiBySemester,
         kokuCfg: APP_STATE.kokurikulerConfig,
-        ekskul: APP_STATE.ekskulNilai,
-        hadir: APP_STATE.kehadiran,
+        ekskul: APP_STATE.ekskulNilaiBySemester,
+        hadir: APP_STATE.kehadiranBySemester,
         students: APP_STATE.students,
-        kktp: APP_STATE.kktp,
-        mapelCfg: APP_STATE.mapelConfig
+        kktp: APP_STATE.kktpByMapel,
+        locks: APP_STATE.lockedClasses
       });
       if (prevHash !== nextHash) {
         const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
@@ -1727,13 +1911,13 @@ function toggleSidebar(show) {
   }
 }
 
-function backupJSON() {
+function backupJSON(customFilename = null) {
   const dataStr = JSON.stringify(APP_STATE, null, 2);
   const blob = new Blob([dataStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Backup_Rapor_KMPM_${(APP_STATE.periodik.kelas || 'SMP').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0,10)}.json`;
+  a.download = customFilename || `Backup_Rapor_KMPM_${(APP_STATE.periodik.tahunPelajaran || 'SMP').replace(/[\/\s]+/g, '-')}_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Backup JSON berhasil diunduh!');
@@ -1813,9 +1997,12 @@ function getPredikat(score, mapelKey = 'global') {
 
 function getKktpTuntasThreshold(mapelKey = 'global') {
   const rules = getKktpRulesForMapel(mapelKey);
-  // Cari batas minimal predikat "Baik" (baris ke-2) sebagai batas tuntas default PPA 2025
   const baikRule = rules.find(r => /baik/i.test(r.predikat) && !/sangat/i.test(r.predikat)) || rules[1];
   return baikRule && !isNaN(Number(baikRule.min)) ? Number(baikRule.min) : 76;
+}
+
+function getStudentAgamaMapelKey() {
+  return 'agama_islam';
 }
 
 function getMapelDisplayName(mapelKey) {
@@ -1879,10 +2066,12 @@ function getActiveReportMapels() {
   return list;
 }
 
-function calcMapelStudent(mapelKey, st) {
+function calcMapelStudent(mapelKey, st, semCode = null) {
   if (!st) return { nr: null, maxDesc: '', minDesc: '' };
+  const sc = semCode || getActiveSemCode();
   const actualKey = mapelKey === 'agama' ? getStudentAgamaMapelKey(st.agama) : mapelKey;
-  const mapelScores = (APP_STATE.scores && APP_STATE.scores[actualKey]) ? APP_STATE.scores[actualKey] : {};
+  const semScores = getSemScoresMap(sc);
+  const mapelScores = semScores[actualKey] || {};
   const rec = mapelScores[st.id];
   if (!rec) return { nr: null, maxDesc: '', minDesc: '' };
 
@@ -1921,15 +2110,15 @@ function calcMapelStudent(mapelKey, st) {
     }
     const clsObj = getClassesList().find(c => c.nama === st.kelas) || getActiveClassObj();
     const j = clsObj.jenjang || 'VII';
-    const tps = (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[j] && Array.isArray(APP_STATE.tpByJenjang[j][actualKey]))
-      ? APP_STATE.tpByJenjang[j][actualKey]
+    const semTpJenjang = getSemTpByJenjang(sc);
+    const tps = (semTpJenjang[j] && Array.isArray(semTpJenjang[j][actualKey]))
+      ? semTpJenjang[j][actualKey]
       : ((APP_STATE.tp && Array.isArray(APP_STATE.tp[actualKey])) ? APP_STATE.tp[actualKey] : []);
     const maxText = (tps[maxItem.idx] || '').trim() || `tujuan pembelajaran ${maxItem.idx + 1}`;
     const minText = (tps[minItem.idx] || '').trim() || `tujuan pembelajaran ${minItem.idx + 1}`;
     const batasTuntas = getKktpTuntasThreshold(actualKey);
     const maxPred = getPredikat(maxItem.val, actualKey);
 
-    // Format Deskripsi PPA 2025: Bahasa positif, konstruktif, dan memotivasi
     if (maxItem.val >= batasTuntas) {
       maxDesc = `Menunjukkan penguasaan yang ${maxPred.toLowerCase()} dalam ${maxText}`;
     } else {
@@ -1951,11 +2140,11 @@ function calcMapelStudent(mapelKey, st) {
   return { nr, maxDesc, minDesc };
 }
 
-function getKokurikulerDesc(studentId) {
+function getKokurikulerDesc(studentId, semCode = null) {
+  const sc = semCode || getActiveSemCode();
   const cfg = APP_STATE.kokurikulerConfig || { tema: '', namaKegiatan: '', dimensi: [] };
-  const val = (APP_STATE.kokurikulerNilai && APP_STATE.kokurikulerNilai[studentId])
-    ? APP_STATE.kokurikulerNilai[studentId]
-    : { capaian: '', d1: [], d2: [], d3: [] };
+  const kokuMap = getSemKokurikulerMap(sc);
+  const val = kokuMap[studentId] || { capaian: '', d1: [], d2: [], d3: [] };
 
   const kegiatan = (cfg.namaKegiatan || cfg.tema || '').trim();
   const pembuka = (val.capaian && val.capaian.trim())
@@ -2132,6 +2321,35 @@ function getActiveClassStudents() {
   return (APP_STATE.students || []).filter(st => st.kelas === clsName);
 }
 
+function matchesTableSearch(st) {
+  const q = String(TABLE_SEARCH_QUERY || '').trim().toLowerCase();
+  if (!q) return true;
+  return (
+    String(st.nama || '').toLowerCase().includes(q) ||
+    String(st.nis || '').toLowerCase().includes(q) ||
+    String(st.nisn || '').toLowerCase().includes(q) ||
+    String(st.panggilan || '').toLowerCase().includes(q)
+  );
+}
+
+function setTableSearchQuery(val) {
+  TABLE_SEARCH_QUERY = val;
+  document.querySelectorAll('tr[data-student-row]').forEach(tr => {
+    const hay = tr.getAttribute('data-student-search') || '';
+    tr.style.display = (!val.trim() || hay.includes(val.trim().toLowerCase())) ? '' : 'none';
+  });
+}
+
+function renderSearchBoxHTML(placeholder = 'Cari nama / NIS / NISN siswa...') {
+  return `
+    <div class="relative w-full sm:w-64">
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+      <input type="text" value="${escapeHtml(TABLE_SEARCH_QUERY)}" oninput="setTableSearchQuery(this.value)" placeholder="${escapeHtml(placeholder)}" class="w-full pl-8 pr-7 py-1.5 text-xs border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
+      ${TABLE_SEARCH_QUERY ? `<button type="button" onclick="TABLE_SEARCH_QUERY=''; navigate(CURRENT_VIEW);" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"><i class="fa-solid fa-xmark"></i></button>` : ''}
+    </div>
+  `;
+}
+
 function buildClassOptionsHTML(selectedKelas) {
   const allowed = getAllowedClasses();
   return JENJANG_LIST.map(j => {
@@ -2153,12 +2371,46 @@ function setActiveClass(kelasNama) {
   navigate(CURRENT_VIEW);
 }
 
+function switchActiveSemester(semValue) {
+  APP_STATE.periodik.semester = semValue;
+  DIRTY_KEYS.add('periodik');
+  saveState();
+  renderTopbarSemesterSelector();
+  navigate(CURRENT_VIEW);
+  showToast(`Beralih ke Semester ${semValue}. Data tiap semester tersimpan terpisah!`);
+}
+
+function renderTopbarSemesterSelector() {
+  const wrap = document.getElementById('topbar-semester-wrap');
+  if (!wrap || !CURRENT_USER) return;
+  const sem = APP_STATE.periodik.semester || '1 (Ganjil)';
+  const isAdmin = CURRENT_USER.role === 'admin';
+
+  if (isAdmin) {
+    wrap.innerHTML = `
+      <div class="flex items-center gap-1 bg-indigo-50 border border-indigo-200 rounded-xl px-2 py-1">
+        <i class="fa-solid fa-calendar-week text-indigo-600 text-xs"></i>
+        <select onchange="switchActiveSemester(this.value)" title="Pilih Semester Aktif (Data Sem 1 & Sem 2 Tersimpan Terpisah)" class="bg-transparent text-xs font-bold text-indigo-900 outline-none cursor-pointer">
+          <option value="1 (Ganjil)" ${sem.startsWith('1') ? 'selected' : ''}>Sem 1 (Ganjil)</option>
+          <option value="2 (Genap)" ${sem.startsWith('2') ? 'selected' : ''}>Sem 2 (Genap)</option>
+        </select>
+      </div>
+    `;
+  } else {
+    wrap.innerHTML = `
+      <div title="Semester Aktif Sekolah" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">
+        <i class="fa-solid fa-calendar-week text-[10px]"></i>
+        <span>Sem ${getActiveSemCode()}</span>
+      </div>
+    `;
+  }
+}
+
 function renderTopbarClassSelector() {
   const wrap = document.getElementById('topbar-class-wrap');
   if (!wrap || !CURRENT_USER) return;
   const allowed = getAllowedClasses();
   const activeName = getActiveClassName();
-  const clsObj = getActiveClassObj();
 
   if (CURRENT_USER.role === 'walikelas' || allowed.length <= 1) {
     wrap.innerHTML = `
@@ -2183,6 +2435,8 @@ function calcProgressStats() {
   const students = getActiveClassStudents();
   const mapels = getActiveReportMapels();
   const jenjang = getActiveClassObj().jenjang || 'VII';
+  const sc = getActiveSemCode();
+  const semTpJenjang = getSemTpByJenjang(sc);
 
   let siswaFilled = 0;
   students.forEach(st => {
@@ -2195,9 +2449,7 @@ function calcProgressStats() {
   let tpFilled = 0;
   mapels.forEach(m => {
     const key = m.key === 'agama' ? 'agama_islam' : m.key;
-    const arr = (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[jenjang] && Array.isArray(APP_STATE.tpByJenjang[jenjang][key]))
-      ? APP_STATE.tpByJenjang[jenjang][key]
-      : ((APP_STATE.tp && Array.isArray(APP_STATE.tp[key])) ? APP_STATE.tp[key] : []);
+    const arr = (semTpJenjang[jenjang] && Array.isArray(semTpJenjang[jenjang][key])) ? semTpJenjang[jenjang][key] : [];
     if (arr.some(t => t && t.trim() !== '')) tpFilled++;
   });
   const pctTP = mapels.length > 0 ? Math.round((tpFilled / mapels.length) * 100) : 0;
@@ -2206,7 +2458,7 @@ function calcProgressStats() {
   let nilaiFilled = 0;
   students.forEach(st => {
     mapels.forEach(m => {
-      const c = calcMapelStudent(m.key, st);
+      const c = calcMapelStudent(m.key, st, sc);
       if (c.nr !== null) nilaiFilled++;
     });
   });
@@ -2215,7 +2467,8 @@ function calcProgressStats() {
   return { pctSiswa, pctTP, pctNilai };
 }
 
-function calcAllRankings() {
+function calcAllRankings(semCode = null) {
+  const sc = semCode || getActiveSemCode();
   const students = getActiveClassStudents();
   const mapels = getActiveReportMapels();
 
@@ -2224,7 +2477,7 @@ function calcAllRankings() {
     let total = 0;
     let count = 0;
     mapels.forEach(m => {
-      const c = calcMapelStudent(m.key, st);
+      const c = calcMapelStudent(m.key, st, sc);
       mapelNRs[m.key] = c.nr;
       if (c.nr !== null) {
         total += c.nr;
@@ -2337,7 +2590,6 @@ async function handleLogin(event) {
   }
   SELECTED_STUDENT_IDX = 0;
 
-  // Set mapel aktif otomatis untuk guru sesuai mapel yang diampu
   if (user.role === 'guru' && user.mapels && user.mapels.length > 0) {
     ACTIVE_TP_MAPEL = user.mapels[0];
     ACTIVE_NILAI_MAPEL = user.mapels[0];
@@ -2373,6 +2625,7 @@ function updateAuthUI() {
   const restoreBtn = document.getElementById('btn-restore-top');
   if (resetBtn) resetBtn.classList.toggle('hidden', !isAdmin);
   if (restoreBtn) restoreBtn.classList.toggle('hidden', !isAdmin);
+  renderTopbarSemesterSelector();
   renderTopbarClassSelector();
 }
 
@@ -2386,7 +2639,7 @@ const NAV_GROUPS = [
   {
     title: 'PENGATURAN ADMIN',
     items: [
-      { id: 'users', label: 'Manajemen Akun & Online', icon: 'fa-user-shield', color: 'text-rose-400' }
+      { id: 'users', label: 'Manajemen Akun, Kenaikan & Online', icon: 'fa-user-shield', color: 'text-rose-400' }
     ]
   },
   {
@@ -2413,7 +2666,7 @@ const NAV_GROUPS = [
       { id: 'mutasi',     label: '13. Lembar Mutasi',              icon: 'fa-right-left',   color: 'text-violet-300' },
       { id: 'cover',      label: '14. Cover Rapor',                icon: 'fa-book',         color: 'text-purple-300' },
       { id: 'label',      label: '15. Label Nama Rapor',           icon: 'fa-tags',         color: 'text-pink-400' },
-      { id: 'bukuinduk',  label: '16. Buku Induk',                 icon: 'fa-folder-open',  color: 'text-slate-300' }
+      { id: 'bukuinduk',  label: '16. Buku Induk (Sem 1 & 2)',     icon: 'fa-folder-open',  color: 'text-slate-300' }
     ]
   },
   {
@@ -2472,6 +2725,10 @@ function navigate(viewId, skipAutoPull = false) {
     showToast('Anda tidak memiliki hak akses ke menu tersebut.', 'error');
   }
 
+  if (CURRENT_VIEW !== viewId) {
+    TABLE_SEARCH_QUERY = '';
+  }
+
   if (!skipAutoPull && SUPABASE_CLIENT && SUPABASE_CONNECTED && !HAS_UNSAVED_CHANGES && !IS_PUSHING_CLOUD) {
     pullFromSupabase(false, false).then(ok => {
       if (ok && CURRENT_USER && CURRENT_VIEW === viewId && !HAS_UNSAVED_CHANGES) {
@@ -2495,6 +2752,7 @@ function navigate(viewId, skipAutoPull = false) {
   }
 
   renderSidebar();
+  renderTopbarSemesterSelector();
   renderTopbarClassSelector();
   updateTopbarSubtitle();
 
@@ -2552,171 +2810,27 @@ function navigate(viewId, skipAutoPull = false) {
 }
 
 /* =========================================================================
-   8. MODUL D: KKM / KKTP PER MATA PELAJARAN + SIMULASI PREDIKAT
+   5. MODUL A: DASHBOARD / MENU UTAMA + MONITOR & KUNCI FINALISASI
    ========================================================================= */
-function renderKKTP(container) {
-  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
-  const allowedMapels = getAllowedMapels();
-
-  if (!isAdmin) {
-    if (!allowedMapels.length) {
-      container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
-      return;
-    }
-    if (!allowedMapels.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
-      ACTIVE_KKTP_MAPEL = allowedMapels[0].key;
-    }
-  } else {
-    if (ACTIVE_KKTP_MAPEL !== 'global' && !allowedMapels.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
-      ACTIVE_KKTP_MAPEL = 'global';
-    }
-  }
-
-  const targetKey = ACTIVE_KKTP_MAPEL || (isAdmin ? 'global' : allowedMapels[0].key);
-  const rules = getKktpRulesForMapel(targetKey);
-  const targetTitle = targetKey === 'global'
-    ? 'Standar Awal Sekolah (Acuan Default Semua Mapel)'
-    : `Mata Pelajaran: ${getMapelDisplayName(targetKey)}`;
-  const hasilCoba = getPredikat(KKTP_TEST_SCORE, targetKey);
-
-  container.innerHTML = `
-    <div class="max-w-4xl space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-slate-800 text-sm">Pilih Mata Pelajaran untuk Mengatur KKM / KKTP</h3>
-            <p class="text-xs text-slate-500">${isAdmin
-              ? 'Admin mengatur standar awal KKTP sekolah, sedangkan masing-masing Guru dapat menyesuaikan KKTP mapelnya sendiri tanpa memengaruhi mapel lain.'
-              : 'Anda dapat menyesuaikan rentang nilai KKTP sesuai perhitungan mata pelajaran yang Anda ampu tanpa mengubah KKTP mapel lain.'}</p>
-          </div>
-          ${isAdmin && targetKey === 'global' ? `
-            <button onclick="applyGlobalKktpToAllMapels()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-copy"></i> Seragamkan ke Semua Mapel
-            </button>
-          ` : (!isAdmin ? `
-            <button onclick="resetMapelKktpToDefault('${targetKey}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
-              <i class="fa-solid fa-rotate-left"></i> Ikuti Standar Awal Sekolah
-            </button>
-          ` : '')}
-        </div>
-
-        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-          ${isAdmin ? `
-            <button onclick="ACTIVE_KKTP_MAPEL='global'; navigate('kktp');" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${targetKey === 'global' ? 'bg-slate-900 text-amber-300 shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
-              <i class="fa-solid fa-school mr-1"></i> Standar Awal Sekolah
-            </button>
-          ` : ''}
-          ${allowedMapels.map(m => {
-            const active = targetKey === m.key;
-            return `<button onclick="ACTIVE_KKTP_MAPEL='${m.key}'; navigate('kktp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-orange-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
-          }).join('')}
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-orange-600 text-white px-5 py-3 text-xs font-bold uppercase tracking-wider flex flex-wrap items-center justify-between gap-2">
-          <span>KKTP — ${escapeHtml(targetTitle)}</span>
-          <button onclick="explicitSaveData('KKTP ${escapeHtml(targetKey === 'global' ? 'Standar Sekolah' : getMapelDisplayName(targetKey))}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan KKTP
-          </button>
-        </div>
-        <div class="p-5">
-          <div class="mb-3"><span class="section-save-badge"></span></div>
-          <p class="text-xs text-slate-500 mb-4">Rentang nilai di bawah ini berlaku khusus untuk <strong>${escapeHtml(targetTitle)}</strong> dan otomatis membentuk deskripsi <strong>Capaian Maksimal</strong> & <strong>Capaian Minimum</strong> pada nilai mapel ini.</p>
-          <table class="w-full text-xs border-collapse border border-slate-300">
-            <thead>
-              <tr class="bg-orange-500 text-white">
-                <th class="p-2.5 border border-orange-600 text-left">Predikat</th>
-                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Maksimal</th>
-                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Minimal</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rules.map((row, idx) => `
-                <tr class="border-b border-slate-200">
-                  <td class="p-2 border border-slate-300">
-                    <input type="text" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="predikat" value="${escapeHtml(row.predikat)}" oninput="updateKKTP('${targetKey}',${idx},'predikat',this.value)" class="w-full font-semibold text-slate-800 px-2 py-1 rounded border border-transparent focus:border-blue-500 outline-none">
-                  </td>
-                  <td class="p-2 border border-slate-300 text-center ${idx === 3 ? 'bg-red-600 text-white' : ''}">
-                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="max" value="${row.max}" oninput="updateKKTP('${targetKey}',${idx},'max',this.value)" class="w-24 text-center font-bold px-2 py-1 rounded ${idx === 3 ? 'bg-red-700 text-white' : 'bg-slate-50 text-slate-800'} outline-none">
-                  </td>
-                  <td class="p-2 border border-slate-300 text-center">
-                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="min" value="${row.min}" oninput="updateKKTP('${targetKey}',${idx},'min',this.value)" class="w-24 text-center font-bold bg-slate-50 text-slate-800 px-2 py-1 rounded outline-none">
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-        <div class="inline-block bg-slate-900 text-yellow-300 font-bold text-xs px-3 py-1 rounded-lg mb-3">Coba Simulasi Predikat (${escapeHtml(targetKey === 'global' ? 'Standar Sekolah' : getMapelDisplayName(targetKey))})</div>
-        <div class="flex flex-wrap items-center gap-4">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Masukkan Angka (0–100)</label>
-            <input type="number" min="0" max="100" value="${KKTP_TEST_SCORE}" oninput="KKTP_TEST_SCORE=this.value; document.getElementById('kktp-test-out').textContent = getPredikat(this.value, '${targetKey}') + ' dalam ...';" class="w-32 border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-center text-base">
-          </div>
-          <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <div class="text-[11px] text-slate-500">Hasil Awalan Deskripsi:</div>
-            <div id="kktp-test-out" class="text-sm font-bold text-blue-700 mt-0.5">${escapeHtml(hasilCoba)} dalam ...</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function updateKKTP(targetKey, idx, key, val) {
-  const rules = getKktpRulesForMapel(targetKey);
-  if (!rules[idx]) return;
-  if (key === 'predikat') {
-    rules[idx].predikat = val.trim();
-  } else {
-    if (val === '') return;
-    rules[idx][key] = Number(val);
-  }
-  DIRTY_KEYS.add(targetKey === 'global' ? 'kktp' : `kktp:${targetKey}`);
-  saveState();
-  const simOut = document.getElementById('kktp-test-out');
-  if (simOut) simOut.textContent = getPredikat(KKTP_TEST_SCORE, targetKey) + ' dalam ...';
-}
-
-function applyGlobalKktpToAllMapels() {
-  const base = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
-  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
-  MAPEL_MASTER.forEach(m => {
-    APP_STATE.kktpByMapel[m.key] = base.map(r => ({ ...r }));
-    DIRTY_KEYS.add(`kktp:${m.key}`);
-  });
-  DIRTY_KEYS.add('kktp');
-  saveState();
-  showToast('Standar awal KKTP berhasil diseragamkan ke seluruh mata pelajaran!');
-}
-
-function resetMapelKktpToDefault(mapelKey) {
-  const base = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
-  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
-  APP_STATE.kktpByMapel[mapelKey] = base.map(r => ({ ...r }));
-  DIRTY_KEYS.add(`kktp:${mapelKey}`);
-  saveState();
-  navigate('kktp');
-  showToast(`KKTP ${getMapelDisplayName(mapelKey)} dikembalikan ke standar awal sekolah.`, 'info');
-}
-
 function renderMapelCompletionMonitor() {
   const activeCls = getActiveClassObj();
   const classStudents = getActiveClassStudents();
   const totalSiswa = classStudents.length;
   const mapels = getActiveReportMapels();
+  const sc = getActiveSemCode();
+  const locked = isClassLocked(activeCls.nama, sc);
+
+  const kokuMap = getSemKokurikulerMap(sc);
+  const ekskulMap = getSemEkskulMap(sc);
+  const hadirMap = getSemKehadiranMap(sc);
 
   const kokuFilled = classStudents.filter(st => {
-    const v = APP_STATE.kokurikulerNilai && APP_STATE.kokurikulerNilai[st.id];
+    const v = kokuMap[st.id];
     return v && v.capaian && v.capaian.trim() !== '';
   }).length;
-  const ekskulFilled = classStudents.filter(st => (APP_STATE.ekskulNilai[st.id] || []).some(v => v && v.trim() !== '')).length;
+  const ekskulFilled = classStudents.filter(st => (ekskulMap[st.id] || []).some(v => v && v.trim() !== '')).length;
   const hadirFilled = classStudents.filter(st => {
-    const h = APP_STATE.kehadiran && APP_STATE.kehadiran[st.id];
+    const h = hadirMap[st.id];
     return h && h.catatan && h.catatan.trim() !== '';
   }).length;
 
@@ -2735,10 +2849,18 @@ function renderMapelCompletionMonitor() {
   return `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span><i class="fa-solid fa-clipboard-list text-amber-400 mr-1.5"></i> MONITOR KELENGKAPAN DATA RAPOR — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
-        <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold flex items-center gap-1">
-          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
-        </button>
+        <div class="flex items-center gap-2">
+          <span><i class="fa-solid fa-clipboard-list text-amber-400 mr-1.5"></i> MONITOR KELENGKAPAN DATA RAPOR — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (SEMESTER ${sc})</span>
+          ${locked ? `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold"><i class="fa-solid fa-lock mr-1"></i>FINAL TERKUNCI</span>` : ''}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleClassLock('${escapeHtml(activeCls.nama)}')" class="px-2.5 py-1 rounded-lg ${locked ? 'bg-amber-500 hover:bg-amber-600 text-slate-950' : 'bg-rose-600 hover:bg-rose-700 text-white'} text-[10px] font-bold flex items-center gap-1">
+            <i class="fa-solid ${locked ? 'fa-lock-open' : 'fa-lock'}"></i> ${locked ? 'Buka Kunci Nilai' : 'Kunci Final Nilai'}
+          </button>
+          <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold flex items-center gap-1">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
+          </button>
+        </div>
       </div>
       <div class="p-4 space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pb-3 border-b border-slate-100">
@@ -2767,7 +2889,7 @@ function renderMapelCompletionMonitor() {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
           ${mapels.map(m => {
-            const filled = classStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
+            const filled = classStudents.filter(st => calcMapelStudent(m.key, st, sc).nr !== null).length;
             return `
               <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
                 <div class="min-w-0">
@@ -2789,19 +2911,21 @@ function renderDashboard(container) {
   const p = APP_STATE.periodik;
   const cfg = APP_STATE.mapelConfig;
   const role = CURRENT_USER ? CURRENT_USER.role : 'admin';
+  const sc = getActiveSemCode();
 
   if (role === 'guru') {
     const allowedMapels = getAllowedMapels();
     const allowedClasses = getAllowedClasses();
     const activeCls = getActiveClassObj();
     const jenjang = activeCls.jenjang || 'VII';
+    const semTpJenjang = getSemTpByJenjang(sc);
 
     container.innerHTML = `
       <div class="max-w-5xl space-y-5">
         <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 text-white shadow-sm">
-          <div class="text-xs uppercase font-bold text-blue-200 tracking-wider">Portal Guru Mata Pelajaran</div>
+          <div class="text-xs uppercase font-bold text-blue-200 tracking-wider">Portal Guru Mata Pelajaran • Semester ${escapeHtml(p.semester)}</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
-          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(jenjang)})</strong> • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
+          <p class="text-xs text-blue-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(jenjang)})</strong> • TP ${escapeHtml(p.tahunPelajaran)}</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
@@ -2813,8 +2937,9 @@ function renderDashboard(container) {
             ${allowedClasses.map(c => {
               const isCur = c.nama === activeCls.nama;
               const cnt = APP_STATE.students.filter(st => st.kelas === c.nama).length;
+              const locked = isClassLocked(c.nama, sc);
               return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-blue-700 text-white border-blue-700 shadow' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">
-                Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] opacity-80">(${cnt} siswa)</span>
+                ${locked ? '<i class="fa-solid fa-lock text-rose-400 mr-1"></i>' : ''}Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] opacity-80">(${cnt} siswa)</span>
               </button>`;
             }).join('')}
           </div>
@@ -2823,7 +2948,7 @@ function renderDashboard(container) {
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h4 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-book-open text-amber-600 mr-2"></i>Mata Pelajaran yang Anda Ampu (${allowedMapels.length})</h4>
-            <button onclick="navigate('kktp')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold"><i class="fa-solid fa-sliders mr-1"></i> Cek KKM / KKTP</button>
+            <button onclick="navigate('kktp')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold"><i class="fa-solid fa-sliders mr-1"></i> Atur KKM / KKTP Mapel</button>
           </div>
           ${allowedMapels.length ? `
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2831,10 +2956,10 @@ function renderDashboard(container) {
                 const mapelClasses = getTeacherClassesForMapel(CURRENT_USER, m.key);
                 const targetCls = mapelClasses.some(c => c.nama === activeCls.nama) ? activeCls : (mapelClasses[0] || activeCls);
                 const tJenjang = targetCls.jenjang || 'VII';
-                const tpArr = (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[tJenjang] && APP_STATE.tpByJenjang[tJenjang][m.key]) || [];
+                const tpArr = (semTpJenjang[tJenjang] && semTpJenjang[tJenjang][m.key]) || [];
                 const tpCount = tpArr.filter(t => t && t.trim()).length;
                 const targetStudents = (APP_STATE.students || []).filter(st => st.kelas === targetCls.nama);
-                const filledCount = targetStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
+                const filledCount = targetStudents.filter(st => calcMapelStudent(m.key, st, sc).nr !== null).length;
                 const pct = targetStudents.length ? Math.round((filledCount / targetStudents.length) * 100) : 0;
                 return `
                   <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
@@ -2871,8 +2996,9 @@ function renderDashboard(container) {
     const allowedClasses = getAllowedClasses();
     const activeCls = getActiveClassObj();
     const classStudents = getActiveClassStudents();
+    const kokuMap = getSemKokurikulerMap(sc);
     const filledKoku = classStudents.filter(st => {
-      const v = APP_STATE.kokurikulerNilai[st.id];
+      const v = kokuMap[st.id];
       return v && v.capaian && v.capaian.trim() !== '';
     }).length;
     const pctKoku = classStudents.length ? Math.round((filledKoku / classStudents.length) * 100) : 0;
@@ -2880,7 +3006,7 @@ function renderDashboard(container) {
     container.innerHTML = `
       <div class="max-w-5xl space-y-5">
         <div class="bg-gradient-to-r from-amber-600 to-orange-700 rounded-2xl p-6 text-white shadow-sm">
-          <div class="text-xs uppercase font-bold text-amber-100 tracking-wider">Portal Koordinator Kokurikuler</div>
+          <div class="text-xs uppercase font-bold text-amber-100 tracking-wider">Portal Koordinator Kokurikuler • Semester ${escapeHtml(p.semester)}</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
           <p class="text-xs text-amber-100 mt-1">${escapeHtml(s.nama)} • Tema Aktif: <strong>${escapeHtml(koku.tema || '-')}</strong> (${escapeHtml(koku.namaKegiatan || '-')})</p>
         </div>
@@ -2923,11 +3049,12 @@ function renderDashboard(container) {
     const allowedClasses = getAllowedClasses();
     const activeCls = getActiveClassObj();
     const classStudents = getActiveClassStudents();
+    const ekskulMap = getSemEkskulMap(sc);
 
     container.innerHTML = `
       <div class="max-w-5xl space-y-5">
         <div class="bg-gradient-to-r from-teal-700 to-emerald-800 rounded-2xl p-6 text-white shadow-sm">
-          <div class="text-xs uppercase font-bold text-teal-200 tracking-wider">Portal Pembina Ekstrakurikuler</div>
+          <div class="text-xs uppercase font-bold text-teal-200 tracking-wider">Portal Pembina Ekstrakurikuler • Semester ${escapeHtml(p.semester)}</div>
           <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
           <p class="text-xs text-teal-100 mt-1">${escapeHtml(s.nama)} • Kelas Aktif: <strong>${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(activeCls.jenjang)})</strong> • Nilai otomatis tersinkron ke Rapor Wali Kelas</p>
         </div>
@@ -2960,7 +3087,7 @@ function renderDashboard(container) {
             ${allowedEkskuls.map(idx => {
               const name = APP_STATE.ekskulNames[idx] || ('Ekstra ' + (idx + 1));
               const filledCls = classStudents.filter(st => {
-                const arr = APP_STATE.ekskulNilai[st.id] || [];
+                const arr = ekskulMap[st.id] || [];
                 return arr[idx] && arr[idx].trim() !== '';
               }).length;
               const pct = classStudents.length ? Math.round((filledCls / classStudents.length) * 100) : 0;
@@ -2990,12 +3117,14 @@ function renderDashboard(container) {
     const activeWali = getActiveWaliInfo();
     const classStudents = getActiveClassStudents();
     const stats = calcProgressStats();
-    const { sorted } = calcAllRankings();
+    const { sorted } = calcAllRankings(sc);
     const top5 = sorted.filter(r => r.count > 0).slice(0, 5);
     const lowest = sorted.filter(r => r.count > 0).slice(-1)[0];
-    const ekskulFilled = classStudents.filter(st => (APP_STATE.ekskulNilai[st.id] || []).some(v => v && v.trim())).length;
+    const ekskulMap = getSemEkskulMap(sc);
+    const hadirMap = getSemKehadiranMap(sc);
+    const ekskulFilled = classStudents.filter(st => (ekskulMap[st.id] || []).some(v => v && v.trim())).length;
     const pctEkskul = classStudents.length ? Math.round((ekskulFilled / classStudents.length) * 100) : 0;
-    const catatanFilled = classStudents.filter(st => APP_STATE.kehadiran[st.id] && APP_STATE.kehadiran[st.id].catatan && APP_STATE.kehadiran[st.id].catatan.trim()).length;
+    const catatanFilled = classStudents.filter(st => hadirMap[st.id] && hadirMap[st.id].catatan && hadirMap[st.id].catatan.trim()).length;
     const pctCatatan = classStudents.length ? Math.round((catatanFilled / classStudents.length) * 100) : 0;
 
     container.innerHTML = `
@@ -3109,7 +3238,7 @@ function renderDashboard(container) {
   const activeCls = getActiveClassObj();
   const classStudents = getActiveClassStudents();
   const stats = calcProgressStats();
-  const { sorted } = calcAllRankings();
+  const { sorted } = calcAllRankings(sc);
   const top5 = sorted.filter(r => r.count > 0).slice(0, 5);
   const lowest = sorted.filter(r => r.count > 0).slice(-1)[0];
 
@@ -3124,7 +3253,7 @@ function renderDashboard(container) {
               <i class="fa-solid fa-pen-to-square"></i> TOMBOL INPUT
             </div>
             <div class="p-3 space-y-2">
-              ${isAdmin ? `<button onclick="navigate('users')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-user-shield w-4 text-amber-400"></i> Manajemen Akun (${APP_STATE.users.length})</button>` : ''}
+              ${isAdmin ? `<button onclick="navigate('users')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-user-shield w-4 text-amber-400"></i> Akun, Kenaikan & Cloud (${APP_STATE.users.length})</button>` : ''}
               <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length})</button>
               ${isAdmin ? `
                 <button onclick="navigate('tp')" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-bullseye w-4"></i> Tujuan Pembelajaran (TP)</button>
@@ -3142,7 +3271,7 @@ function renderDashboard(container) {
 
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-amber-500 text-white px-4 py-2.5 text-xs font-bold tracking-wider uppercase flex items-center gap-2">
-              <i class="fa-solid fa-bars-progress"></i> PROGRES PEKERJAAN
+              <i class="fa-solid fa-bars-progress"></i> PROGRES PEKERJAAN (SEM ${sc})
             </div>
             <div class="p-4 space-y-3 text-xs">
               ${renderProgressBar('Data Siswa', stats.pctSiswa, 'bg-blue-600')}
@@ -3218,7 +3347,7 @@ function renderDashboard(container) {
                     <i class="fa-solid fa-upload"></i> Upload Logo
                     <input type="file" accept="image/*" class="hidden" onchange="uploadLogoSekolah(event, 'dashboard')">
                   </label>
-                  ${s.logoDataUrl ? `<button onclick="APP_STATE.sekolah.logoDataUrl=''; saveState(); navigate('dashboard');" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">Hapus</button>` : ''}
+                  ${s.logoDataUrl ? `<button onclick="APP_STATE.sekolah.logoDataUrl=''; DIRTY_KEYS.add('sekolah'); saveState(); navigate('dashboard');" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">Hapus</button>` : ''}
                 </div>
               </div>
             </div>
@@ -3235,8 +3364,8 @@ function renderDashboard(container) {
                   ${renderFieldInput('Fase', p.fase, "updatePeriodik('fase', this.value)")}
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Semester</label>
-                  <select onchange="updatePeriodik('semester', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-800 outline-none focus:border-blue-500">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Semester Aktif (Data Sem 1 & 2 Terpisah)</label>
+                  <select onchange="switchActiveSemester(this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-bold text-indigo-900 outline-none focus:border-blue-500">
                     <option value="1 (Ganjil)" ${p.semester === '1 (Ganjil)' ? 'selected' : ''}>1 (Ganjil)</option>
                     <option value="2 (Genap)" ${p.semester === '2 (Genap)' ? 'selected' : ''}>2 (Genap)</option>
                   </select>
@@ -3317,7 +3446,7 @@ function renderDashboard(container) {
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold uppercase flex items-center justify-between">
               <span><i class="fa-solid fa-list-check mr-1.5"></i> PENGATURAN MAPEL SENI, PILIHAN & MULOK</span>
-              <button onclick="explicitSaveData('Pengaturan Mapel')" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+              <button onclick="explicitSaveData('Pengaturan Mapel')" class="px-2.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
             </div>
             <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
@@ -3381,7 +3510,7 @@ function renderDashboard(container) {
                 <button onclick="navigate('cover')" class="py-2 px-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold text-center transition"><i class="fa-solid fa-book mr-1"></i> Cover</button>
                 <button onclick="navigate('label')" class="py-2 px-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-xs font-semibold text-center transition"><i class="fa-solid fa-tags mr-1"></i> Label</button>
               </div>
-              <button onclick="navigate('bukuinduk')" class="w-full py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-folder-open w-4"></i> Buku Induk</button>
+              <button onclick="navigate('bukuinduk')" class="w-full py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-folder-open w-4"></i> Buku Induk (Sem 1 & 2)</button>
             </div>
           </div>
 
@@ -3440,51 +3569,40 @@ function updateActiveClassWali(key, val) {
   const cls = getClassesList().find(c => c.nama === getActiveClassName());
   if (cls) {
     cls[key] = val;
+    DIRTY_KEYS.add('classes');
   }
-  if (key === 'waliNama') APP_STATE.periodik.namaWali = val;
-  if (key === 'waliNip') APP_STATE.periodik.nipWali = val;
-  DIRTY_KEYS.add('classes');
-  DIRTY_KEYS.add('periodik');
+  if (key === 'waliNama') { APP_STATE.periodik.namaWali = val; DIRTY_KEYS.add('periodik'); }
+  if (key === 'waliNip') { APP_STATE.periodik.nipWali = val; DIRTY_KEYS.add('periodik'); }
   saveState();
 }
 
-function syncClassPreviewName(isEdit = false, editingId = '') {
+function syncClassPreviewName() {
   const j = (document.getElementById('cm_jenjang')?.value || 'VII').trim();
   const r = (document.getElementById('cm_rombel')?.value || '').trim().toUpperCase();
   const prev = document.getElementById('cm_nama');
-  if (!prev) return;
-  const othersInJenjang = getClassesList().filter(c => c.jenjang === j && c.id !== editingId);
-  if (othersInJenjang.length === 0 && (!r || r === 'A')) {
-    prev.value = j;
-  } else {
-    prev.value = r ? `${j}-${r}` : j;
-  }
+  if (prev) prev.value = r ? `${j}-${r}` : j;
 }
 
 function openClassModal(classId = null) {
   const existing = classId ? getClassesList().find(c => c.id === classId) : null;
-  const defaultJenjang = 'VII';
-  const existingInDefault = getClassesList().filter(c => c.jenjang === defaultJenjang);
-  const nextLetter = String.fromCharCode(65 + existingInDefault.length);
-  const autoName = existingInDefault.length === 0 ? defaultJenjang : `${defaultJenjang}-${nextLetter}`;
-  const c = existing || { id: 'k_' + Date.now(), jenjang: defaultJenjang, rombel: existingInDefault.length === 0 ? '' : nextLetter, nama: autoName, waliNama: '', waliNip: '' };
+  const c = existing || { id: 'k_' + Date.now(), jenjang: 'VII', rombel: 'C', nama: 'VII-C', waliNama: '', waliNip: '' };
 
   const bodyHtml = `
     <div class="space-y-3 text-xs">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block font-bold text-slate-600 mb-1">Jenjang Kelas</label>
-          <select id="cm_jenjang" onchange="syncClassPreviewName(${existing ? 'true' : 'false'}, '${c.id}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold">
+          <select id="cm_jenjang" onchange="syncClassPreviewName()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-bold">
             ${JENJANG_LIST.map(j => `<option value="${j}" ${c.jenjang === j ? 'selected' : ''}>Kelas ${j}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Rombel <span class="font-normal text-slate-400">(opsional jika 1 rombel)</span></label>
-          <input id="cm_rombel" type="text" value="${escapeHtml(c.rombel || '')}" oninput="syncClassPreviewName(${existing ? 'true' : 'false'}, '${c.id}')" placeholder="Kosongkan jika 1 rombel, atau A, B, C" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-bold uppercase">
+          <label class="block font-bold text-slate-600 mb-1">Rombel (Opsional jika 1 rombel)</label>
+          <input id="cm_rombel" type="text" value="${escapeHtml(c.rombel || '')}" oninput="syncClassPreviewName()" placeholder="Contoh: A, B, C (kosongkan jika 1 rombel)" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-bold uppercase">
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Nama Kelas (Otomatis)</label>
-          <input id="cm_nama" type="text" value="${escapeHtml(existing ? formatKelasDisplayLabel(c.nama) : c.nama)}" placeholder="Contoh: VII atau VII-A" class="w-full border border-indigo-300 bg-indigo-50/40 rounded-lg px-2.5 py-2 font-extrabold text-indigo-900">
+          <input id="cm_nama" type="text" value="${escapeHtml(c.nama)}" placeholder="Contoh: VII atau VII-A" class="w-full border border-indigo-300 bg-indigo-50/40 rounded-lg px-2.5 py-2 font-extrabold text-indigo-900">
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3508,60 +3626,10 @@ function openClassModal(classId = null) {
   );
 }
 
-function normalizeJenjangClassNames(jenjang) {
-  const inJenjang = APP_STATE.classes.filter(c => c.jenjang === jenjang);
-  if (inJenjang.length === 1) {
-    const only = inJenjang[0];
-    const oldNama = only.nama;
-    if (oldNama !== jenjang) {
-      only.nama = jenjang;
-      APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = jenjang; });
-      APP_STATE.users.forEach(u => {
-        if (u.kelas === oldNama) u.kelas = jenjang;
-        if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? jenjang : cn);
-        if (u.assignments && typeof u.assignments === 'object') {
-          Object.keys(u.assignments).forEach(mk => {
-            if (Array.isArray(u.assignments[mk])) {
-              u.assignments[mk] = u.assignments[mk].map(cn => cn === oldNama ? jenjang : cn);
-            }
-          });
-        }
-      });
-      if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = jenjang;
-    }
-  } else if (inJenjang.length > 1) {
-    inJenjang.forEach((cls, idx) => {
-      const oldNama = cls.nama;
-      if (oldNama === jenjang) {
-        const suffix = (cls.rombel && cls.rombel.trim()) ? cls.rombel.trim().toUpperCase() : String.fromCharCode(65 + idx);
-        const newNama = `${jenjang}-${suffix}`;
-        cls.rombel = suffix;
-        cls.nama = newNama;
-        APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = newNama; });
-        APP_STATE.users.forEach(u => {
-          if (u.kelas === oldNama) u.kelas = newNama;
-          if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? newNama : cn);
-          if (u.assignments && typeof u.assignments === 'object') {
-            Object.keys(u.assignments).forEach(mk => {
-              if (Array.isArray(u.assignments[mk])) {
-                u.assignments[mk] = u.assignments[mk].map(cn => cn === oldNama ? newNama : cn);
-              }
-            });
-          }
-        });
-        if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = newNama;
-      }
-    });
-  }
-}
-
 function saveClassModal(id, isEdit) {
   const jenjang = document.getElementById('cm_jenjang').value;
-  const rawRombel = (document.getElementById('cm_rombel').value || '').trim().toUpperCase();
-  const othersInJenjang = APP_STATE.classes.filter(c => c.jenjang === jenjang && c.id !== id);
-  const rombel = rawRombel || (othersInJenjang.length === 0 ? '' : String.fromCharCode(65 + othersInJenjang.length));
-  const defaultNama = (othersInJenjang.length === 0 && !rawRombel) ? jenjang : `${jenjang}-${rombel}`;
-  const nama = (document.getElementById('cm_nama').value || defaultNama).trim();
+  const rombel = (document.getElementById('cm_rombel').value || '').trim().toUpperCase();
+  const nama = (document.getElementById('cm_nama').value || (rombel ? `${jenjang}-${rombel}` : jenjang)).trim();
   const waliNama = (document.getElementById('cm_waliNama').value || '').trim();
   const waliNip = (document.getElementById('cm_waliNip').value || '').trim();
 
@@ -3575,15 +3643,13 @@ function saveClassModal(id, isEdit) {
     return;
   }
 
-  let oldJenjang = jenjang;
   if (isEdit) {
     const idx = APP_STATE.classes.findIndex(c => c.id === id);
     if (idx !== -1) {
       const oldNama = APP_STATE.classes[idx].nama;
-      oldJenjang = APP_STATE.classes[idx].jenjang;
       APP_STATE.classes[idx] = { id, jenjang, rombel, nama, waliNama, waliNip };
       if (oldNama !== nama) {
-        APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = nama; });
+        APP_STATE.students.forEach(st => { if (st.kelas === oldNama) { st.kelas = nama; DIRTY_KEYS.add(`siswa:${st.id}`); } });
         APP_STATE.users.forEach(u => {
           if (u.kelas === oldNama) u.kelas = nama;
           if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? nama : cn);
@@ -3595,6 +3661,7 @@ function saveClassModal(id, isEdit) {
             });
           }
         });
+        DIRTY_KEYS.add('users');
         if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = nama;
       }
     }
@@ -3603,16 +3670,11 @@ function saveClassModal(id, isEdit) {
     ACTIVE_CLASS = nama;
   }
 
-  normalizeJenjangClassNames(jenjang);
-  if (oldJenjang !== jenjang) normalizeJenjangClassNames(oldJenjang);
-
   DIRTY_KEYS.add('classes');
   saveState();
   closeModal();
   navigate(CURRENT_VIEW);
-  const finalObj = APP_STATE.classes.find(c => c.id === id);
-  const dispName = finalObj ? formatKelasDisplayLabel(finalObj.nama) : nama;
-  showToast(isEdit ? `Rombel ${dispName} diperbarui!` : `Rombel ${dispName} (Jenjang ${jenjang}) berhasil ditambahkan!`);
+  showToast(isEdit ? `Rombel ${formatKelasDisplayLabel(nama)} diperbarui!` : `Rombel ${formatKelasDisplayLabel(nama)} (Jenjang ${jenjang}) berhasil ditambahkan!`);
 }
 
 function deleteClassItem(id) {
@@ -3634,10 +3696,9 @@ function deleteClassItem(id) {
 function doDeleteClassItem(id) {
   const target = APP_STATE.classes.find(c => c.id === id);
   if (!target) return;
-  const deletedJenjang = target.jenjang;
   APP_STATE.classes = APP_STATE.classes.filter(c => c.id !== id);
   const fallback = APP_STATE.classes[0].nama;
-  APP_STATE.students.forEach(st => { if (st.kelas === target.nama) st.kelas = fallback; });
+  APP_STATE.students.forEach(st => { if (st.kelas === target.nama) { st.kelas = fallback; DIRTY_KEYS.add(`siswa:${st.id}`); } });
   APP_STATE.users.forEach(u => {
     if (u.kelas === target.nama) u.kelas = fallback;
     if (Array.isArray(u.classes)) u.classes = u.classes.filter(cn => cn !== target.nama);
@@ -3650,8 +3711,8 @@ function doDeleteClassItem(id) {
     }
   });
   if (ACTIVE_CLASS === target.nama) ACTIVE_CLASS = fallback;
-  normalizeJenjangClassNames(deletedJenjang);
   DIRTY_KEYS.add('classes');
+  DIRTY_KEYS.add('users');
   saveState();
   closeModal();
   navigate(CURRENT_VIEW);
@@ -3659,8 +3720,126 @@ function doDeleteClassItem(id) {
 }
 
 /* =========================================================================
-   5B. MODUL ADMIN: MANAJEMEN AKUN LOGIN & SUPABASE CLOUD
+   5B. MODUL ADMIN: MANAJEMEN AKUN, WIZARD KENAIKAN KELAS & SUPABASE CLOUD
    ========================================================================= */
+function openKenaikanKelasWizard() {
+  const currentTP = APP_STATE.periodik.tahunPelajaran || '2026/2027';
+  const tpParts = currentTP.split('/');
+  const nextTP = (tpParts.length === 2 && !isNaN(Number(tpParts[0])) && !isNaN(Number(tpParts[1])))
+    ? `${Number(tpParts[0]) + 1}/${Number(tpParts[1]) + 1}`
+    : '2027/2028';
+
+  const classes = getClassesList();
+  const c7 = classes.filter(c => c.jenjang === 'VII');
+  const c8 = classes.filter(c => c.jenjang === 'VIII');
+  const c9 = classes.filter(c => c.jenjang === 'IX');
+
+  const count7 = APP_STATE.students.filter(s => c7.some(c => c.nama === s.kelas)).length;
+  const count8 = APP_STATE.students.filter(s => c8.some(c => c.nama === s.kelas)).length;
+  const count9 = APP_STATE.students.filter(s => c9.some(c => c.nama === s.kelas)).length;
+
+  const bodyHtml = `
+    <div class="space-y-4 text-xs">
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+        <div class="font-bold"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Wizard Kenaikan Kelas & Arsip Tahun Pelajaran</div>
+        <p>Proses ini akan mengunduh <strong>Backup Arsip (.json)</strong> tahun pelajaran lama secara otomatis terlebih dahulu, lalu menaikkan jenjang siswa dan mereset lembar nilai untuk tahun ajaran baru.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tahun Pelajaran Baru</label>
+          <input id="wiz_next_tp" type="text" value="${escapeHtml(nextTP)}" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold text-blue-900">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Perlakuan Siswa Kelas IX (${count9} siswa)</label>
+          <select id="wiz_ix_action" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold">
+            <option value="remove">Luluskan & Hapus dari Rombel Aktif (Disarankan)</option>
+            <option value="keep">Tetap Simpan di Kelas IX</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+        <div class="font-bold text-slate-700">Ringkasan Perpindahan Otomatis:</div>
+        <div>• <strong>${count7} siswa Jenjang VII</strong> $\\rightarrow$ Naik ke Jenjang <strong>VIII</strong> (rombel menyesuaikan)</div>
+        <div>• <strong>${count8} siswa Jenjang VIII</strong> $\\rightarrow$ Naik ke Jenjang <strong>IX</strong> (rombel menyesuaikan)</div>
+        <div>• <strong>${count9} siswa Jenjang IX</strong> $\\rightarrow$ Lulus / Alumni</div>
+        <div>• Lembar Nilai Semester 1 & 2 direset bersih & Semester kembali ke <strong>1 (Ganjil)</strong></div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    'Wizard Kenaikan Kelas & Arsip Tahun Pelajaran',
+    bodyHtml,
+    `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button onclick="executeKenaikanKelas()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold"><i class="fa-solid fa-graduation-cap mr-1"></i> Backup & Proses Kenaikan Kelas</button>`
+  );
+}
+
+function executeKenaikanKelas() {
+  const nextTP = (document.getElementById('wiz_next_tp').value || '').trim();
+  const ixAction = document.getElementById('wiz_ix_action').value;
+  if (!nextTP) {
+    showToast('Tahun Pelajaran baru wajib diisi!', 'error');
+    return;
+  }
+
+  // 1. Unduh arsip otomatis
+  const oldTP = (APP_STATE.periodik.tahunPelajaran || 'Arsip').replace(/[\/\s]+/g, '-');
+  backupJSON(`ARSIP_RAPOR_TP_${oldTP}_${new Date().toISOString().slice(0,10)}.json`);
+
+  const classes = getClassesList();
+  const findTargetClass = (targetJenjang, rombel) => {
+    const exact = classes.find(c => c.jenjang === targetJenjang && String(c.rombel || '').toUpperCase() === String(rombel || '').toUpperCase());
+    if (exact) return exact.nama;
+    const first = classes.find(c => c.jenjang === targetJenjang);
+    return first ? first.nama : null;
+  };
+
+  // 2. Naikkan tingkat siswa
+  const updatedStudents = [];
+  APP_STATE.students.forEach(st => {
+    const clsObj = classes.find(c => c.nama === st.kelas);
+    const jenjang = clsObj ? clsObj.jenjang : 'VII';
+    const rombel = clsObj ? clsObj.rombel : 'A';
+
+    if (jenjang === 'VII') {
+      const target = findTargetClass('VIII', rombel);
+      updatedStudents.push({ ...st, kelas: target || st.kelas });
+      DIRTY_KEYS.add(`siswa:${st.id}`);
+    } else if (jenjang === 'VIII') {
+      const target = findTargetClass('IX', rombel);
+      updatedStudents.push({ ...st, kelas: target || st.kelas });
+      DIRTY_KEYS.add(`siswa:${st.id}`);
+    } else if (jenjang === 'IX') {
+      if (ixAction === 'keep') {
+        updatedStudents.push({ ...st });
+      } else {
+        DELETED_STUDENT_IDS.add(st.id);
+      }
+    } else {
+      updatedStudents.push({ ...st });
+    }
+  });
+
+  APP_STATE.students = updatedStudents;
+  APP_STATE.periodik.tahunPelajaran = nextTP;
+  APP_STATE.periodik.semester = '1 (Ganjil)';
+  APP_STATE.scoresBySemester = { '1': createEmptyScoresMap(), '2': createEmptyScoresMap() };
+  APP_STATE.kokurikulerNilaiBySemester = { '1': {}, '2': {} };
+  APP_STATE.kehadiranBySemester = { '1': {}, '2': {} };
+  APP_STATE.ekskulNilaiBySemester = { '1': {}, '2': {} };
+  APP_STATE.lockedClasses = { '1': {}, '2': {} };
+
+  DIRTY_KEYS.add('periodik');
+  DIRTY_KEYS.add('lockedClasses');
+  saveState();
+  closeModal();
+  navigate('dashboard');
+  showToast(`Kenaikan kelas berhasil! Tahun Pelajaran aktif sekarang ${nextTP}.`);
+}
+
 function renderUserManagement(container) {
   const users = APP_STATE.users || [];
   const roleBadge = {
@@ -3673,6 +3852,18 @@ function renderUserManagement(container) {
 
   container.innerHTML = `
     <div class="space-y-5 max-w-6xl">
+      <!-- Panel Kenaikan Kelas & Arsip Tahun Pelajaran -->
+      <div class="bg-gradient-to-r from-indigo-800 to-blue-900 text-white rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-[11px] font-bold uppercase text-indigo-200 tracking-wider">Manajemen Siklus Tahun Pelajaran</div>
+          <h3 class="text-base font-extrabold mt-0.5">Arsip Tahun Pelajaran & Kenaikan Kelas Otomatis</h3>
+          <p class="text-xs text-indigo-100 mt-0.5">Backup seluruh data TP ${escapeHtml(APP_STATE.periodik.tahunPelajaran)}, lalu naikkan kelas VII $\\rightarrow$ VIII $\\rightarrow$ IX secara otomatis.</p>
+        </div>
+        <button onclick="openKenaikanKelasWizard()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow flex items-center gap-2">
+          <i class="fa-solid fa-graduation-cap"></i> Proses Kenaikan Kelas & Arsip
+        </button>
+      </div>
+
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Manajemen Akun Login (Admin, Guru, Wali Kelas, Koord. Kokurikuler, Pembina Ekskul)</h3>
@@ -3739,13 +3930,14 @@ function renderUserManagement(container) {
         </div>
       </div>
 
+      <!-- Panel Integrasi Database Supabase Cloud -->
       <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="font-bold text-white text-sm flex items-center gap-2">
-              <i class="fa-solid fa-cloud text-emerald-400"></i> Integrasi Database Cloud (Supabase.com) — Smart Merge Anti-Tumpuk
+              <i class="fa-solid fa-cloud text-emerald-400"></i> Integrasi Database Cloud (Supabase.com)
             </div>
-            <p class="text-slate-400 mt-0.5">Mendukung banyak guru menginput nilai secara bersamaan tanpa saling menimpa data.</p>
+            <p class="text-slate-400 mt-0.5">Hubungkan ke Supabase agar Admin, Wali Kelas, Guru Mapel, dan Koordinator berbagi 1 database real-time secara online.</p>
           </div>
           <span class="px-3 py-1 rounded-full font-bold text-[11px] ${SUPABASE_CONNECTED ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
             ${SUPABASE_CONNECTED ? '<i class="fa-solid fa-circle-check mr-1"></i> Terhubung Supabase' : '<i class="fa-solid fa-database mr-1"></i> Mode Lokal'}
@@ -3757,10 +3949,10 @@ function renderUserManagement(container) {
             <i class="fa-solid fa-plug"></i> Atur URL & Anon Key Supabase
           </button>
           <button onclick="pullFromSupabase(true, false).then(ok => { if(ok) navigate('users'); })" ${!SUPABASE_CONNECTED ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik & Gabungkan (Pull)
+            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data (Pull)
           </button>
           <button onclick="pushToSupabase(true)" ${!SUPABASE_CONNECTED ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Cloud (Push)
+            <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Data (Push)
           </button>
           <button onclick="copySupabaseSQL()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-copy"></i> Salin SQL Tabel
@@ -3982,7 +4174,7 @@ function deleteUserAccount(id) {
 }
 
 /* =========================================================================
-   6. MODUL B: DATA SISWA (35 KOLOM + IMPORT/EXPORT EXCEL)
+   6. MODUL B: DATA SISWA (35 KOLOM + SEARCH + TEMPLATE & IMPORT/EXPORT EXCEL)
    ========================================================================= */
 function renderDataSiswa(container) {
   const activeCls = getActiveClassObj();
@@ -3995,10 +4187,11 @@ function renderDataSiswa(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length} Peserta Didik)</h3>
+          <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (${classStudents.length} Peserta Didik)</h3>
           <div class="mt-1"><span class="section-save-badge"></span></div>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          ${renderSearchBoxHTML('Cari nama / NIS / NISN...')}
           <button onclick="explicitSaveData('Data Siswa')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-floppy-disk"></i> Simpan Data Siswa
           </button>
@@ -4006,11 +4199,14 @@ function renderDataSiswa(container) {
           <button onclick="openStudentModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-user-plus"></i> Tambah Siswa
           </button>
-          <button onclick="exportSiswaExcel()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-file-excel"></i> Export Excel
+          <button onclick="downloadTemplateSiswaExcel()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-file-arrow-down text-blue-600"></i> Template
           </button>
-          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-file-import"></i> Import Excel
+          <button onclick="exportSiswaExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-file-excel"></i> Export
+          </button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-file-import"></i> Import
             <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importSiswaExcel(event)">
           </label>
         </div>
@@ -4020,7 +4216,7 @@ function renderDataSiswa(container) {
         ${isWali ? `
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
             <i class="fa-solid fa-lock text-emerald-600"></i>
-            <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
+            <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
             <span class="text-[11px] font-normal text-emerald-700">(Wali Kelas: ${escapeHtml(activeCls.waliNama || '-')})</span>
           </div>
         ` : `
@@ -4068,8 +4264,11 @@ function renderDataSiswa(container) {
             </tr>
           </thead>
           <tbody>
-            ${classStudents.map((st, idx) => `
-              <tr class="hover:bg-blue-50/50 border-b border-slate-200">
+            ${classStudents.map((st, idx) => {
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn} ${st.panggilan}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
+              return `
+              <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="hover:bg-blue-50/50 border-b border-slate-200">
                 <td class="p-1.5 border border-slate-200 text-center font-bold bg-slate-50">${idx + 1}</td>
                 <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
                   <button onclick="openStudentModal('${st.id}')" title="Edit Detail" class="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg"><i class="fa-solid fa-pen"></i></button>
@@ -4107,7 +4306,8 @@ function renderDataSiswa(container) {
                   </td>`;
                 }).join('')}
               </tr>
-            `).join('')}
+            `;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -4223,6 +4423,17 @@ function doDeleteStudent(id) {
   showToast('Siswa berhasil dihapus.', 'info');
 }
 
+function downloadTemplateSiswaExcel() {
+  const clsName = getActiveClassName();
+  const headers = ['No', ...SISWA_COLUMNS.map(c => c.label)];
+  const sampleRow = [1, clsName, '1001', '0101234567', 'Contoh Nama Siswa', 'Contoh', 'Garut', '2013-05-12', 'L', 'Islam', 'Anak Kandung', '1', 'Kp. Contoh', '01', '02', 'Desa Contoh', 'Tarogong Kaler', 'Kabupaten Garut', 'Nama Ayah', 'Nama Ibu', '', '', '', '', '', '', '08123456789', 'Wiraswasta', 'Ibu Rumah Tangga', '', '', '', '', '', '', ''];
+  const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Template Siswa');
+  XLSX.writeFile(wb, `Template_Data_Siswa_${formatKelasDisplayLabel(clsName).replace(/\s+/g,'_')}.xlsx`);
+  showToast('Template Excel Data Siswa berhasil diunduh!');
+}
+
 function exportSiswaExcel() {
   const clsName = getActiveClassName();
   const headers = ['No', ...SISWA_COLUMNS.map(c => c.label)];
@@ -4230,8 +4441,8 @@ function exportSiswaExcel() {
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
-  XLSX.writeFile(wb, `Data_Siswa_${clsName.replace(/\s+/g,'_')}.xlsx`);
-  showToast(`Data Siswa Kelas ${clsName} berhasil diekspor ke Excel!`);
+  XLSX.writeFile(wb, `Data_Siswa_${formatKelasDisplayLabel(clsName).replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Data Siswa Kelas ${formatKelasDisplayLabel(clsName)} berhasil diekspor ke Excel!`);
 }
 
 function importSiswaExcel(event) {
@@ -4282,7 +4493,7 @@ function importSiswaExcel(event) {
       saveState();
       SELECTED_STUDENT_IDX = 0;
       navigate('siswa');
-      showToast(`Berhasil mengimpor ${imported.length} siswa ke Kelas ${activeClsName}!`);
+      showToast(`Berhasil mengimpor ${imported.length} siswa ke Kelas ${formatKelasDisplayLabel(activeClsName)}!`);
     } catch (err) {
       showToast('Gagal membaca file Excel.', 'error');
     }
@@ -4292,7 +4503,7 @@ function importSiswaExcel(event) {
 }
 
 /* =========================================================================
-   7. MODUL C: DATA TP (TUJUAN PEMBELAJARAN PER JENJANG VII / VIII / IX)
+   7. MODUL C: DATA TP (TERPISAH PER SEMESTER & PER JENJANG VII / VIII / IX)
    ========================================================================= */
 function renderDataTP(container) {
   const allowedMapels = getAllowedMapels();
@@ -4305,102 +4516,271 @@ function renderDataTP(container) {
   }
   const activeCls = getActiveClassObj();
   const jenjang = activeCls.jenjang || 'VII';
-  if (!APP_STATE.tpByJenjang) APP_STATE.tpByJenjang = { VII: {}, VIII: {}, IX: {} };
-  if (!APP_STATE.tpByJenjang[jenjang]) APP_STATE.tpByJenjang[jenjang] = {};
-  if (!Array.isArray(APP_STATE.tpByJenjang[jenjang][ACTIVE_TP_MAPEL])) {
-    APP_STATE.tpByJenjang[jenjang][ACTIVE_TP_MAPEL] = [...(APP_STATE.tp[ACTIVE_TP_MAPEL] || Array(10).fill(''))];
-  }
-  const tps = APP_STATE.tpByJenjang[jenjang][ACTIVE_TP_MAPEL];
+  const sc = getActiveSemCode();
+  const semTpJenjang = getSemTpByJenjang(sc);
+  const tps = (semTpJenjang[jenjang] && semTpJenjang[jenjang][ACTIVE_TP_MAPEL])
+    ? semTpJenjang[jenjang][ACTIVE_TP_MAPEL]
+    : Array(10).fill('');
   const currentMapel = allowedMapels.find(m => m.key === ACTIVE_TP_MAPEL) || allowedMapels[0];
+  const otherJenjangs = JENJANG_LIST.filter(j => j !== jenjang);
 
   container.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Tujuan Pembelajaran (TP1 – TP10) • Khusus Jenjang Kelas ${escapeHtml(jenjang)}</h3>
-          <p class="text-xs text-slate-500">TP tersimpan terpisah per jenjang (VII, VIII, IX) agar tidak menumpuk antar tingkatan kelas.</p>
-          <div class="mt-1"><span class="section-save-badge"></span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-slate-800 text-sm">Tujuan Pembelajaran (TP1 – TP10) — Jenjang Kelas ${escapeHtml(jenjang)} (Semester ${sc})</h3>
+            <span class="section-save-badge"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">TP terpisah per <strong>Semester ${sc}</strong> dan <strong>Jenjang (${escapeHtml(jenjang)})</strong> agar tidak menumpuk. Awali kalimat dengan kata kerja operasional huruf kecil (misal: <em>menjelaskan...</em>).</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="explicitSaveData('Tujuan Pembelajaran (TP Jenjang ${jenjang})')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="explicitSaveData('Tujuan Pembelajaran (TP) Jenjang ${escapeHtml(jenjang)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
             <i class="fa-solid fa-floppy-disk"></i> Simpan TP
           </button>
-          <button onclick="openTeacherNilai('${ACTIVE_TP_MAPEL}')" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5">
+          <button onclick="ACTIVE_NILAI_MAPEL='${ACTIVE_TP_MAPEL}'; navigate('nilai');" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-right"></i> Input Nilai Mapel Ini
           </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <div class="flex flex-wrap gap-1.5">
-          ${allowedMapels.map(m => {
-            const active = ACTIVE_TP_MAPEL === m.key;
-            return `<button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
+      <!-- Pemilih Jenjang & Salin TP -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-600 mr-1">Jenjang TP:</span>
+          ${JENJANG_LIST.map(j => {
+            const clsTarget = getClassesList().find(c => c.jenjang === j);
+            const activeJ = j === jenjang;
+            return `<button ${clsTarget ? `onclick="setActiveClass('${escapeHtml(clsTarget.nama)}')"` : 'disabled'} class="px-3 py-1 rounded-lg text-xs font-bold border transition ${activeJ ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 disabled:opacity-40'}">Jenjang ${j}</button>`;
           }).join('')}
         </div>
-        <div class="flex items-center gap-1.5 text-[11px]">
-          <span class="text-slate-500 font-semibold">Salin TP dari:</span>
-          ${JENJANG_LIST.filter(j => j !== jenjang).map(srcJ => `
-            <button onclick="copyTPFromJenjang('${srcJ}','${jenjang}','${ACTIVE_TP_MAPEL}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold">Jenjang ${srcJ}</button>
-          `).join('')}
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="text-slate-500">Salin TP dari jenjang lain:</span>
+          ${otherJenjangs.map(oj => `<button type="button" onclick="copyTPFromJenjang('${oj}', '${jenjang}', '${ACTIVE_TP_MAPEL}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-200">Salin dari ${oj}</button>`).join('')}
         </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        ${allowedMapels.map(m => {
+          const active = ACTIVE_TP_MAPEL === m.key;
+          const cnt = ((semTpJenjang[jenjang] && semTpJenjang[jenjang][m.key]) || []).filter(x => x && x.trim()).length;
+          return `<button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))} <span class="opacity-75">(${cnt})</span></button>`;
+        }).join('')}
       </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
-        <span>TP JENJANG ${escapeHtml(jenjang)} — ${escapeHtml(getMapelDisplayName(currentMapel.key))}</span>
-        <span class="opacity-80">Maksimal 10 TP</span>
+        <span>TP MATA PELAJARAN: ${escapeHtml(getMapelDisplayName(currentMapel.key))} — JENJANG ${escapeHtml(jenjang)} (SEM ${sc})</span>
+        <span class="opacity-85">Maksimal 10 TP</span>
       </div>
       <div class="p-4 space-y-2.5">
         ${tps.map((text, idx) => `
           <div class="flex items-start gap-3">
             <div class="w-14 shrink-0 py-2 text-center rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">TP${idx + 1}</div>
-            <textarea rows="2" data-tp-mapel="${ACTIVE_TP_MAPEL}" data-tp-idx="${idx}" placeholder="Ketik redaksi Tujuan Pembelajaran ke-${idx + 1} (awali huruf kecil, misal: menjelaskan...)..." oninput="markFormDirty()" onchange="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">${escapeHtml(text)}</textarea>
+            <textarea rows="2" data-tp-mapel="${ACTIVE_TP_MAPEL}" data-tp-idx="${idx}" placeholder="Ketik redaksi Tujuan Pembelajaran ke-${idx + 1} untuk Jenjang ${escapeHtml(jenjang)}..." oninput="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value, true)" onchange="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value, false)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">${escapeHtml(text)}</textarea>
           </div>
         `).join('')}
       </div>
       <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-        <span class="section-save-badge"></span>
-        <button onclick="explicitSaveData('Tujuan Pembelajaran (TP Jenjang ${jenjang})')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-floppy-disk"></i> Simpan Semua TP Jenjang ${escapeHtml(jenjang)}
+        <span class="text-[11px] text-slate-500">Pastikan klik <strong>Simpan TP</strong> sebelum berpindah perangkat atau menutup halaman.</span>
+        <button onclick="explicitSaveData('Tujuan Pembelajaran (TP)')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Semua TP
         </button>
       </div>
     </div>
   `;
 }
 
-function copyTPFromJenjang(srcJ, targetJ, mapelKey) {
-  const srcArr = (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[srcJ] && APP_STATE.tpByJenjang[srcJ][mapelKey]) || [];
-  if (!srcArr.some(t => t && t.trim())) {
-    showToast(`TP Jenjang ${srcJ} untuk mapel ini masih kosong.`, 'info');
-    return;
+function updateTP(mapelKey, idx, val, isTyping = false) {
+  const jenjang = getActiveClassObj().jenjang || 'VII';
+  const sc = getActiveSemCode();
+  const tpMap = getSemTpByJenjang(sc);
+  if (!tpMap[jenjang]) tpMap[jenjang] = {};
+  if (!Array.isArray(tpMap[jenjang][mapelKey])) tpMap[jenjang][mapelKey] = Array(10).fill('');
+  tpMap[jenjang][mapelKey][idx] = isTyping ? val : val.trim();
+  DIRTY_KEYS.add(`tp:${sc}:${jenjang}:${mapelKey}`);
+  if (isTyping) {
+    markFormDirty();
+    syncLegacySemesterAliases();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+  } else {
+    saveState();
   }
-  APP_STATE.tpByJenjang[targetJ][mapelKey] = [...srcArr];
-  if (targetJ === 'VII') APP_STATE.tp[mapelKey] = [...srcArr];
-  DIRTY_KEYS.add(`tp:${targetJ}:${mapelKey}`);
-  saveState();
-  navigate('tp');
-  showToast(`TP berhasil disalin dari Jenjang ${srcJ} ke Jenjang ${targetJ}!`);
 }
 
-function updateTP(mapelKey, idx, val) {
-  const jenjang = getActiveClassObj().jenjang || 'VII';
-  if (!APP_STATE.tpByJenjang) APP_STATE.tpByJenjang = { VII: {}, VIII: {}, IX: {} };
-  if (!APP_STATE.tpByJenjang[jenjang]) APP_STATE.tpByJenjang[jenjang] = {};
-  if (!Array.isArray(APP_STATE.tpByJenjang[jenjang][mapelKey])) APP_STATE.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
-  const clean = val.trim();
-  APP_STATE.tpByJenjang[jenjang][mapelKey][idx] = clean;
-  if (jenjang === 'VII') {
-    if (!APP_STATE.tp[mapelKey]) APP_STATE.tp[mapelKey] = Array(10).fill('');
-    APP_STATE.tp[mapelKey][idx] = clean;
+function copyTPFromJenjang(fromJenjang, toJenjang, mapelKey) {
+  const sc = getActiveSemCode();
+  const tpMap = getSemTpByJenjang(sc);
+  const src = (tpMap[fromJenjang] && tpMap[fromJenjang][mapelKey]) || Array(10).fill('');
+  if (!src.some(t => t && t.trim())) {
+    showToast(`TP Jenjang ${fromJenjang} untuk mapel ini masih kosong.`, 'error');
+    return;
   }
-  DIRTY_KEYS.add(`tp:${jenjang}:${mapelKey}`);
+  if (!tpMap[toJenjang]) tpMap[toJenjang] = {};
+  tpMap[toJenjang][mapelKey] = [...src];
+  DIRTY_KEYS.add(`tp:${sc}:${toJenjang}:${mapelKey}`);
   saveState();
+  navigate('tp');
+  showToast(`Berhasil menyalin TP dari Jenjang ${fromJenjang} ke Jenjang ${toJenjang}!`);
 }
 
 /* =========================================================================
-   9. MODUL E: NILAI INTRAKURIKULER (MAPEL)
+   8. MODUL D: KKM / KKTP + SIMULASI PREDIKAT (PER MATA PELAJARAN)
+   ========================================================================= */
+function renderKKTP(container) {
+  const isAdmin = !CURRENT_USER || CURRENT_USER.role === 'admin';
+  const allowedMapels = getAllowedMapels();
+
+  if (!isAdmin) {
+    if (!allowedMapels.length) {
+      container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
+      return;
+    }
+    if (!allowedMapels.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
+      ACTIVE_KKTP_MAPEL = allowedMapels[0].key;
+    }
+  } else if (ACTIVE_KKTP_MAPEL !== 'global' && !MAPEL_MASTER.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
+    ACTIVE_KKTP_MAPEL = 'global';
+  }
+
+  const targetKey = ACTIVE_KKTP_MAPEL;
+  const rules = getKktpRulesForMapel(targetKey);
+  const targetTitle = targetKey === 'global'
+    ? 'Standar Awal Sekolah (Acuan Default)'
+    : `Mata Pelajaran: ${getMapelDisplayName(targetKey)}`;
+  const hasilCoba = getPredikat(KKTP_TEST_SCORE, targetKey);
+
+  container.innerHTML = `
+    <div class="max-w-4xl space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Pilih Mata Pelajaran untuk Pengaturan KKM / KKTP</h3>
+            <p class="text-xs text-slate-500">
+              ${isAdmin
+                ? 'Admin dapat mengatur <strong>Standar Awal Sekolah</strong> (lalu menyeragamkan ke semua mapel di awal) atau mengedit KKTP mapel tertentu.'
+                : 'Setiap guru dapat menyesuaikan rentang KKTP pada mata pelajaran yang diampu tanpa mengubah KKTP mapel lain.'}
+            </p>
+          </div>
+          ${isAdmin && targetKey === 'global' ? `
+            <button onclick="applyGlobalKktpToAllMapels()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-copy"></i> Seragamkan ke Semua Mapel
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+          ${isAdmin ? `
+            <button onclick="ACTIVE_KKTP_MAPEL='global'; navigate('kktp');" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${targetKey === 'global' ? 'bg-slate-900 text-amber-300 shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+              <i class="fa-solid fa-school mr-1"></i> Standar Awal Sekolah
+            </button>
+          ` : ''}
+          ${allowedMapels.map(m => {
+            const active = targetKey === m.key;
+            return `<button onclick="ACTIVE_KKTP_MAPEL='${m.key}'; navigate('kktp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-orange-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-orange-600 text-white px-5 py-3 text-xs font-bold uppercase tracking-wider flex flex-wrap items-center justify-between gap-2">
+          <span>KKTP — ${escapeHtml(targetTitle)}</span>
+          <button onclick="explicitSaveData('Pengaturan KKTP (${escapeHtml(targetTitle)})')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan KKTP
+          </button>
+        </div>
+        <div class="p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <p class="text-xs text-slate-500">Rentang nilai di bawah ini hanya berlaku untuk <strong>${escapeHtml(targetTitle)}</strong> dan tidak mengubah KKTP mata pelajaran lain.</p>
+            <span class="section-save-badge"></span>
+          </div>
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr class="bg-orange-500 text-white">
+                <th class="p-2.5 border border-orange-600 text-left">Predikat</th>
+                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Maksimal</th>
+                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Minimal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rules.map((row, idx) => `
+                <tr class="border-b border-slate-200">
+                  <td class="p-2 border border-slate-300">
+                    <input type="text" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="predikat" value="${escapeHtml(row.predikat)}" oninput="updateKKTP('${targetKey}', ${idx},'predikat',this.value, true)" onchange="updateKKTP('${targetKey}', ${idx},'predikat',this.value, false)" class="w-full font-semibold text-slate-800 px-2 py-1 rounded border border-transparent focus:border-blue-500 outline-none">
+                  </td>
+                  <td class="p-2 border border-slate-300 text-center ${idx === 3 ? 'bg-red-600 text-white' : ''}">
+                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="max" value="${row.max}" oninput="updateKKTP('${targetKey}', ${idx},'max',this.value, true)" onchange="updateKKTP('${targetKey}', ${idx},'max',this.value, false)" class="w-24 text-center font-bold px-2 py-1 rounded ${idx === 3 ? 'bg-red-700 text-white' : 'bg-slate-50 text-slate-800'} outline-none focus:ring-2 focus:ring-blue-500">
+                  </td>
+                  <td class="p-2 border border-slate-300 text-center">
+                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="min" value="${row.min}" oninput="updateKKTP('${targetKey}', ${idx},'min',this.value, true)" onchange="updateKKTP('${targetKey}', ${idx},'min',this.value, false)" class="w-24 text-center font-bold bg-slate-50 text-slate-800 px-2 py-1 rounded outline-none focus:ring-2 focus:ring-blue-500">
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="inline-block bg-slate-900 text-yellow-300 font-bold text-xs px-3 py-1 rounded-lg mb-3">Coba Simulasi Predikat (${escapeHtml(targetTitle)})</div>
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Masukkan Angka (0–100)</label>
+            <input type="number" min="0" max="100" value="${KKTP_TEST_SCORE}" oninput="KKTP_TEST_SCORE=this.value; document.getElementById('kktp-test-out').textContent = getPredikat(this.value, '${targetKey}') + ' dalam ...';" class="w-32 border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-center text-base">
+          </div>
+          <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] text-slate-500">Hasil Awalan Deskripsi:</div>
+            <div id="kktp-test-out" class="text-sm font-bold text-blue-700 mt-0.5">${escapeHtml(hasilCoba)} dalam ...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateKKTP(mapelKey, idx, key, val, isTyping = false) {
+  const rules = getKktpRulesForMapel(mapelKey);
+  if (!rules[idx]) return;
+  if (key === 'predikat') {
+    rules[idx].predikat = isTyping ? val : val.trim();
+  } else {
+    if (isTyping && val === '') {
+      markFormDirty();
+      return;
+    }
+    const num = Number(val);
+    if (!isNaN(num)) {
+      rules[idx][key] = Math.min(100, Math.max(0, num));
+    }
+  }
+  DIRTY_KEYS.add(mapelKey === 'global' ? 'kktp' : `kktp:${mapelKey}`);
+  const testOut = document.getElementById('kktp-test-out');
+  if (testOut) {
+    testOut.textContent = getPredikat(KKTP_TEST_SCORE, mapelKey) + ' dalam ...';
+  }
+  if (isTyping) {
+    markFormDirty();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+  } else {
+    saveState();
+  }
+}
+
+function applyGlobalKktpToAllMapels() {
+  const base = getKktpRulesForMapel('global');
+  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
+  MAPEL_MASTER.forEach(m => {
+    APP_STATE.kktpByMapel[m.key] = base.map(r => ({ ...r }));
+    DIRTY_KEYS.add(`kktp:${m.key}`);
+  });
+  DIRTY_KEYS.add('kktp');
+  saveState();
+  showToast('Standar KKTP Sekolah berhasil diseragamkan ke seluruh mata pelajaran!');
+}
+
+/* =========================================================================
+   9. MODUL E: NILAI INTRAKURIKULER (MAPEL) + LOCK + SEARCH + TEMPLATE EXCEL
    ========================================================================= */
 function renderNilaiMapel(container) {
   const allowedMapels = getAllowedMapels();
@@ -4418,30 +4798,50 @@ function renderNilaiMapel(container) {
     updateTopbarSubtitle();
   }
   const activeClsName = getActiveClassName();
-  const mapelScores = APP_STATE.scores[ACTIVE_NILAI_MAPEL] || {};
+  const sc = getActiveSemCode();
+  const semScores = getSemScoresMap(sc);
+  const mapelScores = semScores[ACTIVE_NILAI_MAPEL] || {};
+  const editable = canEditScoresNow(activeClsName);
 
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
+      ${!editable ? `
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
+          <i class="fa-solid fa-lock text-rose-600"></i>
+          <span>Nilai Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))} (Semester ${sc}) telah DIKUNCI FINAL oleh Wali Kelas / Admin. Hubungi Wali Kelas jika perlu membuka kunci.</span>
+        </div>
+      ` : ''}
+
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}</h3>
-          <p class="text-xs text-slate-500">Gunakan tombol <strong>Enter</strong> / <strong>Panah Atas-Bawah</strong> untuk pindah baris siswa. NR & Capaian dihitung otomatis.</p>
-          <div class="mt-1"><span class="section-save-badge"></span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-slate-800 text-sm">${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} — Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))} (Semester ${sc})</h3>
+            <span class="section-save-badge"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">NR = Rata-rata bulat dari nilai TP terisi + Absensi (0–100) + ASTS + ASAS. Gunakan <strong>Enter</strong> atau <strong>Panah Atas/Bawah</strong> untuk pindah baris siswa.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          ${renderSearchBoxHTML('Cari nama / NIS siswa...')}
+          ${editable ? `
+            <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))}')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai
+            </button>
+          ` : ''}
           <button onclick="openLihatTPModal('${ACTIVE_NILAI_MAPEL}')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-eye"></i> LIHAT TP
           </button>
-          <button onclick="exportNilaiMapelExcel('${ACTIVE_NILAI_MAPEL}')" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
+          <button onclick="downloadTemplateNilaiMapelExcel('${ACTIVE_NILAI_MAPEL}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-file-arrow-down text-blue-600"></i> Template
+          </button>
+          <button onclick="exportNilaiMapelExcel('${ACTIVE_NILAI_MAPEL}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-file-excel"></i> Export
           </button>
-          <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-file-import"></i> Import
-            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importNilaiMapelExcel(event, '${ACTIVE_NILAI_MAPEL}')">
-          </label>
+          ${editable ? `
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-file-import"></i> Import
+              <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importNilaiMapelExcel(event, '${ACTIVE_NILAI_MAPEL}')">
+            </label>
+          ` : ''}
         </div>
       </div>
 
@@ -4480,24 +4880,26 @@ function renderNilaiMapel(container) {
           <tbody>
             ${getActiveClassStudents().map((st, idx) => {
               const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
-              const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st);
+              const calc = calcMapelStudent(ACTIVE_NILAI_MAPEL, st, sc);
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
               return `
-                <tr class="border-b border-slate-200 hover:bg-blue-50/40">
+                <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="border-b border-slate-200 hover:bg-blue-50/40">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(st.nama)}</td>
                   ${Array.from({length: 10}, (_, i) => `
                     <td class="p-1 border border-slate-200 text-center min-w-[82px]">
-                      <input type="number" min="0" max="100" data-row="${idx}" data-col="${i}" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="tp" data-nilai-tpidx="${i}" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onkeydown="handleNilaiKeyNav(event, ${idx}, ${i})" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input score-input">
+                      <input type="number" min="0" max="100" ${!editable ? 'disabled' : ''} data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="tp" data-nilai-tpidx="${i}" data-row-idx="${idx}" data-col-idx="${i}" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onkeydown="handleNilaiKeydown(event, ${idx}, ${i})" oninput="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value, true)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value, false)" class="excel-input score-input">
                     </td>
                   `).join('')}
                   <td class="p-1 border border-slate-200 bg-cyan-50/40 text-center min-w-[88px]">
-                    <input type="number" min="0" max="100" placeholder="0-100" data-row="${idx}" data-col="10" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="absensi" value="${rec.absensi !== undefined ? rec.absensi : ''}" onkeydown="handleNilaiKeyNav(event, ${idx}, 10)" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${!editable ? 'disabled' : ''} placeholder="0-100" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="absensi" data-nilai-tpidx="0" data-row-idx="${idx}" data-col-idx="10" value="${rec.absensi !== undefined ? rec.absensi : ''}" onkeydown="handleNilaiKeydown(event, ${idx}, 10)" oninput="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value, true)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value, false)" class="excel-input score-input">
                   </td>
                   <td class="p-1 border border-slate-200 bg-purple-50/40 text-center min-w-[84px]">
-                    <input type="number" min="0" max="100" data-row="${idx}" data-col="11" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asts" value="${rec.asts !== undefined ? rec.asts : ''}" onkeydown="handleNilaiKeyNav(event, ${idx}, 11)" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${!editable ? 'disabled' : ''} data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asts" data-nilai-tpidx="0" data-row-idx="${idx}" data-col-idx="11" value="${rec.asts !== undefined ? rec.asts : ''}" onkeydown="handleNilaiKeydown(event, ${idx}, 11)" oninput="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value, true)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value, false)" class="excel-input score-input">
                   </td>
                   <td class="p-1 border border-slate-200 bg-emerald-50/40 text-center min-w-[84px]">
-                    <input type="number" min="0" max="100" data-row="${idx}" data-col="12" data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asas" value="${rec.asas !== undefined ? rec.asas : ''}" onkeydown="handleNilaiKeyNav(event, ${idx}, 12)" oninput="markFormDirty()" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${!editable ? 'disabled' : ''} data-nilai-mapel="${ACTIVE_NILAI_MAPEL}" data-nilai-sid="${st.id}" data-nilai-field="asas" data-nilai-tpidx="0" data-row-idx="${idx}" data-col-idx="12" value="${rec.asas !== undefined ? rec.asas : ''}" onkeydown="handleNilaiKeydown(event, ${idx}, 12)" oninput="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value, true)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value, false)" class="excel-input score-input">
                   </td>
                   <td id="nr_${st.id}" class="p-1.5 border border-slate-200 text-center font-extrabold text-sm text-blue-900 bg-blue-50 min-w-[72px]">${calc.nr !== null ? calc.nr : '-'}</td>
                   <td id="max_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.maxDesc)}</td>
@@ -4508,42 +4910,54 @@ function renderNilaiMapel(container) {
           </tbody>
         </table>
       </div>
+      ${editable ? `
       <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-        <span class="section-save-badge"></span>
-        <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))} Kelas ${escapeHtml(formatKelasDisplayLabel(activeClsName))}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai Mapel Ini
+        <span class="text-[11px] text-slate-500">Nilai otomatis terhitung dan tersimpan di Semester ${sc}.</span>
+        <button onclick="explicitSaveData('Nilai ${escapeHtml(getMapelDisplayName(ACTIVE_NILAI_MAPEL))}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai Mapel
         </button>
       </div>
+      ` : ''}
     </div>
   `;
 }
 
-function handleNilaiKeyNav(e, rowIdx, colIdx) {
+function handleNilaiKeydown(e, rowIdx, colIdx) {
   if (e.key === 'Enter' || e.key === 'ArrowDown') {
     e.preventDefault();
-    const next = document.querySelector(`input[data-row="${rowIdx + 1}"][data-col="${colIdx}"]`);
+    const next = document.querySelector(`input[data-row-idx="${rowIdx + 1}"][data-col-idx="${colIdx}"]`);
     if (next) { next.focus(); next.select(); }
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
-    const prev = document.querySelector(`input[data-row="${rowIdx - 1}"][data-col="${colIdx}"]`);
+    const prev = document.querySelector(`input[data-row-idx="${rowIdx - 1}"][data-col-idx="${colIdx}"]`);
     if (prev) { prev.focus(); prev.select(); }
   }
 }
 
-function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
-  if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
-  if (!APP_STATE.scores[mapelKey][studentId]) {
-    APP_STATE.scores[mapelKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+function updateNilaiCell(mapelKey, studentId, field, tpIdx, val, isTyping = false) {
+  if (!canEditScoresNow()) return;
+  const sc = getActiveSemCode();
+  const scMap = getSemScoresMap(sc);
+  if (!scMap[mapelKey]) scMap[mapelKey] = {};
+  if (!scMap[mapelKey][studentId]) {
+    scMap[mapelKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
   }
   const cleanVal = val === '' ? '' : Math.min(100, Math.max(0, Number(val)));
-  if (field === 'tp') APP_STATE.scores[mapelKey][studentId].tp[tpIdx] = cleanVal;
-  else APP_STATE.scores[mapelKey][studentId][field] = cleanVal;
-  DIRTY_KEYS.add(`score:${mapelKey}:${studentId}`);
-  saveState();
+  if (field === 'tp') scMap[mapelKey][studentId].tp[tpIdx] = cleanVal;
+  else scMap[mapelKey][studentId][field] = cleanVal;
+  DIRTY_KEYS.add(`score:${sc}:${mapelKey}:${studentId}`);
+
+  if (isTyping) {
+    markFormDirty();
+    syncLegacySemesterAliases();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+  } else {
+    saveState();
+  }
 
   const st = APP_STATE.students.find(s => s.id === studentId);
   if (st) {
-    const calc = calcMapelStudent(mapelKey, st);
+    const calc = calcMapelStudent(mapelKey, st, sc);
     const nrEl = document.getElementById('nr_' + studentId);
     const maxEl = document.getElementById('max_' + studentId);
     const minEl = document.getElementById('min_' + studentId);
@@ -4555,9 +4969,9 @@ function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
 
 function openLihatTPModal(mapelKey) {
   const jenjang = getActiveClassObj().jenjang || 'VII';
-  const tps = (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[jenjang] && APP_STATE.tpByJenjang[jenjang][mapelKey])
-    ? APP_STATE.tpByJenjang[jenjang][mapelKey]
-    : (APP_STATE.tp[mapelKey] || Array(10).fill(''));
+  const sc = getActiveSemCode();
+  const tpMap = getSemTpByJenjang(sc);
+  const tps = (tpMap[jenjang] && tpMap[jenjang][mapelKey]) || Array(10).fill('');
   const rows = tps.map((t, i) => `
     <tr class="border-b border-slate-200">
       <td class="p-2 font-bold text-emerald-800 bg-emerald-50 w-16 text-center">TP${i+1}</td>
@@ -4565,30 +4979,47 @@ function openLihatTPModal(mapelKey) {
     </tr>
   `).join('');
   openModal(
-    `Daftar TP Jenjang ${jenjang} — ${getMapelDisplayName(mapelKey)}`,
+    `Daftar TP Jenjang ${jenjang} (Sem ${sc}) — ${getMapelDisplayName(mapelKey)}`,
     `<table class="w-full border-collapse border border-slate-200">${rows}</table>`,
     `<button onclick="closeModal(); ACTIVE_TP_MAPEL='${mapelKey}'; navigate('tp');" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Edit TP</button>
      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>`
   );
 }
 
+function downloadTemplateNilaiMapelExcel(mapelKey) {
+  const clsName = getActiveClassName();
+  const sc = getActiveSemCode();
+  const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','Absensi','ASTS','ASAS'];
+  const data = getActiveClassStudents().map((st, idx) => [idx + 1, st.nis, st.nama, '', '', '', '', '', '', '', '', '', '', '', '', '']);
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Template Nilai');
+  XLSX.writeFile(wb, `Template_Nilai_${mapelKey}_Sem${sc}_${formatKelasDisplayLabel(clsName).replace(/\s+/g,'_')}.xlsx`);
+  showToast('Template Excel Nilai Mapel berhasil diunduh!');
+}
+
 function exportNilaiMapelExcel(mapelKey) {
   const clsName = getActiveClassName();
+  const sc = getActiveSemCode();
   const headers = ['No', 'NIS', 'Nama Siswa', 'TP1','TP2','TP3','TP4','TP5','TP6','TP7','TP8','TP9','TP10','Absensi','ASTS','ASAS','NR','Capaian Maksimal','Capaian Minimum'];
-  const mapelScores = APP_STATE.scores[mapelKey] || {};
+  const mapelScores = getSemScoresMap(sc)[mapelKey] || {};
   const data = getActiveClassStudents().map((st, idx) => {
     const rec = mapelScores[st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
-    const calc = calcMapelStudent(mapelKey, st);
+    const calc = calcMapelStudent(mapelKey, st, sc);
     return [idx+1, st.nis, st.nama, ...(rec.tp || Array(10).fill('')), rec.absensi ?? '', rec.asts ?? '', rec.asas ?? '', calc.nr ?? '', calc.maxDesc, calc.minDesc];
   });
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
-  XLSX.writeFile(wb, `Nilai_${mapelKey}_${clsName.replace(/\s+/g,'_')}.xlsx`);
-  showToast(`Nilai mapel Kelas ${clsName} berhasil diekspor ke Excel!`);
+  XLSX.writeFile(wb, `Nilai_${mapelKey}_Sem${sc}_${formatKelasDisplayLabel(clsName).replace(/\s+/g,'_')}.xlsx`);
+  showToast(`Nilai mapel Kelas ${formatKelasDisplayLabel(clsName)} (Sem ${sc}) berhasil diekspor!`);
 }
 
 function importNilaiMapelExcel(event, mapelKey) {
+  if (!canEditScoresNow()) {
+    showToast('Kelas ini sudah dikunci final. Tidak dapat mengimpor nilai.', 'error');
+    return;
+  }
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -4597,7 +5028,9 @@ function importNilaiMapelExcel(event, mapelKey) {
       const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-      if (!APP_STATE.scores[mapelKey]) APP_STATE.scores[mapelKey] = {};
+      const sc = getActiveSemCode();
+      const scMap = getSemScoresMap(sc);
+      if (!scMap[mapelKey]) scMap[mapelKey] = {};
       const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
       const hasAbsensiCol = headerRow[13] === 'absensi';
       let count = 0;
@@ -4618,8 +5051,8 @@ function importNilaiMapelExcel(event, mapelKey) {
         const asasIdx = hasAbsensiCol ? 15 : 14;
         const asts = r[astsIdx] !== undefined && r[astsIdx] !== '' && !isNaN(Number(r[astsIdx])) ? Number(r[astsIdx]) : '';
         const asas = r[asasIdx] !== undefined && r[asasIdx] !== '' && !isNaN(Number(r[asasIdx])) ? Number(r[asasIdx]) : '';
-        APP_STATE.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
-        DIRTY_KEYS.add(`score:${mapelKey}:${st.id}`);
+        scMap[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
+        DIRTY_KEYS.add(`score:${sc}:${mapelKey}:${st.id}`);
         count++;
       }
       saveState();
@@ -4649,13 +5082,15 @@ function renderDPLKokurikuler(container) {
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 class="font-bold text-slate-800 text-sm">Data Kokurikuler (Dimensi Profil Lulusan)</h3>
-            <p class="text-xs text-slate-500">Merujuk pada Aplikasi E-Rapor Kemendikdasmen & Kepka BSKAP No. 058/H/KR/2025.</p>
-            <div class="mt-1"><span class="section-save-badge"></span></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-bold text-slate-800 text-sm">Data Kokurikuler (Dimensi Profil Lulusan)</h3>
+              <span class="section-save-badge"></span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Merujuk pada Aplikasi E-Rapor Kemendikdasmen & Kepka BSKAP No. 058/H/KR/2025.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="explicitSaveData('Tema Dimensi (DPL)')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-              <i class="fa-solid fa-floppy-disk"></i> Simpan DPL
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="explicitSaveData('Tema & Dimensi Kokurikuler')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Tema & Dimensi
             </button>
             <button onclick="navigate('kokurikuler')" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow flex items-center gap-2">
               <i class="fa-solid fa-clipboard-check"></i> Ke Penilaian Kokurikuler
@@ -4705,16 +5140,21 @@ function renderPenilaianKokurikuler(container) {
   const capaianOpts = ['', 'sangat baik', 'baik', 'cukup', 'kurang'];
   const subOpts = ['', 'mahir', 'cakap', 'berkembang', 'mulai berkembang'];
   const dKeys = ['d1', 'd2', 'd3'];
+  const sc = getActiveSemCode();
+  const kokuMap = getSemKokurikulerMap(sc);
 
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Penilaian Kokurikuler — ${escapeHtml(cfg.namaKegiatan || cfg.tema)}</h3>
-        <p class="text-xs text-slate-500">Pilih tingkat capaian umum & subdimensi aktif. Deskripsi rapor terbentuk otomatis.</p>
-        <div class="mt-1"><span class="section-save-badge"></span></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-bold text-slate-800 text-sm">Penilaian Kokurikuler — ${escapeHtml(cfg.namaKegiatan || cfg.tema)} (Semester ${sc})</h3>
+          <span class="section-save-badge"></span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Pilih tingkat capaian umum & subdimensi aktif. Deskripsi rapor terbentuk otomatis dengan bahasa positif & memotivasi sesuai PPA 2025.</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button onclick="explicitSaveData('Penilaian Kokurikuler')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-2">
+        ${renderSearchBoxHTML('Cari nama / NIS siswa...')}
+        <button onclick="explicitSaveData('Penilaian Kokurikuler')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow">
           <i class="fa-solid fa-floppy-disk"></i> Simpan Kokurikuler
         </button>
         <button onclick="navigate('dpl')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5">
@@ -4740,10 +5180,12 @@ function renderPenilaianKokurikuler(container) {
           </thead>
           <tbody>
             ${getActiveClassStudents().map((st, idx) => {
-              const val = APP_STATE.kokurikulerNilai[st.id] || { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
-              const desc = getKokurikulerDesc(st.id);
+              const val = kokuMap[st.id] || { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
+              const desc = getKokurikulerDesc(st.id, sc);
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
               return `
-                <tr class="border-b border-slate-200 hover:bg-amber-50/30">
+                <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="border-b border-slate-200 hover:bg-amber-50/30">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
                   <td class="p-1 border border-slate-200">
@@ -4776,42 +5218,94 @@ function renderPenilaianKokurikuler(container) {
 }
 
 function updateKokuNilai(studentId, key, subIdx, val) {
-  if (!APP_STATE.kokurikulerNilai) APP_STATE.kokurikulerNilai = {};
-  if (!APP_STATE.kokurikulerNilai[studentId]) {
-    APP_STATE.kokurikulerNilai[studentId] = { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
+  const sc = getActiveSemCode();
+  const kokuMap = getSemKokurikulerMap(sc);
+  if (!kokuMap[studentId]) {
+    kokuMap[studentId] = { capaian: '', d1: ['','','',''], d2: ['','','',''], d3: ['','','',''] };
   }
   if (key === 'capaian') {
-    APP_STATE.kokurikulerNilai[studentId].capaian = val;
+    kokuMap[studentId].capaian = val;
   } else {
-    if (!Array.isArray(APP_STATE.kokurikulerNilai[studentId][key])) {
-      APP_STATE.kokurikulerNilai[studentId][key] = ['','','',''];
+    if (!Array.isArray(kokuMap[studentId][key])) {
+      kokuMap[studentId][key] = ['','','',''];
     }
-    APP_STATE.kokurikulerNilai[studentId][key][subIdx] = val;
+    kokuMap[studentId][key][subIdx] = val;
   }
-  DIRTY_KEYS.add(`koku:${studentId}`);
+  DIRTY_KEYS.add(`koku:${sc}:${studentId}`);
   saveState();
 
   const el = document.getElementById('koku_prev_' + studentId);
   if (el) {
-    const desc = getKokurikulerDesc(studentId);
+    const desc = getKokurikulerDesc(studentId, sc);
     el.innerHTML = (desc.pembuka ? `<div>${escapeHtml(desc.pembuka)}</div>` : '') + desc.dimDescs.map(d => `<div>${escapeHtml(d)}</div>`).join('');
   }
 }
 
 /* =========================================================================
-   12. MODUL G1: KEHADIRAN, CATATAN WALI KELAS & KEPUTUSAN KENAIKAN
+   12. MODUL G1: KEHADIRAN, CATATAN WALI KELAS & GENERATOR CATATAN OTOMATIS
    ========================================================================= */
+function generateCatatanOtomatis() {
+  const sc = getActiveSemCode();
+  const hadirMap = getSemKehadiranMap(sc);
+  const { rows } = calcAllRankings(sc);
+  const defKep = getDefaultKeputusanByJenjang(getActiveClassObj().jenjang);
+  let count = 0;
+
+  rows.forEach(r => {
+    const st = r.student;
+    if (!hadirMap[st.id]) {
+      hadirMap[st.id] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+    }
+    const h = hadirMap[st.id];
+    const alpha = Number(h.alpha || 0);
+    const totalAbsen = Number(h.sakit || 0) + Number(h.izin || 0) + alpha;
+    const namaPanggil = (st.panggilan || st.nama.split(' ')[0] || 'Ananda').trim();
+
+    let kalimat = '';
+    if (r.count > 0 && r.avg >= 90 && alpha === 0) {
+      kalimat = `Prestasi akademik dan kedisiplinan ${namaPanggil} sangat membanggakan. Terus pertahankan semangat belajar, rendah hati, dan menjadi teladan bagi teman-teman.`;
+    } else if (r.count > 0 && r.avg >= 80 && alpha === 0) {
+      kalimat = `${namaPanggil} menunjukkan perkembangan belajar yang sangat baik dan rajin mengikuti pembelajaran. Tingkatkan terus ketekunan agar meraih hasil yang lebih optimal.`;
+    } else if (alpha >= 3) {
+      kalimat = `${namaPanggil} memiliki potensi belajar yang baik, namun perlu meningkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi pelajaran.`;
+    } else if (totalAbsen === 0) {
+      kalimat = `Ibu/Bapak guru bangga atas kedisiplinan ${namaPanggil} yang selalu hadir tepat waktu dengan semangat belajar yang tinggi. Teruslah berlatih dan percaya diri.`;
+    } else {
+      kalimat = `${namaPanggil} menunjukkan sikap yang baik dan kooperatif di kelas. Terus tingkatkan fokus dan kemandirian dalam belajar di semester berikutnya.`;
+    }
+
+    h.catatan = kalimat;
+    if (!h.keputusan) h.keputusan = defKep;
+    DIRTY_KEYS.add(`hadir:${sc}:${st.id}`);
+    count++;
+  });
+
+  saveState();
+  navigate('kehadiran');
+  showToast(`Catatan Wali Kelas otomatis berhasil dibuat untuk ${count} siswa!`);
+}
+
 function renderKehadiran(container) {
+  const sc = getActiveSemCode();
+  const hadirMap = getSemKehadiranMap(sc);
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Kehadiran Murid, Catatan Wali Kelas & Keputusan Kenaikan Kelas</h3>
-        <p class="text-xs text-slate-500">Data Sakit, Izin, Tanpa Keterangan, dan Catatan Wali Kelas tampil di Rapor Semester 1 & 2. Keputusan tampil khusus di Rapor Semester 2.</p>
-        <div class="mt-1"><span class="section-save-badge"></span></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-bold text-slate-800 text-sm">Kehadiran Murid, Catatan Wali Kelas & Keputusan (Semester ${sc})</h3>
+          <span class="section-save-badge"></span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Data Sakit, Izin, Tanpa Keterangan, dan Catatan Wali Kelas tampil di Rapor. Keputusan tampil khusus di Rapor Semester 2.</p>
       </div>
-      <button onclick="explicitSaveData('Kehadiran & Catatan Wali Kelas')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-        <i class="fa-solid fa-floppy-disk"></i> Simpan Kehadiran & Catatan
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        ${renderSearchBoxHTML('Cari nama / NIS siswa...')}
+        <button onclick="generateCatatanOtomatis()" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Catatan Otomatis
+        </button>
+        <button onclick="explicitSaveData('Kehadiran & Catatan Wali Kelas')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Kehadiran & Catatan
+        </button>
+      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -4831,16 +5325,18 @@ function renderKehadiran(container) {
           <tbody>
             ${getActiveClassStudents().map((st, idx) => {
               const defKep = getDefaultKeputusanByJenjang(getActiveClassObj().jenjang);
-              const h = APP_STATE.kehadiran[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+              const h = hadirMap[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
               return `
-                <tr class="border-b border-slate-200 hover:bg-emerald-50/30">
+                <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="border-b border-slate-200 hover:bg-emerald-50/30">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
                   <td class="p-1 border border-slate-200"><input type="number" min="0" value="${h.sakit || 0}" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','sakit',this.value)" class="excel-input text-center font-bold"></td>
                   <td class="p-1 border border-slate-200"><input type="number" min="0" value="${h.izin || 0}" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','izin',this.value)" class="excel-input text-center font-bold"></td>
                   <td class="p-1 border border-slate-200"><input type="number" min="0" value="${h.alpha || 0}" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','alpha',this.value)" class="excel-input text-center font-bold"></td>
                   <td class="p-1 border border-slate-200"><textarea rows="2" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','catatan',this.value)" class="excel-input">${escapeHtml(h.catatan || '')}</textarea></td>
-                  <td class="p-1 border border-slate-200"><input type="text" value="${escapeHtml(h.keputusan || 'Naik ke Kelas VIII')}" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','keputusan',this.value)" class="excel-input font-semibold"></td>
+                  <td class="p-1 border border-slate-200"><input type="text" value="${escapeHtml(h.keputusan || defKep)}" oninput="markFormDirty()" onchange="updateKehadiran('${st.id}','keputusan',this.value)" class="excel-input font-semibold"></td>
                 </tr>
               `;
             }).join('')}
@@ -4852,34 +5348,58 @@ function renderKehadiran(container) {
 }
 
 function updateKehadiran(studentId, key, val) {
-  if (!APP_STATE.kehadiran[studentId]) {
-    APP_STATE.kehadiran[studentId] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: 'Naik ke Kelas VIII' };
+  const sc = getActiveSemCode();
+  const hadirMap = getSemKehadiranMap(sc);
+  const defKep = getDefaultKeputusanByJenjang(getActiveClassObj().jenjang);
+  if (!hadirMap[studentId]) {
+    hadirMap[studentId] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
   }
-  APP_STATE.kehadiran[studentId][key] = (key === 'sakit' || key === 'izin' || key === 'alpha') ? Number(val) : val;
-  DIRTY_KEYS.add(`hadir:${studentId}`);
+  hadirMap[studentId][key] = (key === 'sakit' || key === 'izin' || key === 'alpha') ? Number(val) : val;
+  DIRTY_KEYS.add(`hadir:${sc}:${studentId}`);
   saveState();
 }
 
 /* =========================================================================
-   13. MODUL G2: EKSTRAKURIKULER
+   13. MODUL G2: EKSTRAKURIKULER (+ TEMPLATE PREDIKAT OTOMATIS)
    ========================================================================= */
+function applyEkskulTemplate(studentId, slotIdx, predikat) {
+  if (!predikat) return;
+  const ekskulName = (APP_STATE.ekskulNames[slotIdx] || `Ekstrakurikuler ${slotIdx + 1}`).trim();
+  const templates = {
+    'Sangat Baik': `Sangat baik, aktif, disiplin, dan menunjukkan keterampilan yang menonjol dalam kegiatan ${ekskulName}.`,
+    'Baik': `Baik, mengikuti kegiatan ${ekskulName} secara rutin dengan sikap kerjasama dan tanggung jawab yang baik.`,
+    'Cukup': `Cukup baik, berpartisipasi dalam kegiatan ${ekskulName} dan terus didorong untuk meningkatkan keaktifan.`
+  };
+  const text = templates[predikat] || '';
+  updateEkskulNilai(studentId, slotIdx, text);
+  const ta = document.getElementById(`ekskul_ta_${studentId}_${slotIdx}`);
+  if (ta) ta.value = text;
+}
+
 function renderEkskul(container) {
   const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
   const isPembina = CURRENT_USER && CURRENT_USER.role === 'pembina_ekskul';
   const activeCls = getActiveClassObj();
   const visibleSlots = getAllowedEkskulIndices();
+  const sc = getActiveSemCode();
+  const ekskulMap = getSemEkskulMap(sc);
 
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Nilai Ekstrakurikuler — Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Jenjang ${escapeHtml(activeCls.jenjang)})</h3>
-          <p class="text-xs text-slate-500">Data yang diinput Pembina Ekstrakurikuler otomatis tersimpan & langsung tampil di Rapor Wali Kelas.</p>
-          <div class="mt-1"><span class="section-save-badge"></span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-slate-800 text-sm">Nilai Ekstrakurikuler — Kelas ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))} (Semester ${sc})</h3>
+            <span class="section-save-badge"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Pilih predikat cepat (Sangat Baik / Baik / Cukup) untuk mengisi narasi otomatis atau ketik manual.</p>
         </div>
-        <button onclick="explicitSaveData('Nilai Ekstrakurikuler')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-floppy-disk"></i> Simpan Ekstrakurikuler
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          ${renderSearchBoxHTML('Cari nama / NIS siswa...')}
+          <button onclick="explicitSaveData('Nilai Ekstrakurikuler')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Ekstrakurikuler
+          </button>
+        </div>
       </div>
 
       ${isAdmin ? `
@@ -4909,19 +5429,27 @@ function renderEkskul(container) {
             <tr class="bg-teal-800 text-white">
               <th class="p-2 border border-teal-900 w-9 text-center">No</th>
               <th class="p-2 border border-teal-900 min-w-[165px] text-left">Nama Siswa</th>
-              ${visibleSlots.map(i => `<th class="p-2 border border-teal-900 min-w-[220px] text-left">${i + 1}. ${escapeHtml(APP_STATE.ekskulNames[i] || ('Ekstra '+(i+1)))}</th>`).join('')}
+              ${visibleSlots.map(i => `<th class="p-2 border border-teal-900 min-w-[235px] text-left">${i + 1}. ${escapeHtml(APP_STATE.ekskulNames[i] || ('Ekstra '+(i+1)))}</th>`).join('')}
             </tr>
           </thead>
           <tbody>
             ${getActiveClassStudents().map((st, idx) => {
-              const arr = APP_STATE.ekskulNilai[st.id] || ['', '', '', '', ''];
+              const arr = ekskulMap[st.id] || ['', '', '', '', ''];
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
               return `
-                <tr class="border-b border-slate-200 hover:bg-teal-50/30">
+                <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="border-b border-slate-200 hover:bg-teal-50/30">
                   <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
                   ${visibleSlots.map(i => `
-                    <td class="p-1 border border-slate-200">
-                      <textarea rows="2" placeholder="Keterangan capaian ekstrakurikuler..." oninput="markFormDirty()" onchange="updateEkskulNilai('${st.id}',${i},this.value)" class="excel-input">${escapeHtml(arr[i] || '')}</textarea>
+                    <td class="p-1.5 border border-slate-200 space-y-1">
+                      <select onchange="applyEkskulTemplate('${st.id}', ${i}, this.value); this.value='';" class="w-full text-[10px] font-semibold bg-teal-50 border border-teal-200 text-teal-900 rounded px-1.5 py-0.5 outline-none">
+                        <option value="">+ Template Cepat (Sangat Baik / Baik / Cukup)</option>
+                        <option value="Sangat Baik">Sangat Baik</option>
+                        <option value="Baik">Baik</option>
+                        <option value="Cukup">Cukup</option>
+                      </select>
+                      <textarea id="ekskul_ta_${st.id}_${i}" rows="2" placeholder="Keterangan capaian ekstrakurikuler..." oninput="markFormDirty()" onchange="updateEkskulNilai('${st.id}',${i},this.value)" class="excel-input">${escapeHtml(arr[i] || '')}</textarea>
                     </td>
                   `).join('')}
                 </tr>
@@ -4936,29 +5464,63 @@ function renderEkskul(container) {
 
 function updateEkskulName(idx, val) { APP_STATE.ekskulNames[idx] = val.trim(); DIRTY_KEYS.add('ekskulNames'); saveState(); navigate('ekskul'); }
 function updateEkskulNilai(studentId, idx, val) {
-  if (!APP_STATE.ekskulNilai[studentId]) APP_STATE.ekskulNilai[studentId] = ['', '', '', '', ''];
-  APP_STATE.ekskulNilai[studentId][idx] = val.trim();
-  DIRTY_KEYS.add(`ekskul:${studentId}`);
+  const sc = getActiveSemCode();
+  const ekskulMap = getSemEkskulMap(sc);
+  if (!ekskulMap[studentId]) ekskulMap[studentId] = ['', '', '', '', ''];
+  ekskulMap[studentId][idx] = val.trim();
+  DIRTY_KEYS.add(`ekskul:${sc}:${studentId}`);
   saveState();
 }
 
 /* =========================================================================
    14. MODUL H1: REKAP NILAI & TOOLBAR CETAK BERSAMA
    ========================================================================= */
+function exportRekapExcel() {
+  const mapels = getActiveReportMapels();
+  const clsName = getActiveClassName();
+  const sc = getActiveSemCode();
+  const headers = ['No', 'NIS', 'Nama Siswa'];
+  mapels.forEach((m, i) => {
+    headers.push(`${i + 1}. ${m.name} (Nilai)`);
+    headers.push(`${i + 1}. ${m.name} (Capaian Tertinggi)`);
+    headers.push(`${i + 1}. ${m.name} (Capaian Terendah)`);
+  });
+
+  const data = getActiveClassStudents().map((st, idx) => {
+    const row = [idx + 1, st.nis, st.nama];
+    mapels.forEach(m => {
+      const c = calcMapelStudent(m.key, st, sc);
+      row.push(c.nr !== null ? c.nr : '');
+      row.push(c.maxDesc || '');
+      row.push(c.minDesc || '');
+    });
+    return row;
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai');
+  XLSX.writeFile(wb, `Rekap_Nilai_Sem${sc}_${formatKelasDisplayLabel(clsName).replace(/\s+/g, '_')}.xlsx`);
+  showToast(`Rekap Nilai Kelas ${formatKelasDisplayLabel(clsName)} (Sem ${sc}) berhasil diekspor!`);
+}
+
 function renderRekapNilai(container) {
   const mapels = getActiveReportMapels();
+  const clsName = getActiveClassName();
+  const sc = getActiveSemCode();
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi Seluruh Mapel — Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</h3>
-        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa secara otomatis dari inputan Admin & seluruh Guru Mapel.</p>
+        <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi — Kelas ${escapeHtml(formatKelasDisplayLabel(clsName))} (Semester ${sc})</h3>
+        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Capaian Terendah tiap siswa untuk seluruh mapel aktif.</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-file-excel"></i> Ekspor Rekap (.xlsx)
+      <div class="flex flex-wrap items-center gap-2">
+        ${renderSearchBoxHTML('Cari nama / NIS siswa...')}
+        <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
         </button>
-        <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Nilai
+        <button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-file-excel"></i> Ekspor Rekap (.xlsx)
         </button>
       </div>
     </div>
@@ -4981,12 +5543,15 @@ function renderRekapNilai(container) {
             </tr>
           </thead>
           <tbody>
-            ${getActiveClassStudents().map((st, idx) => `
-              <tr class="border-b border-slate-200 hover:bg-blue-50/40">
+            ${getActiveClassStudents().map((st, idx) => {
+              const searchKey = `${st.nama} ${st.nis} ${st.nisn}`.toLowerCase();
+              const hiddenStyle = matchesTableSearch(st) ? '' : 'display:none;';
+              return `
+              <tr data-student-row="1" data-student-search="${escapeHtml(searchKey)}" style="${hiddenStyle}" class="border-b border-slate-200 hover:bg-blue-50/40">
                 <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                 <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(st.nama)}</td>
                 ${mapels.map(m => {
-                  const c = calcMapelStudent(m.key, st);
+                  const c = calcMapelStudent(m.key, st, sc);
                   return `
                     <td class="p-1.5 border border-slate-200 text-center font-extrabold text-blue-900 bg-blue-50/40">${c.nr !== null ? c.nr : '-'}</td>
                     <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(c.maxDesc)}</td>
@@ -4994,38 +5559,13 @@ function renderRekapNilai(container) {
                   `;
                 }).join('')}
               </tr>
-            `).join('')}
+            `;
+            }).join('')}
           </tbody>
         </table>
       </div>
     </div>
   `;
-}
-
-function exportRekapExcel() {
-  const mapels = getActiveReportMapels();
-  const clsLabel = formatKelasDisplayLabel(getActiveClassName());
-  const headers = ['No', 'NIS', 'Nama Siswa'];
-  mapels.forEach((m, i) => {
-    headers.push(`${i + 1}. ${m.name} (Nilai)`);
-    headers.push(`${i + 1}. ${m.name} (Capaian Tertinggi)`);
-    headers.push(`${i + 1}. ${m.name} (Capaian Terendah)`);
-  });
-  const data = getActiveClassStudents().map((st, idx) => {
-    const row = [idx + 1, st.nis || '', st.nama];
-    mapels.forEach(m => {
-      const c = calcMapelStudent(m.key, st);
-      row.push(c.nr !== null ? c.nr : '');
-      row.push(c.maxDesc || '');
-      row.push(c.minDesc || '');
-    });
-    return row;
-  });
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai');
-  XLSX.writeFile(wb, `Rekap_Nilai_Deskripsi_${clsLabel.replace(/\s+/g,'_')}.xlsx`);
-  showToast(`Rekap Nilai & Deskripsi Kelas ${clsLabel} berhasil diekspor!`);
 }
 
 function stepStudent(delta, viewId) {
@@ -5067,12 +5607,13 @@ function renderPrintToolbar(viewId, titleLabel) {
 function buildRaporHTML(st, semesterNum) {
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
+  const sc = String(semesterNum) === '2' ? '2' : '1';
   const clsName = st.kelas || getActiveClassName();
   const clsDisplay = formatKelasDisplayLabel(clsName);
   const clsObj = getClassesList().find(c => c.nama === clsName) || getActiveClassObj();
   const waliNama = clsObj.waliNama || p.namaWali;
   const waliNip = clsObj.waliNip || p.nipWali;
-  const semText = semesterNum === 2 ? '2 (Genap)' : '1 (Ganjil)';
+  const semText = sc === '2' ? '2 (Genap)' : '1 (Ganjil)';
   const mapels = getActiveReportMapels();
   const wajibs = mapels.filter(m => m.group === 'wajib');
   const wajibFirst = wajibs.slice(0, 1);
@@ -5081,9 +5622,10 @@ function buildRaporHTML(st, semesterNum) {
   const pilihans = mapels.filter(m => m.group === 'pilihan');
   const muloks = mapels.filter(m => m.group === 'mulok');
 
-  const koku = getKokurikulerDesc(st.id);
-  const hadir = APP_STATE.kehadiran[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '-', keputusan: 'Naik ke Kelas VIII' };
-  const ekskulArr = APP_STATE.ekskulNilai[st.id] || ['', '', '', '', ''];
+  const koku = getKokurikulerDesc(st.id, sc);
+  const defKep = getDefaultKeputusanByJenjang(clsObj.jenjang);
+  const hadir = getSemKehadiranMap(sc)[st.id] || { sakit: 0, izin: 0, alpha: 0, catatan: '-', keputusan: defKep };
+  const ekskulArr = getSemEkskulMap(sc)[st.id] || ['', '', '', '', ''];
 
   const ekskulRows = [];
   APP_STATE.ekskulNames.forEach((name, i) => {
@@ -5094,7 +5636,7 @@ function buildRaporHTML(st, semesterNum) {
   });
 
   const renderMapelRow = (noCell, title, mapelKey) => {
-    const calc = calcMapelStudent(mapelKey, st);
+    const calc = calcMapelStudent(mapelKey, st, sc);
     return `
       <tr>
         <td style="text-align:center; width:32px;">${noCell}</td>
@@ -5263,11 +5805,11 @@ function buildRaporHTML(st, semesterNum) {
         <div style="min-height:18px; padding:3px 6px;">&nbsp;</div>
       </div>
 
-      ${semesterNum === 2 ? `
+      ${sc === '2' ? `
         <div class="avoid-break" style="border:1px solid #000; padding:6px 10px; margin-bottom:12px; font-size:9.2pt;">
           <div style="font-weight:700; margin-bottom:2px;">Keputusan :</div>
           <div>Berdasarkan pencapaian seluruh kompetensi pada semester 1 dan 2, peserta didik dinyatakan:</div>
-          <div style="font-weight:800; font-size:10pt; margin-top:3px; text-transform:uppercase;">${escapeHtml(hadir.keputusan || 'NAIK KE KELAS VIII')}</div>
+          <div style="font-weight:800; font-size:10pt; margin-top:3px; text-transform:uppercase;">${escapeHtml(hadir.keputusan || defKep)}</div>
         </div>
       ` : ''}
 
@@ -5290,7 +5832,7 @@ function buildRaporHTML(st, semesterNum) {
           </tr>
         </table>
 
-        ${semesterNum === 2 ? `
+        ${sc === '2' ? `
           <div style="text-align:center; margin-top:12px;">
             <div>Mengetahui,</div>
             <div>Kepala Sekolah</div>
@@ -5338,7 +5880,6 @@ function buildIdentitasSekolahHTML(extraClass = '') {
         <tr><td>Provinsi</td><td>:</td><td>${escapeHtml(s.provinsi)}</td></tr>
         <tr><td>Website</td><td>:</td><td>${escapeHtml(s.website)}</td></tr>
         <tr><td>E-mail</td><td>:</td><td>${escapeHtml(s.email)}</td></tr>
-        <tr><td>Instansi / Penyelenggara</td><td>:</td><td>${escapeHtml(s.dinas || '-')}</td></tr>
       </table>
     </div>
   `;
@@ -5563,7 +6104,7 @@ function renderLembarMutasi(container) {
 }
 
 /* =========================================================================
-   18. MODUL H5: COVER RAPOR
+   18. MODUL H5: COVER RAPOR (ALAMAT 2 BARIS RAPI & SEIMBANG)
    ========================================================================= */
 function buildCoverHTML(st) {
   const s = APP_STATE.sekolah;
@@ -5574,24 +6115,22 @@ function buildCoverHTML(st) {
          <div style="font-size:8pt; font-weight:700; letter-spacing:1px;">TUT WURI HANDAYANI</div>
        </div>`;
 
-  const kecDanPos = [
-    s.kecamatan ? `Kecamatan ${s.kecamatan}` : '',
-    s.kodePos ? String(s.kodePos).trim() : ''
-  ].filter(Boolean).join(' ');
-
-  const alamatBaris1 = [
-    s.alamat,
-    s.kelurahan ? `Kelurahan ${s.kelurahan}` : '',
-    kecDanPos
-  ].filter(Boolean).join(', ');
+  const kelurahanText = s.kelurahan
+    ? (/^(kelurahan|desa)/i.test(s.kelurahan.trim()) ? s.kelurahan.trim() : `Desa ${s.kelurahan.trim()}`)
+    : '';
+  const kecCore = s.kecamatan
+    ? (/^kecamatan/i.test(s.kecamatan.trim()) ? s.kecamatan.trim() : `Kecamatan ${s.kecamatan.trim()}`)
+    : '';
+  const kodePosClean = String(s.kodePos || '').replace(/kode\s*pos\s*:?/gi, '').trim();
+  const kecDenganPos = [kecCore, kodePosClean].filter(Boolean).join(' ');
+  const alamatBaris1 = [s.alamat, kelurahanText, kecDenganPos].filter(Boolean).join(', ');
 
   const kabText = s.kabKota
-    ? (/^(kabupaten|kota)\b/i.test(s.kabKota.trim()) ? s.kabKota.trim() : `Kabupaten ${s.kabKota.trim()}`)
+    ? (/^(kabupaten|kota)/i.test(s.kabKota.trim()) ? s.kabKota.trim() : `Kabupaten ${s.kabKota.trim()}`)
     : '';
   const provText = s.provinsi
-    ? (/^provinsi\b/i.test(s.provinsi.trim()) ? s.provinsi.trim() : `Provinsi ${s.provinsi.trim()}`)
+    ? (/^provinsi/i.test(s.provinsi.trim()) ? s.provinsi.trim() : `Provinsi ${s.provinsi.trim()}`)
     : '';
-
   const alamatBaris2 = [kabText, provText].filter(Boolean).join(' - ');
 
   return `
@@ -5616,10 +6155,10 @@ function buildCoverHTML(st) {
         </div>
       </div>
 
-      <div style="margin-bottom:8mm; font-size:12pt; font-weight:700; line-height:1.5;">
-        ${s.dinas ? `<div style="text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
-        <div style="font-size:13pt; text-transform:uppercase;">${escapeHtml(s.nama)}</div>
-        <div style="font-size:10pt; font-weight:400; line-height:1.45; margin-top:3px;">
+      <div style="margin-bottom:8mm; width:88%; margin-left:auto; margin-right:auto; line-height:1.45;">
+        ${s.dinas ? `<div style="font-size:11.5pt; font-weight:700; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
+        <div style="font-size:13pt; font-weight:800; text-transform:uppercase; margin-top:2px;">${escapeHtml(s.nama)}</div>
+        <div style="font-size:9.2pt; font-weight:400; margin-top:5px; line-height:1.45; color:#0f172a;">
           ${alamatBaris1 ? `<div style="white-space:nowrap;">${escapeHtml(alamatBaris1)}</div>` : ''}
           ${alamatBaris2 ? `<div style="white-space:nowrap;">${escapeHtml(alamatBaris2)}</div>` : ''}
         </div>
@@ -5663,20 +6202,18 @@ function uploadLogoSekolah(event, returnView = 'cover') {
 }
 
 /* =========================================================================
-   19. MODUL H6: LABEL NAMA RAPOR
+   19. MODUL H6: LABEL NAMA RAPOR (2 BARIS NAMA SEKOLAH, TANPA NO ABSEN)
    ========================================================================= */
 function renderLabelRapor(container) {
   const s = APP_STATE.sekolah;
-  const rawSchoolName = String(s.nama || '').trim();
-  let schoolLine1 = rawSchoolName;
-  let schoolLine2 = s.kecamatan || '';
-
-  if (/SMP Islam Terpadu Al-Muttaqin/i.test(rawSchoolName)) {
-    schoolLine1 = 'SMP Islam Terpadu Al-Muttaqin';
-    schoolLine2 = rawSchoolName.replace(/SMP Islam Terpadu Al-Muttaqin/i, '').trim() || s.kecamatan || 'Tarogong Kaler';
-  } else if (s.kecamatan && rawSchoolName.toLowerCase().endsWith(s.kecamatan.toLowerCase())) {
-    schoolLine1 = rawSchoolName.slice(0, -s.kecamatan.length).trim();
-    schoolLine2 = s.kecamatan;
+  const rawName = (s.nama || 'SMP Islam Terpadu Al-Muttaqin').trim();
+  const kec = (s.kecamatan || 'Tarogong Kaler').trim();
+  let baris1 = rawName;
+  let baris2 = kec;
+  if (rawName.toLowerCase().includes(kec.toLowerCase())) {
+    const idx = rawName.toLowerCase().lastIndexOf(kec.toLowerCase());
+    baris1 = rawName.slice(0, idx).trim();
+    baris2 = rawName.slice(idx).trim();
   }
 
   container.innerHTML = `
@@ -5693,11 +6230,11 @@ function renderLabelRapor(container) {
     <div class="overflow-x-auto pb-8">
       <div class="a4-sheet">
         <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10mm;">
-          ${getActiveClassStudents().map((st) => `
+          ${getActiveClassStudents().map(st => `
             <div class="avoid-break" style="border:2px solid #000; padding:10px 12px; text-align:center; border-radius:4px;">
-              <div style="font-size:8.5pt; font-weight:700; text-transform:uppercase; color:#334155; line-height:1.3;">
-                <div>${escapeHtml(schoolLine1)}</div>
-                ${schoolLine2 ? `<div>${escapeHtml(schoolLine2)}</div>` : ''}
+              <div style="font-size:8.8pt; font-weight:700; text-transform:uppercase; color:#1e293b; line-height:1.25;">
+                <div>${escapeHtml(baris1)}</div>
+                <div>${escapeHtml(baris2)}</div>
               </div>
               <div style="font-size:11pt; font-weight:800; margin:6px 0; text-transform:uppercase; border-top:1px solid #000; border-bottom:1px solid #000; padding:4px 0;">
                 ${escapeHtml(st.nama)}
@@ -5713,7 +6250,7 @@ function renderLabelRapor(container) {
 }
 
 /* =========================================================================
-   20. MODUL H7: BUKU INDUK
+   20. MODUL H7: BUKU INDUK (SEMESTER 1 & SEMESTER 2 BERDAMPINGAN)
    ========================================================================= */
 function renderBukuInduk(container) {
   const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
@@ -5722,7 +6259,7 @@ function renderBukuInduk(container) {
   const mapels = getActiveReportMapels();
 
   container.innerHTML = `
-    ${renderPrintToolbar('bukuinduk', 'Buku Induk Peserta Didik')}
+    ${renderPrintToolbar('bukuinduk', 'Buku Induk Peserta Didik (Semester 1 & 2)')}
     <div class="overflow-x-auto pb-8">
       ${st ? `
         <div class="a4-sheet">
@@ -5742,25 +6279,34 @@ function renderBukuInduk(container) {
             <tr><td>No. Telepon Rumah/HP</td><td>${escapeHtml(st.noTelp || '-')}</td><td>Nama Wali</td><td>${escapeHtml(st.namaWali || '-')}</td></tr>
           </table>
 
-          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI (${escapeHtml(p.tahunPelajaran)} • Kelas ${escapeHtml(formatKelasDisplayLabel(st.kelas || getActiveClassName()))} • ${escapeHtml(p.semester)})</div>
-          <table class="rapor-table" style="margin-bottom:14px; font-size:9pt;">
+          <div style="font-weight:700; font-size:10pt; margin-bottom:4px;">B. REKAP CAPAIAN NILAI TAHUN PELAJARAN ${escapeHtml(p.tahunPelajaran)} • KELAS ${escapeHtml(formatKelasDisplayLabel(st.kelas || getActiveClassName()))}</div>
+          <table class="rapor-table" style="margin-bottom:14px; font-size:8.8pt;">
             <thead>
               <tr>
-                <th style="width:32px;">No</th>
-                <th>Mata Pelajaran</th>
-                <th style="width:70px;">Nilai Akhir</th>
-                <th style="width:110px;">Predikat KKTP</th>
+                <th rowspan="2" style="width:30px;">No</th>
+                <th rowspan="2">Mata Pelajaran</th>
+                <th colspan="2">Semester 1 (Ganjil)</th>
+                <th colspan="2">Semester 2 (Genap)</th>
+              </tr>
+              <tr>
+                <th style="width:55px;">Nilai</th>
+                <th style="width:95px;">Predikat</th>
+                <th style="width:55px;">Nilai</th>
+                <th style="width:95px;">Predikat</th>
               </tr>
             </thead>
             <tbody>
               ${mapels.map((m, i) => {
-                const c = calcMapelStudent(m.key, st);
+                const c1 = calcMapelStudent(m.key, st, '1');
+                const c2 = calcMapelStudent(m.key, st, '2');
                 return `
                   <tr>
                     <td style="text-align:center;">${i + 1}</td>
                     <td>${escapeHtml(m.name)}</td>
-                    <td style="text-align:center; font-weight:700;">${c.nr !== null ? c.nr : '-'}</td>
-                    <td style="text-align:center;">${c.nr !== null ? escapeHtml(getPredikat(c.nr, m.key)) : '-'}</td>
+                    <td style="text-align:center; font-weight:700;">${c1.nr !== null ? c1.nr : '-'}</td>
+                    <td style="text-align:center;">${c1.nr !== null ? escapeHtml(getPredikat(c1.nr, m.key)) : '-'}</td>
+                    <td style="text-align:center; font-weight:700;">${c2.nr !== null ? c2.nr : '-'}</td>
+                    <td style="text-align:center;">${c2.nr !== null ? escapeHtml(getPredikat(c2.nr, m.key)) : '-'}</td>
                   </tr>
                 `;
               }).join('')}
@@ -5787,14 +6333,16 @@ function renderBukuInduk(container) {
    ========================================================================= */
 function renderLegerNilai(container) {
   const mapels = getActiveReportMapels();
-  const { rows } = calcAllRankings();
+  const sc = getActiveSemCode();
+  const { rows } = calcAllRankings(sc);
   const s = APP_STATE.sekolah;
   const p = APP_STATE.periodik;
+  const hadirMap = getSemKehadiranMap(sc);
 
   container.innerHTML = `
     <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</h3>
+        <h3 class="font-bold text-slate-800 text-sm">Leger Nilai Kelas ${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))} (Semester ${sc})</h3>
         <p class="text-xs text-slate-500">Rekap angka seluruh mata pelajaran aktif, Jumlah, Rata-rata, Ketidakhadiran, dan Peringkat.</p>
       </div>
       <div class="flex gap-2">
@@ -5833,7 +6381,7 @@ function renderLegerNilai(container) {
         </thead>
         <tbody>
           ${rows.map((r, idx) => {
-            const h = APP_STATE.kehadiran[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
+            const h = hadirMap[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
             return `
               <tr>
                 <td style="text-align:center;">${idx + 1}</td>
@@ -5858,10 +6406,12 @@ function renderLegerNilai(container) {
 
 function exportLegerExcel() {
   const mapels = getActiveReportMapels();
-  const { rows } = calcAllRankings();
+  const sc = getActiveSemCode();
+  const { rows } = calcAllRankings(sc);
+  const hadirMap = getSemKehadiranMap(sc);
   const headers = ['No', 'NIS', 'NISN', 'Nama Siswa', 'L/P', 'Agama', ...mapels.map(m => m.name), 'Jumlah', 'Rata-rata', 'Peringkat', 'Sakit', 'Izin', 'Alpha'];
   const data = rows.map((r, idx) => {
-    const h = APP_STATE.kehadiran[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
+    const h = hadirMap[r.student.id] || { sakit: 0, izin: 0, alpha: 0 };
     return [
       idx + 1, r.student.nis, r.student.nisn, r.student.nama, r.student.jk, r.student.agama,
       ...mapels.map(m => r.mapelNRs[m.key] ?? ''),
@@ -5873,7 +6423,7 @@ function exportLegerExcel() {
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Leger Nilai');
-  XLSX.writeFile(wb, `Leger_Nilai_${getActiveClassName().replace(/\s+/g,'_')}.xlsx`);
+  XLSX.writeFile(wb, `Leger_Nilai_Sem${sc}_${formatKelasDisplayLabel(getActiveClassName()).replace(/\s+/g,'_')}.xlsx`);
   showToast('Leger Nilai berhasil diekspor ke Excel!');
 }
 
@@ -5948,20 +6498,21 @@ function renderPenerimaanRapor(container) {
    23. MODUL I3: GRAFIK PRESTASI (CHART.JS)
    ========================================================================= */
 function renderGrafikPrestasi(container) {
-  const { rows } = calcAllRankings();
+  const sc = getActiveSemCode();
+  const { rows } = calcAllRankings(sc);
   const mapels = getActiveReportMapels();
 
   container.innerHTML = `
     <div class="space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Nilai Rata-rata per Siswa</h3>
+          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Nilai Rata-rata per Siswa (Semester ${sc})</h3>
           <p class="text-xs text-slate-500 mb-4">Perbandingan rata-rata nilai akhir seluruh mata pelajaran aktif.</p>
           <div class="h-72"><canvas id="chart-siswa"></canvas></div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Rata-rata Kelas per Mata Pelajaran</h3>
+          <h3 class="font-bold text-slate-800 text-sm mb-1">Grafik Rata-rata Kelas per Mata Pelajaran (Semester ${sc})</h3>
           <p class="text-xs text-slate-500 mb-4">Memantau capaian ketuntasan kelas pada tiap mata pelajaran.</p>
           <div class="h-72"><canvas id="chart-mapel"></canvas></div>
         </div>
@@ -6076,8 +6627,11 @@ function renderCetakMasal(container) {
   `;
 }
 
+/* =========================================================================
+   25. INISIALISASI APLIKASI (CEK SESI LOGIN & AUTO-SYNC VISIBILITY)
+   ========================================================================= */
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && CURRENT_USER && SUPABASE_CLIENT && SUPABASE_CONNECTED && !HAS_UNSAVED_CHANGES && !IS_PUSHING_CLOUD) {
+  if (document.visibilityState === 'visible' && CURRENT_USER && SUPABASE_CLIENT && SUPABASE_CONNECTED && !HAS_UNSAVED_CHANGES && !IS_PUSHING_CLOUD) {
     pullFromSupabase(false, false).then(ok => {
       if (ok && CURRENT_USER) {
         const activeTag = document.activeElement ? document.activeElement.tagName : '';
