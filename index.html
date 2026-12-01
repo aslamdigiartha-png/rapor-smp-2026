@@ -1811,8 +1811,11 @@ function getPredikat(score, mapelKey = 'global') {
   return num >= 91 ? 'Sangat Baik' : num >= 76 ? 'Baik' : num >= 61 ? 'Cukup' : 'Perlu bimbingan';
 }
 
-function getStudentAgamaMapelKey() {
-  return 'agama_islam';
+function getKktpTuntasThreshold(mapelKey = 'global') {
+  const rules = getKktpRulesForMapel(mapelKey);
+  // Cari batas minimal predikat "Baik" (baris ke-2) sebagai batas tuntas default PPA 2025
+  const baikRule = rules.find(r => /baik/i.test(r.predikat) && !/sangat/i.test(r.predikat)) || rules[1];
+  return baikRule && !isNaN(Number(baikRule.min)) ? Number(baikRule.min) : 76;
 }
 
 function getMapelDisplayName(mapelKey) {
@@ -1923,9 +1926,26 @@ function calcMapelStudent(mapelKey, st) {
       : ((APP_STATE.tp && Array.isArray(APP_STATE.tp[actualKey])) ? APP_STATE.tp[actualKey] : []);
     const maxText = (tps[maxItem.idx] || '').trim() || `tujuan pembelajaran ${maxItem.idx + 1}`;
     const minText = (tps[minItem.idx] || '').trim() || `tujuan pembelajaran ${minItem.idx + 1}`;
+    const batasTuntas = getKktpTuntasThreshold(actualKey);
+    const maxPred = getPredikat(maxItem.val, actualKey);
 
-    maxDesc = `${getPredikat(maxItem.val, actualKey)} dalam ${maxText}`;
-    minDesc = `${getPredikat(minItem.val, actualKey)} dalam ${minText}`;
+    // Format Deskripsi PPA 2025: Bahasa positif, konstruktif, dan memotivasi
+    if (maxItem.val >= batasTuntas) {
+      maxDesc = `Menunjukkan penguasaan yang ${maxPred.toLowerCase()} dalam ${maxText}`;
+    } else {
+      maxDesc = `Menunjukkan perkembangan yang mulai baik dalam ${maxText}`;
+    }
+
+    if (tpVals.length === 1) {
+      minDesc = minItem.val < batasTuntas
+        ? `Perlu peningkatan dan pendampingan dalam ${minText}`
+        : `Terus pertahankan semangat belajar dalam ${minText}`;
+    } else if (minItem.val < batasTuntas) {
+      minDesc = `Perlu peningkatan dalam ${minText}`;
+    } else {
+      const minPred = getPredikat(minItem.val, actualKey);
+      minDesc = `Menunjukkan penguasaan yang ${minPred.toLowerCase()} dalam ${minText}`;
+    }
   }
 
   return { nr, maxDesc, minDesc };
@@ -1939,7 +1959,7 @@ function getKokurikulerDesc(studentId) {
 
   const kegiatan = (cfg.namaKegiatan || cfg.tema || '').trim();
   const pembuka = (val.capaian && val.capaian.trim())
-    ? `Ananda menunjukkan capaian yang ${val.capaian.trim()} dalam penguatan profil lulusan, yang ditunjukkan melalui kegiatan kokurikuler: ${kegiatan || '-'}.`
+    ? `Ananda menunjukkan capaian yang ${val.capaian.trim()} dalam penguatan dimensi profil lulusan melalui kegiatan kokurikuler ${kegiatan || '-'}.`
     : '';
 
   const dKeys = ['d1', 'd2', 'd3'];
@@ -1950,16 +1970,26 @@ function getKokurikulerDesc(studentId) {
     if (!dim || !dim.nama || !dim.nama.trim()) return;
     const subArr = Array.isArray(dim.sub) ? dim.sub : [];
     const nilaiArr = Array.isArray(val[dKeys[dIdx]]) ? val[dKeys[dIdx]] : [];
-    const parts = [];
+    const kuatParts = [];
+    const tingkatParts = [];
+
     subArr.forEach((subName, sIdx) => {
       const cleanSub = (subName || '').trim();
       const pred = (nilaiArr[sIdx] || '').trim();
-      if (cleanSub && pred) {
-        parts.push(`${pred} dalam subdimensi ${cleanSub}`);
+      if (!cleanSub || !pred) return;
+      if (pred === 'mulai berkembang' || pred === 'berkembang') {
+        tingkatParts.push(`${cleanSub} (${pred})`);
+      } else {
+        kuatParts.push(`${pred} dalam subdimensi ${cleanSub}`);
       }
     });
-    if (parts.length > 0) {
-      dimDescs.push(`Pada dimensi ${dim.nama.trim()}, ananda ${parts.join(', ')}.`);
+
+    if (kuatParts.length > 0 && tingkatParts.length > 0) {
+      dimDescs.push(`Pada dimensi ${dim.nama.trim()}, ananda ${kuatParts.join(', ')}, serta perlu penguatan berkelanjutan pada subdimensi ${tingkatParts.join(', ')}.`);
+    } else if (kuatParts.length > 0) {
+      dimDescs.push(`Pada dimensi ${dim.nama.trim()}, ananda ${kuatParts.join(', ')}.`);
+    } else if (tingkatParts.length > 0) {
+      dimDescs.push(`Pada dimensi ${dim.nama.trim()}, ananda terus didorong untuk meningkatkan capaian pada subdimensi ${tingkatParts.join(', ')}.`);
     }
   });
 
