@@ -812,6 +812,7 @@ let CURRENT_VIEW = 'dashboard';
 let ACTIVE_CLASS = '';
 let ACTIVE_TP_MAPEL = 'agama_islam';
 let ACTIVE_NILAI_MAPEL = 'agama_islam';
+let ACTIVE_KKTP_MAPEL = 'global';
 let SELECTED_STUDENT_IDX = 0;
 let MASS_PRINT_TYPES = { cover: false, idsekolah: false, ketdiri: false, sem1: true, sem2: false, mutasi: false };
 let CHART_INSTANCES = [];
@@ -871,6 +872,19 @@ function normalizeState(parsed) {
   const normalizedEkskulNames = [0, 1, 2, 3, 4].map(i =>
     (Array.isArray(parsed.ekskulNames) && parsed.ekskulNames[i] !== undefined) ? String(parsed.ekskulNames[i]) : def.ekskulNames[i]
   );
+
+  const normalizedBaseKktp = (Array.isArray(parsed.kktp) && parsed.kktp.length > 0) ? parsed.kktp : def.kktp;
+  const normalizedKktpByMapel = {};
+  MAPEL_MASTER.forEach(m => {
+    const src = (parsed.kktpByMapel && Array.isArray(parsed.kktpByMapel[m.key]) && parsed.kktpByMapel[m.key].length > 0)
+      ? parsed.kktpByMapel[m.key]
+      : normalizedBaseKktp;
+    normalizedKktpByMapel[m.key] = src.map(r => ({
+      predikat: String(r.predikat || ''),
+      max: Number(r.max ?? 0),
+      min: Number(r.min ?? 0)
+    }));
+  });
 
   const fallbackPeriodikKelas = (parsed.periodik && parsed.periodik.kelas) ? String(parsed.periodik.kelas).trim() : 'VII-A';
   let normalizedClasses = (Array.isArray(parsed.classes) && parsed.classes.length > 0)
@@ -975,7 +989,8 @@ function normalizeState(parsed) {
     sekolah: { ...def.sekolah, ...(parsed.sekolah || {}) },
     periodik: { ...def.periodik, ...(parsed.periodik || {}) },
     mapelConfig: { ...def.mapelConfig, ...(parsed.mapelConfig || {}) },
-    kktp: (Array.isArray(parsed.kktp) && parsed.kktp.length > 0) ? parsed.kktp : def.kktp,
+    kktp: normalizedBaseKktp,
+    kktpByMapel: normalizedKktpByMapel,
     tp: normalizedTp,
     tpByJenjang: normalizedTpByJenjang,
     students: normalizedStudents,
@@ -1100,11 +1115,13 @@ function collectVisibleInputsIntoState() {
   document.querySelectorAll('input[data-kktp-idx]').forEach(el => {
     const idx = Number(el.getAttribute('data-kktp-idx'));
     const field = el.getAttribute('data-kktp-field');
-    if (!APP_STATE.kktp[idx]) return;
+    const targetKey = el.getAttribute('data-kktp-mapel') || 'global';
+    const rules = getKktpRulesForMapel(targetKey);
+    if (!rules[idx]) return;
     const newVal = field === 'predikat' ? el.value.trim() : Number(el.value);
-    if (APP_STATE.kktp[idx][field] !== newVal) {
-      APP_STATE.kktp[idx][field] = newVal;
-      DIRTY_KEYS.add('kktp');
+    if (rules[idx][field] !== newVal) {
+      rules[idx][field] = newVal;
+      DIRTY_KEYS.add(targetKey === 'global' ? 'kktp' : `kktp:${targetKey}`);
       changed = true;
     }
   });
@@ -1228,6 +1245,11 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('kktp') && Array.isArray(localState.kktp)) {
     merged.kktp = localState.kktp.map(r => ({ ...r }));
   }
+  MAPEL_MASTER.forEach(m => {
+    if (DIRTY_KEYS.has(`kktp:${m.key}`) && localState.kktpByMapel && Array.isArray(localState.kktpByMapel[m.key])) {
+      merged.kktpByMapel[m.key] = localState.kktpByMapel[m.key].map(r => ({ ...r }));
+    }
+  });
   if (DIRTY_KEYS.has('sekolah')) merged.sekolah = { ...localState.sekolah };
   if (DIRTY_KEYS.has('periodik')) merged.periodik = { ...localState.periodik };
   if (DIRTY_KEYS.has('mapelConfig')) merged.mapelConfig = { ...localState.mapelConfig };
@@ -1754,7 +1776,7 @@ function confirmResetData() {
 }
 
 function doResetData() {
-  APP_STATE = getDefaultState();
+  APP_STATE = normalizeState(getDefaultState());
   DIRTY_KEYS.clear();
   DELETED_STUDENT_IDS.clear();
   saveState();
@@ -1767,10 +1789,20 @@ function doResetData() {
 /* =========================================================================
    3. MESIN PERHITUNGAN NILAI, KKTP, MAPEL AKTIF, KOKURIKULER & PERINGKAT
    ========================================================================= */
-function getPredikat(score) {
+function getKktpRulesForMapel(mapelKey = 'global') {
+  const base = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
+  if (!mapelKey || mapelKey === 'global') return base;
+  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
+  if (!Array.isArray(APP_STATE.kktpByMapel[mapelKey]) || APP_STATE.kktpByMapel[mapelKey].length === 0) {
+    APP_STATE.kktpByMapel[mapelKey] = base.map(r => ({ ...r }));
+  }
+  return APP_STATE.kktpByMapel[mapelKey];
+}
+
+function getPredikat(score, mapelKey = 'global') {
   const num = Number(score);
   if (score === '' || score === null || score === undefined || isNaN(num)) return '-';
-  const rules = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
+  const rules = getKktpRulesForMapel(mapelKey);
   for (const r of rules) {
     if (num >= Number(r.min) && num <= Number(r.max)) {
       return r.predikat || '-';
@@ -1892,8 +1924,8 @@ function calcMapelStudent(mapelKey, st) {
     const maxText = (tps[maxItem.idx] || '').trim() || `tujuan pembelajaran ${maxItem.idx + 1}`;
     const minText = (tps[minItem.idx] || '').trim() || `tujuan pembelajaran ${minItem.idx + 1}`;
 
-    maxDesc = `${getPredikat(maxItem.val)} dalam ${maxText}`;
-    minDesc = `${getPredikat(minItem.val)} dalam ${minText}`;
+    maxDesc = `${getPredikat(maxItem.val, actualKey)} dalam ${maxText}`;
+    minDesc = `${getPredikat(minItem.val, actualKey)} dalam ${minText}`;
   }
 
   return { nr, maxDesc, minDesc };
@@ -2275,9 +2307,13 @@ async function handleLogin(event) {
   }
   SELECTED_STUDENT_IDX = 0;
 
+  // Set mapel aktif otomatis untuk guru sesuai mapel yang diampu
   if (user.role === 'guru' && user.mapels && user.mapels.length > 0) {
     ACTIVE_TP_MAPEL = user.mapels[0];
     ACTIVE_NILAI_MAPEL = user.mapels[0];
+    ACTIVE_KKTP_MAPEL = user.mapels[0];
+  } else {
+    ACTIVE_KKTP_MAPEL = 'global';
   }
 
   hideLoginScreen();
@@ -2486,21 +2522,171 @@ function navigate(viewId, skipAutoPull = false) {
 }
 
 /* =========================================================================
-   5. MODUL A: DASHBOARD / MENU UTAMA
+   8. MODUL D: KKM / KKTP PER MATA PELAJARAN + SIMULASI PREDIKAT
    ========================================================================= */
+function renderKKTP(container) {
+  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+  const allowedMapels = getAllowedMapels();
+
+  if (!isAdmin) {
+    if (!allowedMapels.length) {
+      container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
+      return;
+    }
+    if (!allowedMapels.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
+      ACTIVE_KKTP_MAPEL = allowedMapels[0].key;
+    }
+  } else {
+    if (ACTIVE_KKTP_MAPEL !== 'global' && !allowedMapels.some(m => m.key === ACTIVE_KKTP_MAPEL)) {
+      ACTIVE_KKTP_MAPEL = 'global';
+    }
+  }
+
+  const targetKey = ACTIVE_KKTP_MAPEL || (isAdmin ? 'global' : allowedMapels[0].key);
+  const rules = getKktpRulesForMapel(targetKey);
+  const targetTitle = targetKey === 'global'
+    ? 'Standar Awal Sekolah (Acuan Default Semua Mapel)'
+    : `Mata Pelajaran: ${getMapelDisplayName(targetKey)}`;
+  const hasilCoba = getPredikat(KKTP_TEST_SCORE, targetKey);
+
+  container.innerHTML = `
+    <div class="max-w-4xl space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Pilih Mata Pelajaran untuk Mengatur KKM / KKTP</h3>
+            <p class="text-xs text-slate-500">${isAdmin
+              ? 'Admin mengatur standar awal KKTP sekolah, sedangkan masing-masing Guru dapat menyesuaikan KKTP mapelnya sendiri tanpa memengaruhi mapel lain.'
+              : 'Anda dapat menyesuaikan rentang nilai KKTP sesuai perhitungan mata pelajaran yang Anda ampu tanpa mengubah KKTP mapel lain.'}</p>
+          </div>
+          ${isAdmin && targetKey === 'global' ? `
+            <button onclick="applyGlobalKktpToAllMapels()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-copy"></i> Seragamkan ke Semua Mapel
+            </button>
+          ` : (!isAdmin ? `
+            <button onclick="resetMapelKktpToDefault('${targetKey}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-left"></i> Ikuti Standar Awal Sekolah
+            </button>
+          ` : '')}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+          ${isAdmin ? `
+            <button onclick="ACTIVE_KKTP_MAPEL='global'; navigate('kktp');" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${targetKey === 'global' ? 'bg-slate-900 text-amber-300 shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+              <i class="fa-solid fa-school mr-1"></i> Standar Awal Sekolah
+            </button>
+          ` : ''}
+          ${allowedMapels.map(m => {
+            const active = targetKey === m.key;
+            return `<button onclick="ACTIVE_KKTP_MAPEL='${m.key}'; navigate('kktp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-orange-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-orange-600 text-white px-5 py-3 text-xs font-bold uppercase tracking-wider flex flex-wrap items-center justify-between gap-2">
+          <span>KKTP — ${escapeHtml(targetTitle)}</span>
+          <button onclick="explicitSaveData('KKTP ${escapeHtml(targetKey === 'global' ? 'Standar Sekolah' : getMapelDisplayName(targetKey))}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan KKTP
+          </button>
+        </div>
+        <div class="p-5">
+          <div class="mb-3"><span class="section-save-badge"></span></div>
+          <p class="text-xs text-slate-500 mb-4">Rentang nilai di bawah ini berlaku khusus untuk <strong>${escapeHtml(targetTitle)}</strong> dan otomatis membentuk deskripsi <strong>Capaian Maksimal</strong> & <strong>Capaian Minimum</strong> pada nilai mapel ini.</p>
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr class="bg-orange-500 text-white">
+                <th class="p-2.5 border border-orange-600 text-left">Predikat</th>
+                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Maksimal</th>
+                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Minimal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rules.map((row, idx) => `
+                <tr class="border-b border-slate-200">
+                  <td class="p-2 border border-slate-300">
+                    <input type="text" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="predikat" value="${escapeHtml(row.predikat)}" oninput="updateKKTP('${targetKey}',${idx},'predikat',this.value)" class="w-full font-semibold text-slate-800 px-2 py-1 rounded border border-transparent focus:border-blue-500 outline-none">
+                  </td>
+                  <td class="p-2 border border-slate-300 text-center ${idx === 3 ? 'bg-red-600 text-white' : ''}">
+                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="max" value="${row.max}" oninput="updateKKTP('${targetKey}',${idx},'max',this.value)" class="w-24 text-center font-bold px-2 py-1 rounded ${idx === 3 ? 'bg-red-700 text-white' : 'bg-slate-50 text-slate-800'} outline-none">
+                  </td>
+                  <td class="p-2 border border-slate-300 text-center">
+                    <input type="number" min="0" max="100" data-kktp-mapel="${targetKey}" data-kktp-idx="${idx}" data-kktp-field="min" value="${row.min}" oninput="updateKKTP('${targetKey}',${idx},'min',this.value)" class="w-24 text-center font-bold bg-slate-50 text-slate-800 px-2 py-1 rounded outline-none">
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="inline-block bg-slate-900 text-yellow-300 font-bold text-xs px-3 py-1 rounded-lg mb-3">Coba Simulasi Predikat (${escapeHtml(targetKey === 'global' ? 'Standar Sekolah' : getMapelDisplayName(targetKey))})</div>
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Masukkan Angka (0–100)</label>
+            <input type="number" min="0" max="100" value="${KKTP_TEST_SCORE}" oninput="KKTP_TEST_SCORE=this.value; document.getElementById('kktp-test-out').textContent = getPredikat(this.value, '${targetKey}') + ' dalam ...';" class="w-32 border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-center text-base">
+          </div>
+          <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] text-slate-500">Hasil Awalan Deskripsi:</div>
+            <div id="kktp-test-out" class="text-sm font-bold text-blue-700 mt-0.5">${escapeHtml(hasilCoba)} dalam ...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateKKTP(targetKey, idx, key, val) {
+  const rules = getKktpRulesForMapel(targetKey);
+  if (!rules[idx]) return;
+  if (key === 'predikat') {
+    rules[idx].predikat = val.trim();
+  } else {
+    if (val === '') return;
+    rules[idx][key] = Number(val);
+  }
+  DIRTY_KEYS.add(targetKey === 'global' ? 'kktp' : `kktp:${targetKey}`);
+  saveState();
+  const simOut = document.getElementById('kktp-test-out');
+  if (simOut) simOut.textContent = getPredikat(KKTP_TEST_SCORE, targetKey) + ' dalam ...';
+}
+
+function applyGlobalKktpToAllMapels() {
+  const base = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
+  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
+  MAPEL_MASTER.forEach(m => {
+    APP_STATE.kktpByMapel[m.key] = base.map(r => ({ ...r }));
+    DIRTY_KEYS.add(`kktp:${m.key}`);
+  });
+  DIRTY_KEYS.add('kktp');
+  saveState();
+  showToast('Standar awal KKTP berhasil diseragamkan ke seluruh mata pelajaran!');
+}
+
+function resetMapelKktpToDefault(mapelKey) {
+  const base = Array.isArray(APP_STATE.kktp) ? APP_STATE.kktp : [];
+  if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
+  APP_STATE.kktpByMapel[mapelKey] = base.map(r => ({ ...r }));
+  DIRTY_KEYS.add(`kktp:${mapelKey}`);
+  saveState();
+  navigate('kktp');
+  showToast(`KKTP ${getMapelDisplayName(mapelKey)} dikembalikan ke standar awal sekolah.`, 'info');
+}
+
 function renderMapelCompletionMonitor() {
   const activeCls = getActiveClassObj();
   const classStudents = getActiveClassStudents();
-  const mapels = getActiveReportMapels();
   const totalSiswa = classStudents.length;
+  const mapels = getActiveReportMapels();
 
   const kokuFilled = classStudents.filter(st => {
-    const v = APP_STATE.kokurikulerNilai[st.id];
+    const v = APP_STATE.kokurikulerNilai && APP_STATE.kokurikulerNilai[st.id];
     return v && v.capaian && v.capaian.trim() !== '';
   }).length;
-  const ekskulFilled = classStudents.filter(st => (APP_STATE.ekskulNilai[st.id] || []).some(v => v && v.trim())).length;
+  const ekskulFilled = classStudents.filter(st => (APP_STATE.ekskulNilai[st.id] || []).some(v => v && v.trim() !== '')).length;
   const hadirFilled = classStudents.filter(st => {
-    const h = APP_STATE.kehadiran[st.id];
+    const h = APP_STATE.kehadiran && APP_STATE.kehadiran[st.id];
     return h && h.catatan && h.catatan.trim() !== '';
   }).length;
 
@@ -2509,24 +2695,26 @@ function renderMapelCompletionMonitor() {
     const isPartial = filled > 0 && filled < totalSiswa;
     const badgeCls = isComplete
       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-      : (isPartial ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
-    const statusText = isComplete ? 'Lengkap' : (isPartial ? 'Sebagian' : 'Kosong');
+      : isPartial
+        ? 'bg-amber-100 text-amber-800 border-amber-200'
+        : 'bg-slate-200 text-slate-600 border-slate-300';
+    const statusText = isComplete ? 'Lengkap' : isPartial ? 'Sebagian' : 'Kosong';
     return `<span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold shrink-0 ${badgeCls}">${statusText}</span>`;
   };
 
   return `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i> MONITORING SINKRONISASI DATA RAPOR — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
-        <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1">
-          <i class="fa-solid fa-cloud-arrow-down"></i> Segarkan Data Terbaru
+      <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+        <span><i class="fa-solid fa-clipboard-list text-amber-400 mr-1.5"></i> MONITOR KELENGKAPAN DATA RAPOR — KELAS ${escapeHtml(formatKelasDisplayLabel(activeCls.nama))}</span>
+        <button onclick="manualSyncSupabase()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold flex items-center gap-1">
+          <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Pembaruan Guru
         </button>
       </div>
       <div class="p-4 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pb-3 border-b border-slate-200">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pb-3 border-b border-slate-100">
           <div class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 flex items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-amber-950">Kokurikuler (Koord. / Wali)</div>
+              <div class="font-bold text-amber-950">Kokurikuler (Koordinator)</div>
               <div class="text-[11px] text-amber-800">Terisi: <strong>${kokuFilled} / ${totalSiswa}</strong> siswa</div>
             </div>
             ${renderStatusPill(kokuFilled)}
@@ -4182,80 +4370,6 @@ function updateTP(mapelKey, idx, val) {
 }
 
 /* =========================================================================
-   8. MODUL D: KKM / KKTP + SIMULASI PREDIKAT
-   ========================================================================= */
-function renderKKTP(container) {
-  const hasilCoba = getPredikat(KKTP_TEST_SCORE);
-  container.innerHTML = `
-    <div class="max-w-3xl space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-orange-600 text-white px-5 py-3 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
-          <span>Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</span>
-          <button onclick="explicitSaveData('KKM / KKTP')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan KKTP
-          </button>
-        </div>
-        <div class="p-5">
-          <p class="text-xs text-slate-500 mb-4">Rentang nilai di bawah ini digunakan secara otomatis untuk membentuk awalan deskripsi <strong>Capaian Maksimal</strong> & <strong>Capaian Minimum</strong> pada seluruh mata pelajaran.</p>
-          <table class="w-full text-xs border-collapse border border-slate-300">
-            <thead>
-              <tr class="bg-orange-500 text-white">
-                <th class="p-2.5 border border-orange-600 text-left">Predikat</th>
-                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Maksimal</th>
-                <th class="p-2.5 border border-orange-600 text-center w-36">Nilai Minimal</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${APP_STATE.kktp.map((row, idx) => `
-                <tr class="border-b border-slate-200">
-                  <td class="p-2 border border-slate-300">
-                    <input type="text" data-kktp-idx="${idx}" data-kktp-field="predikat" value="${escapeHtml(row.predikat)}" oninput="updateKKTP(${idx},'predikat',this.value)" class="w-full font-semibold text-slate-800 px-2 py-1 rounded border border-transparent focus:border-blue-500 outline-none">
-                  </td>
-                  <td class="p-2 border border-slate-300 text-center ${idx === 3 ? 'bg-red-600 text-white' : ''}">
-                    <input type="number" min="0" max="100" data-kktp-idx="${idx}" data-kktp-field="max" value="${row.max}" oninput="updateKKTP(${idx},'max',this.value)" class="w-24 text-center font-bold px-2 py-1 rounded ${idx === 3 ? 'bg-red-700 text-white' : 'bg-slate-50 text-slate-800'} outline-none">
-                  </td>
-                  <td class="p-2 border border-slate-300 text-center">
-                    <input type="number" min="0" max="100" data-kktp-idx="${idx}" data-kktp-field="min" value="${row.min}" oninput="updateKKTP(${idx},'min',this.value)" class="w-24 text-center font-bold bg-slate-50 text-slate-800 px-2 py-1 rounded outline-none">
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-        <div class="inline-block bg-slate-900 text-yellow-300 font-bold text-xs px-3 py-1 rounded-lg mb-3">Coba Simulasi Predikat</div>
-        <div class="flex flex-wrap items-center gap-4">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Masukkan Angka (0–100)</label>
-            <input type="number" min="0" max="100" value="${KKTP_TEST_SCORE}" oninput="KKTP_TEST_SCORE=this.value; document.getElementById('kktp-test-out').textContent = getPredikat(this.value) + ' dalam ...';" class="w-32 border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-center text-base">
-          </div>
-          <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <div class="text-[11px] text-slate-500">Hasil Awalan Deskripsi:</div>
-            <div id="kktp-test-out" class="text-sm font-bold text-blue-700 mt-0.5">${escapeHtml(hasilCoba)} dalam ...</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function updateKKTP(idx, key, val) {
-  if (!APP_STATE.kktp[idx]) return;
-  if (key === 'predikat') {
-    APP_STATE.kktp[idx].predikat = val.trim();
-  } else {
-    if (val === '') return;
-    APP_STATE.kktp[idx][key] = Number(val);
-  }
-  DIRTY_KEYS.add('kktp');
-  saveState();
-  const simOut = document.getElementById('kktp-test-out');
-  if (simOut) simOut.textContent = getPredikat(KKTP_TEST_SCORE) + ' dalam ...';
-}
-
-/* =========================================================================
    9. MODUL E: NILAI INTRAKURIKULER (MAPEL)
    ========================================================================= */
 function renderNilaiMapel(container) {
@@ -5616,7 +5730,7 @@ function renderBukuInduk(container) {
                     <td style="text-align:center;">${i + 1}</td>
                     <td>${escapeHtml(m.name)}</td>
                     <td style="text-align:center; font-weight:700;">${c.nr !== null ? c.nr : '-'}</td>
-                    <td style="text-align:center;">${c.nr !== null ? escapeHtml(getPredikat(c.nr)) : '-'}</td>
+                    <td style="text-align:center;">${c.nr !== null ? escapeHtml(getPredikat(c.nr, m.key)) : '-'}</td>
                   </tr>
                 `;
               }).join('')}
