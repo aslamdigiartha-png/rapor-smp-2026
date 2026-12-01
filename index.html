@@ -5630,10 +5630,13 @@ function buildRaporHTML(st, semesterNum) {
   const ekskulRows = [];
   APP_STATE.ekskulNames.forEach((name, i) => {
     const ket = (ekskulArr[i] || '').trim();
-    if (ket || i < 3) {
-      ekskulRows.push({ name: name || `Ekstra ${i + 1}`, ket: ket || '-' });
+    if (ket && ket !== '-') {
+      ekskulRows.push({ name: (name || `Ekstra ${i + 1}`).trim(), ket });
     }
   });
+  if (ekskulRows.length === 0) {
+    ekskulRows.push({ name: '-', ket: '-' });
+  }
 
   const renderMapelRow = (noCell, title, mapelKey) => {
     const calc = calcMapelStudent(mapelKey, st, sc);
