@@ -1,5 +1,5 @@
 
-aplikasi-rapor-kmpm-smp-updated.html
+aplikasi-rapor-kmpm-smp-v2.html
 
 100%
 <!DOCTYPE html>
@@ -4965,7 +4965,7 @@ function renderDataSiswa(container) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(displayActiveCls)} (${classStudents.length} Peserta Didik)</h3>
-          <p class="text-xs text-slate-500">Gunakan ceklis pada kolom kiri untuk memilih siswa yang ingin dihapus atau pilih semua sekaligus.</p>
+          <p class="text-xs text-slate-500">Import Excel otomatis <strong>melengkapi kolom kosong saja</strong> pada siswa yang sudah ada (anti-duplikat) dan mempertahankan ID nilai siswa.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${renderSearchFilterBar('Cari nama, NIS, atau NISN...')}
@@ -5235,6 +5235,52 @@ function exportSiswaExcel() {
   showToast(`Data Siswa Kelas ${formatKelasDisplayLabel(clsName)} berhasil diekspor ke Excel!`);
 }
 
+function normalizeMatchText(v) {
+  return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function isEmptyStudentCell(val) {
+  const s = String(val ?? '').trim();
+  return s === '' || s === '-';
+}
+
+function findMatchingExistingStudent(incoming, classStudents, rowOrderIdx) {
+  const incNisn = normalizeMatchText(incoming.nisn);
+  const incNis = normalizeMatchText(incoming.nis);
+  const incNama = normalizeMatchText(incoming.nama);
+
+  // 1. Cocokkan berdasarkan NISN jika ada
+  if (incNisn && incNisn !== '-') {
+    const byNisn = classStudents.find(s => normalizeMatchText(s.nisn) === incNisn);
+    if (byNisn) return byNisn;
+  }
+
+  // 2. Cocokkan berdasarkan NIS + Nama (jika keduanya ada), atau NIS saja jika Nama tidak bentrok
+  if (incNis && incNis !== '-') {
+    const byNis = classStudents.find(s => normalizeMatchText(s.nis) === incNis);
+    if (byNis) {
+      const exNama = normalizeMatchText(byNis.nama);
+      if (!incNama || !exNama || exNama === incNama) return byNis;
+    }
+  }
+
+  // 3. Cocokkan berdasarkan Nama Siswa yang sama persis di kelas tersebut
+  if (incNama) {
+    const byNama = classStudents.find(s => normalizeMatchText(s.nama) === incNama);
+    if (byNama) return byNama;
+  }
+
+  // 4. Fallback urutan baris (No) apabila Nama di Excel dikosongkan dan hanya mengisi kolom tambahan
+  if (!incNama && rowOrderIdx >= 0 && rowOrderIdx < classStudents.length) {
+    const byPos = classStudents[rowOrderIdx];
+    if (byPos && (!incNis || isEmptyStudentCell(byPos.nis) || normalizeMatchText(byPos.nis) === incNis)) {
+      return byPos;
+    }
+  }
+
+  return null;
+}
+
 function importSiswaExcel(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -5248,10 +5294,12 @@ function importSiswaExcel(event) {
       const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
       const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
       const hasKelasCol = headerRow[1] === 'kelas';
-      const imported = [];
+
+      const parsedRows = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        if (!r || (!r[1] && !r[2] && !r[3])) continue;
+        if (!r || !r.some((cell, idx) => idx > 0 && cell !== undefined && String(cell).trim() !== '')) continue;
+
         const st = { id: 's_' + Date.now() + '_' + i };
         if (hasKelasCol) {
           SISWA_COLUMNS.forEach((col, cIdx) => {
@@ -5266,21 +5314,75 @@ function importSiswaExcel(event) {
         if (isWali || !st.kelas || !getClassesList().some(c => c.nama === st.kelas)) {
           st.kelas = activeClsName;
         }
-        if (!st.agama) st.agama = 'Islam';
-        if (!st.jk) st.jk = 'L';
-        if (st.nama) imported.push(st);
+        parsedRows.push({ data: st, rowOrderIdx: i - 1 });
       }
-      if (!imported.length) {
+
+      if (!parsedRows.length) {
         showToast('Tidak ada baris siswa valid di file Excel.', 'error');
         return;
       }
-      const otherClassStudents = APP_STATE.students.filter(s => s.kelas !== activeClsName);
-      APP_STATE.students = [...otherClassStudents, ...imported];
+
+      let addedCount = 0;
+      let enrichedCount = 0;
+      let skippedDuplicateCount = 0;
+      const seenBatchKeys = new Set();
+
+      parsedRows.forEach(({ data: inc, rowOrderIdx }) => {
+        const targetKelas = inc.kelas || activeClsName;
+        const classStudents = APP_STATE.students.filter(s => s.kelas === targetKelas);
+
+        // Cegah duplikat baris identik di dalam file Excel yang sama
+        const batchSig = `${normalizeMatchText(targetKelas)}|${normalizeMatchText(inc.nisn)}|${normalizeMatchText(inc.nis)}|${normalizeMatchText(inc.nama)}`;
+        if (inc.nama && seenBatchKeys.has(batchSig)) {
+          skippedDuplicateCount++;
+          return;
+        }
+        if (inc.nama) seenBatchKeys.add(batchSig);
+
+        const existing = findMatchingExistingStudent(inc, classStudents, rowOrderIdx);
+        if (existing) {
+          // Mode Lengkapi Data Kosong (Smart Enrich): tidak menimpa data yang sudah terisi & tidak membuat data ganda
+          let filledFields = 0;
+          SISWA_COLUMNS.forEach(col => {
+            if (col.key === 'kelas') return;
+            const currentVal = existing[col.key];
+            const incomingVal = inc[col.key];
+            if (isEmptyStudentCell(currentVal) && !isEmptyStudentCell(incomingVal)) {
+              existing[col.key] = incomingVal;
+              filledFields++;
+            }
+          });
+          if (filledFields > 0) {
+            enrichedCount++;
+            DIRTY_KEYS.add(`student.${existing.id}`);
+          } else {
+            skippedDuplicateCount++;
+          }
+        } else if (inc.nama) {
+          // Siswa benar-benar baru -> tambahkan ke daftar tanpa menghapus siswa lama
+          if (!inc.agama) inc.agama = 'Islam';
+          if (!inc.jk) inc.jk = 'L';
+          APP_STATE.students.push(inc);
+          addedCount++;
+          DIRTY_KEYS.add(`student.${inc.id}`);
+        }
+      });
+
       DIRTY_KEYS.add('students');
       saveState();
-      SELECTED_STUDENT_IDX = 0;
       navigate('siswa');
-      showToast(`Berhasil mengimpor ${imported.length} siswa ke Kelas ${formatKelasDisplayLabel(activeClsName)}!`);
+
+      const summaryParts = [];
+      if (enrichedCount > 0) summaryParts.push(`${enrichedCount} siswa dilengkapi kolom kosongnya`);
+      if (addedCount > 0) summaryParts.push(`${addedCount} siswa baru ditambahkan`);
+      if (skippedDuplicateCount > 0) summaryParts.push(`${skippedDuplicateCount} baris duplikat/lengkap dilewati`);
+
+      showToast(
+        summaryParts.length > 0
+          ? `Import Selesai: ${summaryParts.join(', ')} (tanpa data ganda).`
+          : 'Tidak ada kolom kosong baru yang perlu ditambahkan.',
+        'success'
+      );
     } catch (err) {
       showToast('Gagal membaca file Excel.', 'error');
     }
@@ -7842,4 +7944,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan aplikasi-rapor-kmpm-smp-updated.html.
+Menampilkan aplikasi-rapor-kmpm-smp-v2.html.
