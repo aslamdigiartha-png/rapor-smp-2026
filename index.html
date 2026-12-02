@@ -1,3 +1,7 @@
+
+aplikasi-rapor-kmpm-smp-updated.html
+
+100%
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -441,6 +445,195 @@ function getDefaultClasses() {
     { id: 'k_8b', jenjang: 'VIII', rombel: 'B', nama: 'VIII-B', waliNama: 'Wali Kelas VIII-B, S.Pd.', waliNip: '19920718 20230422 2 005' },
     { id: 'k_9a', jenjang: 'IX',   rombel: 'A', nama: 'IX-A',   waliNama: 'Wali Kelas IX-A, S.Pd.',   waliNip: '19881120 20230422 2 003' }
   ];
+}
+
+
+/* =========================================================================
+   1B. KEAMANAN AKUN (SHA-256 + SALT PASSWORD HASHING) & AUDIT LOG PERUBAHAN NILAI
+   ========================================================================= */
+const PASSWORD_HASH_PREFIX = 'sha256$';
+const MAX_AUDIT_LOGS = 500;
+
+function isPasswordHashed(pwd) {
+  return typeof pwd === 'string' && pwd.startsWith(PASSWORD_HASH_PREFIX) && pwd.split('$').length === 3;
+}
+
+function generateRandomSalt(byteLen = 12) {
+  try {
+    const arr = new Uint8Array(byteLen);
+    crypto.getRandomValues(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) {
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+}
+
+function fallbackSha256Hex(ascii) {
+  function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+  const mathPow = Math.pow;
+  const maxWord = mathPow(2, 32);
+  let result = '';
+  const words = [];
+  const asciiBitLength = ascii.length * 8;
+  const hash = fallbackSha256Hex.h = fallbackSha256Hex.h || [];
+  const k = fallbackSha256Hex.k = fallbackSha256Hex.k || [];
+  let primeCounter = k.length;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while (ascii.length % 64 - 56) ascii += '\x00';
+  for (let i = 0; i < ascii.length; i++) {
+    const j = ascii.charCodeAt(i);
+    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = ((asciiBitLength / maxWord) | 0);
+  words[words.length] = (asciiBitLength);
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, j += 16);
+    const oldHash = hash.slice(0);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7]
+        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+        + ((e & hash[5]) ^ ((~e) & hash[6]))
+        + k[i]
+        + (w[i] = (i < 16) ? w[i] : (
+          w[i - 16]
+          + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+          + w[i - 7]
+          + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+        ) | 0);
+      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash.pop();
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+async function computeSha256Hex(text) {
+  try {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  return fallbackSha256Hex(unescape(encodeURIComponent(text)));
+}
+
+async function hashPasswordSalted(plainPassword, existingSalt = null) {
+  const pwd = String(plainPassword || '');
+  if (!pwd) return '';
+  if (isPasswordHashed(pwd) && !existingSalt) return pwd;
+  const salt = existingSalt || generateRandomSalt(12);
+  const digest = await computeSha256Hex(`${salt}:${pwd}`);
+  return `${PASSWORD_HASH_PREFIX}${salt}$${digest}`;
+}
+
+async function verifyPasswordSalted(plainPassword, storedPassword) {
+  const plain = String(plainPassword || '');
+  const stored = String(storedPassword || '');
+  if (!plain || !stored) return false;
+  if (isPasswordHashed(stored)) {
+    const parts = stored.split('$');
+    const salt = parts[1];
+    const expectedHash = parts[2];
+    const actualHash = await computeSha256Hex(`${salt}:${plain}`);
+    return actualHash === expectedHash;
+  }
+  // Kompatibilitas akun lama (plaintext) sebelum dimigrasi otomatis saat login
+  return plain === stored;
+}
+
+async function migrateAllPlaintextPasswords(autoSave = true) {
+  if (!APP_STATE || !Array.isArray(APP_STATE.users)) return false;
+  let migrated = 0;
+  for (let i = 0; i < APP_STATE.users.length; i++) {
+    const u = APP_STATE.users[i];
+    if (u && u.password && !isPasswordHashed(u.password)) {
+      u.password = await hashPasswordSalted(u.password);
+      migrated++;
+    }
+  }
+  if (migrated > 0) {
+    DIRTY_KEYS.add('users');
+    if (autoSave) saveState();
+    return true;
+  }
+  return false;
+}
+
+function getAuditLogList() {
+  if (!APP_STATE) return [];
+  if (!Array.isArray(APP_STATE.auditLogs)) APP_STATE.auditLogs = [];
+  return APP_STATE.auditLogs;
+}
+
+function recordScoreAuditLog({ studentId, mapelKey, fieldLabel, oldVal, newVal, source = 'Input Manual' }) {
+  const oldNorm = (oldVal === '' || oldVal === null || oldVal === undefined) ? '' : String(oldVal);
+  const newNorm = (newVal === '' || newVal === null || newVal === undefined) ? '' : String(newVal);
+  if (oldNorm === newNorm) return;
+
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  const actorName = CURRENT_USER ? CURRENT_USER.nama : 'Sistem';
+  const actorUsername = CURRENT_USER ? CURRENT_USER.username : 'system';
+  const actorRole = CURRENT_USER ? (ROLE_LABELS[CURRENT_USER.role] || CURRENT_USER.role) : 'Sistem';
+
+  const entry = {
+    id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    timestamp: new Date().toISOString(),
+    actorName,
+    actorUsername,
+    actorRole,
+    semester: getActiveSemesterNum(),
+    kelas: st ? (st.kelas || getActiveClassName()) : getActiveClassName(),
+    studentId: studentId || '',
+    studentName: st ? st.nama : (studentId || '-'),
+    studentNis: st ? (st.nis || '-') : '-',
+    mapelKey: mapelKey || '',
+    mapelName: getMapelDisplayName(mapelKey),
+    fieldLabel: fieldLabel || '-',
+    oldVal: oldNorm === '' ? '(kosong)' : oldNorm,
+    newVal: newNorm === '' ? '(kosong)' : newNorm,
+    source
+  };
+
+  const logs = getAuditLogList();
+  logs.unshift(entry);
+  if (logs.length > MAX_AUDIT_LOGS) {
+    logs.length = MAX_AUDIT_LOGS;
+  }
+  DIRTY_KEYS.add('auditLogs');
+}
+
+function formatAuditTimestamp(isoStr) {
+  if (!isoStr) return '-';
+  try {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    const tgl = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    const jam = d.toTimeString().slice(0, 8);
+    return `${tgl}, ${jam}`;
+  } catch (e) {
+    return isoStr;
+  }
 }
 
 function getDefaultUsers() {
@@ -1275,6 +1468,7 @@ function normalizeState(parsed) {
     semesterData: normalizedSemesterData,
     lockedClasses: (parsed.lockedClasses && typeof parsed.lockedClasses === 'object') ? parsed.lockedClasses : {},
     deletedStudentIds: deletedIdsList,
+    auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs.slice(0, MAX_AUDIT_LOGS) : [],
     classes: normalizedClasses,
     users: normalizedUsers
   };
@@ -1769,6 +1963,15 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('classes')) merged.classes = cloneObj(local.classes);
   if (DIRTY_KEYS.has('users')) merged.users = cloneObj(local.users);
   if (DIRTY_KEYS.has('lockedClasses')) merged.lockedClasses = cloneObj(local.lockedClasses);
+  {
+    const logMap = new Map();
+    [...(Array.isArray(cloud.auditLogs) ? cloud.auditLogs : []), ...(Array.isArray(local.auditLogs) ? local.auditLogs : [])].forEach(item => {
+      if (item && item.id) logMap.set(item.id, item);
+    });
+    merged.auditLogs = Array.from(logMap.values())
+      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+      .slice(0, MAX_AUDIT_LOGS);
+  }
 
   if (DIRTY_KEYS.has('kktp')) merged.kktp = cloneObj(local.kktp);
   MAPEL_MASTER.forEach(m => {
@@ -2864,11 +3067,11 @@ function getAllowedNavIds() {
     return NAV_GROUPS.flatMap(g => g.items.map(i => i.id));
   }
   if (role === 'guru') {
-    return ['dashboard', 'tp', 'kktp', 'nilai'];
+    return ['dashboard', 'tp', 'kktp', 'nilai', 'auditlog'];
   }
   if (role === 'walikelas') {
     return [
-      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul',
+      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'auditlog',
       'rekap', 'rapor1', 'rapor2', 'identitas', 'ketdiri', 'mutasi',
       'cover', 'label', 'bukuinduk', 'leger', 'penerimaan', 'grafik', 'cetakmasal'
     ];
@@ -2920,19 +3123,28 @@ function hideLoginScreen() {
   if (scr) scr.classList.add('hidden');
 }
 
-function handleLogin(event) {
+async function handleLogin(event) {
   event.preventDefault();
   const uname = (document.getElementById('login-username').value || '').trim().toLowerCase();
   const pwd = document.getElementById('login-password').value || '';
   const errEl = document.getElementById('login-error');
 
-  const user = (APP_STATE.users || []).find(u => u.username.toLowerCase() === uname && u.password === pwd);
-  if (!user) {
+  const candidate = (APP_STATE.users || []).find(u => u.username.toLowerCase() === uname);
+  const isValid = candidate ? await verifyPasswordSalted(pwd, candidate.password) : false;
+  if (!candidate || !isValid) {
     errEl.textContent = 'Username atau password salah. Apabila gagal login, silakan hubungi Operator Sekolah.';
     errEl.classList.remove('hidden');
     return;
   }
 
+  // Migrasi otomatis password lama ke hash SHA-256 + Salt
+  if (!isPasswordHashed(candidate.password)) {
+    candidate.password = await hashPasswordSalted(pwd);
+    DIRTY_KEYS.add('users');
+    saveState();
+  }
+
+  const user = candidate;
   errEl.classList.add('hidden');
   CURRENT_USER = user;
   try { sessionStorage.setItem(SESSION_KEY, user.id); } catch (e) {}
@@ -3004,7 +3216,8 @@ const NAV_GROUPS = [
       { id: 'dpl',         label: '5. Tema Dimensi (DPL)',        icon: 'fa-lightbulb',       color: 'text-yellow-300' },
       { id: 'kokurikuler', label: '6. Penilaian Kokurikuler',     icon: 'fa-clipboard-check', color: 'text-amber-300' },
       { id: 'kehadiran',   label: '7. Kehadiran & Catatan',       icon: 'fa-calendar-check',  color: 'text-emerald-400' },
-      { id: 'ekskul',      label: '8. Ekstrakurikuler',           icon: 'fa-medal',           color: 'text-teal-400' }
+      { id: 'ekskul',      label: '8. Ekstrakurikuler',           icon: 'fa-medal',           color: 'text-teal-400' },
+      { id: 'auditlog',    label: '8b. Riwayat Perubahan Nilai',  icon: 'fa-clock-rotate-left', color: 'text-cyan-300' }
     ]
   },
   {
@@ -3110,6 +3323,7 @@ function navigate(viewId, skipAutoPull = false) {
       case 'kokurikuler': renderPenilaianKokurikuler(main); break;
       case 'kehadiran':   renderKehadiran(main); break;
       case 'ekskul':      renderEkskul(main); break;
+      case 'auditlog':    renderAuditLog(main); break;
       case 'rekap':       renderRekapNilai(main); break;
       case 'rapor1':      renderCetakRapor(main, 1); break;
       case 'rapor2':      renderCetakRapor(main, 2); break;
@@ -3473,6 +3687,7 @@ function renderDashboard(container) {
                 <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</button>
                 <button onclick="navigate('kehadiran')" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4"></i> Kehadiran & Catatan</button>
                 <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
+                <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="navigate('dpl')" class="py-2 px-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 text-xs font-bold text-center"><i class="fa-solid fa-lightbulb mr-1"></i> Tema DPL</button>
                   <button onclick="navigate('kokurikuler')" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center"><i class="fa-solid fa-clipboard-check mr-1"></i> Kokurikuler</button>
@@ -3590,6 +3805,7 @@ function renderDashboard(container) {
                 <button onclick="navigate('kokurikuler')" class="py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center transition"><i class="fa-solid fa-clipboard-check mr-1"></i> Kokurikuler</button>
               </div>
               <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
+              <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
             </div>
           </div>
 
@@ -4094,9 +4310,14 @@ function renderUserManagement(container) {
           <h3 class="font-bold text-slate-800 text-sm">Manajemen Akun Login (Admin, Guru, Wali Kelas, Koord. Kokurikuler, Pembina Ekskul)</h3>
           <p class="text-xs text-slate-500">Buat dan atur username, password, Nomor Induk Yayasan (NIY) Wali Kelas, serta penugasan mata pelajaran.</p>
         </div>
-        <button onclick="openUserModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
-          <i class="fa-solid fa-user-plus"></i> Tambah Akun Baru
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="encryptAllPlaintextNow()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow flex items-center gap-1.5" title="Enkripsi semua password akun di database menjadi SHA-256 + Salt">
+            <i class="fa-solid fa-lock"></i> Enkripsi Semua Password
+          </button>
+          <button onclick="openUserModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+            <i class="fa-solid fa-user-plus"></i> Tambah Akun Baru
+          </button>
+        </div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -4119,7 +4340,11 @@ function renderUserManagement(container) {
                   <td class="p-2.5 text-center font-bold">${idx + 1}</td>
                   <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(u.nama)}</td>
                   <td class="p-2.5 font-mono text-blue-700 font-bold">${escapeHtml(u.username)}</td>
-                  <td class="p-2.5 font-mono text-slate-600">${escapeHtml(u.password)}</td>
+                  <td class="p-2.5">
+                    ${isPasswordHashed(u.password)
+                      ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold" title="Hash: ${escapeHtml(u.password.slice(0, 24))}..."><i class="fa-solid fa-shield-halved text-emerald-600"></i> Terenkripsi (SHA-256)</span>`
+                      : `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold"><i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Belum di-Hash</span>`}
+                  </td>
                   <td class="p-2.5">
                     <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${roleBadge[u.role] || 'bg-slate-100'}">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span>
                   </td>
@@ -4331,8 +4556,8 @@ function openUserModal(userId = null) {
           <input id="um_username" type="text" value="${escapeHtml(u.username)}" placeholder="tanpa spasi, misal: guru_ipa" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Password Login</label>
-          <input id="um_password" type="text" value="${escapeHtml(u.password)}" placeholder="Masukkan password..." class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
+          <label class="block font-bold text-slate-600 mb-1">${existing ? 'Password Baru (Kosongkan jika tetap)' : 'Password Login (Otomatis di-Hash SHA-256)'}</label>
+          <input id="um_password" type="password" value="" placeholder="${existing ? '•••••••• (Isi jika ingin mengganti password)' : 'Masukkan password baru...'}" autocomplete="new-password" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
         </div>
       </div>
 
@@ -4427,11 +4652,17 @@ function openUserModal(userId = null) {
   );
 }
 
-function saveUserModal(id, isEdit) {
+async function encryptAllPlaintextNow() {
+  const changed = await migrateAllPlaintextPasswords(true);
+  navigate('users');
+  showToast(changed ? 'Seluruh password akun berhasil dienkripsi (SHA-256 + Salt)!' : 'Semua password akun sudah terenkripsi SHA-256.');
+}
+
+async function saveUserModal(id, isEdit) {
   const nama = (document.getElementById('um_nama').value || '').trim();
   const role = document.getElementById('um_role').value;
   const username = (document.getElementById('um_username').value || '').trim();
-  const password = document.getElementById('um_password').value || '';
+  const rawPasswordInput = document.getElementById('um_password').value || '';
   const mapels = Array.from(document.querySelectorAll('.um_mapel_cb:checked')).map(cb => cb.value);
   const ekskuls = Array.from(document.querySelectorAll('.um_ekskul_cb:checked')).map(cb => Number(cb.value));
   let classes = Array.from(document.querySelectorAll('.um_class_cb:checked')).map(cb => cb.value);
@@ -4453,10 +4684,14 @@ function saveUserModal(id, isEdit) {
     classes = hasAll ? [] : Array.from(unionCls);
   }
 
-  if (!nama || !username || !password) {
+  const existingUserObj = isEdit ? APP_STATE.users.find(u => u.id === id) : null;
+  if (!nama || !username || (!isEdit && !rawPasswordInput)) {
     showToast('Nama, Username, dan Password wajib diisi!', 'error');
     return;
   }
+  const password = rawPasswordInput
+    ? await hashPasswordSalted(rawPasswordInput)
+    : (existingUserObj ? existingUserObj.password : '');
   if (role === 'walikelas' && !kelas) {
     showToast('Pilih kelas yang ditugaskan untuk Wali Kelas!', 'error');
     return;
@@ -4573,6 +4808,7 @@ function updateBulkSelectionUI() {
 
 function renderBulkActionToolbar(targetType, entityLabel, totalClassCount) {
   const selCount = SELECTED_ROW_IDS.size;
+  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
   return `
     <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-rose-50/70 border border-rose-200 rounded-xl text-xs">
       <div class="flex items-center gap-2 text-slate-700">
@@ -4583,15 +4819,25 @@ function renderBulkActionToolbar(targetType, entityLabel, totalClassCount) {
         <button id="btn-bulk-delete-selected" type="button" onclick="confirmBulkAction('${targetType}', 'selected')" ${selCount === 0 ? 'disabled' : ''} class="${selCount === 0 ? 'opacity-50' : ''} px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 transition">
           <i class="fa-solid fa-trash-can"></i> Hapus ${escapeHtml(entityLabel)} Terpilih
         </button>
+        ${isAdmin ? `
         <button type="button" onclick="confirmBulkAction('${targetType}', 'all')" ${totalClassCount === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-broom"></i> Hapus Semua (Kelas Ini)
+          <i class="fa-solid fa-broom"></i> Hapus Data Semuanya (Admin)
         </button>
+        ` : `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 text-[11px] font-semibold" title="Fitur Hapus Data Semuanya hanya dapat diakses oleh Admin / Operator Sekolah">
+          <i class="fa-solid fa-shield-halved text-slate-400"></i> Hapus Semuanya: Khusus Admin
+        </span>
+        `}
       </div>
     </div>
   `;
 }
 
 function confirmBulkAction(targetType, scope) {
+  if (scope === 'all' && (!CURRENT_USER || CURRENT_USER.role !== 'admin')) {
+    showToast('Akses ditolak! Fitur "Hapus Data Semuanya" hanya untuk Admin.', 'error');
+    return;
+  }
   const classStudents = getActiveClassStudents();
   const targetIds = scope === 'all'
     ? classStudents.map(s => s.id)
@@ -4626,6 +4872,10 @@ function confirmBulkAction(targetType, scope) {
 }
 
 async function executeBulkAction(targetType, scope) {
+  if (scope === 'all' && (!CURRENT_USER || CURRENT_USER.role !== 'admin')) {
+    showToast('Akses ditolak! Fitur "Hapus Data Semuanya" hanya untuk Admin.', 'error');
+    return;
+  }
   const classStudents = getActiveClassStudents();
   const targetIds = scope === 'all'
     ? classStudents.map(s => s.id)
@@ -4647,6 +4897,18 @@ async function executeBulkAction(targetType, scope) {
   } else if (targetType === 'nilai') {
     if (!b.scores[ACTIVE_NILAI_MAPEL]) b.scores[ACTIVE_NILAI_MAPEL] = {};
     targetIds.forEach(sid => {
+      const prevRec = b.scores[ACTIVE_NILAI_MAPEL][sid];
+      const hadAny = prevRec && ((prevRec.tp || []).some(v => v !== '' && v !== null) || prevRec.absensi !== '' || prevRec.asts !== '' || prevRec.asas !== '');
+      if (hadAny) {
+        recordScoreAuditLog({
+          studentId: sid,
+          mapelKey: ACTIVE_NILAI_MAPEL,
+          fieldLabel: 'Semua Komponen Nilai',
+          oldVal: 'Terisi',
+          newVal: '(dikosongkan)',
+          source: scope === 'all' ? 'Hapus Data Semuanya (Admin)' : 'Hapus Nilai Terpilih'
+        });
+      }
       b.scores[ACTIVE_NILAI_MAPEL][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
       DIRTY_KEYS.add(`sem.${sKey}.score.${ACTIVE_NILAI_MAPEL}.${sid}`);
     });
@@ -5063,9 +5325,11 @@ function renderDataTP(container) {
           <button type="button" id="btn-delete-selected-tp" onclick="deleteSelectedTPs('${ACTIVE_TP_MAPEL}','${jenjang}')" ${SELECTED_TP_INDICES.size === 0 ? 'disabled' : ''} class="${SELECTED_TP_INDICES.size === 0 ? 'opacity-50' : ''} px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-trash-can"></i> Hapus TP Terpilih (<span id="tp-selected-count">${SELECTED_TP_INDICES.size}</span>)
           </button>
+          ${(CURRENT_USER && CURRENT_USER.role === 'admin') ? `
           <button type="button" onclick="confirmClearAllTP('${ACTIVE_TP_MAPEL}','${jenjang}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-broom"></i> Hapus Semua TP
+            <i class="fa-solid fa-broom"></i> Hapus Semua TP (Admin)
           </button>
+          ` : ''}
           <button type="button" onclick="ACTIVE_NILAI_MAPEL='${ACTIVE_TP_MAPEL}'; navigate('nilai');" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-right"></i> Input Nilai
           </button>
@@ -5180,6 +5444,10 @@ async function clearSingleTP(mapelKey, idx) {
 }
 
 function confirmClearAllTP(mapelKey, jenjang) {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Akses ditolak! Fitur hapus semua hanya untuk Admin.', 'error');
+    return;
+  }
   openModal(
     `Hapus Semua TP — ${getMapelDisplayName(mapelKey)} (${jenjang})`,
     `<p class="text-xs">Yakin ingin mengosongkan seluruh <strong>TP1 – TP10</strong> untuk mata pelajaran <strong>${escapeHtml(getMapelDisplayName(mapelKey))}</strong> pada Jenjang <strong>${escapeHtml(jenjang)}</strong>? Nilai dan data pada menu lain tetap aman.</p>`,
@@ -5524,17 +5792,17 @@ function renderNilaiMapel(container) {
                   </td>
                   ${Array.from({length: 10}, (_, i) => `
                     <td class="p-1 border border-slate-200 text-center min-w-[82px]">
-                      <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="tp_${i}" data-nilai-sid="${st.id}" data-nilai-field="tp" data-nilai-tpidx="${i}" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onkeydown="handleScoreKeyNav(event, ${idx}, 'tp_${i}')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input score-input">
+                      <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="tp_${i}" data-nilai-sid="${st.id}" data-nilai-field="tp" data-nilai-tpidx="${i}" value="${rec.tp && rec.tp[i] !== undefined ? rec.tp[i] : ''}" onfocus="captureScoreBaseline('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i})" onkeydown="handleScoreKeyNav(event, ${idx}, 'tp_${i}')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','tp',${i},this.value)" class="excel-input score-input">
                     </td>
                   `).join('')}
                   <td class="p-1 border border-slate-200 bg-cyan-50/40 text-center min-w-[88px]">
-                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="absensi" data-nilai-sid="${st.id}" data-nilai-field="absensi" data-nilai-tpidx="0" placeholder="0-100" value="${rec.absensi !== undefined ? rec.absensi : ''}" onkeydown="handleScoreKeyNav(event, ${idx}, 'absensi')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="absensi" data-nilai-sid="${st.id}" data-nilai-field="absensi" data-nilai-tpidx="0" placeholder="0-100" value="${rec.absensi !== undefined ? rec.absensi : ''}" onfocus="captureScoreBaseline('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0)" onkeydown="handleScoreKeyNav(event, ${idx}, 'absensi')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','absensi',0,this.value)" class="excel-input score-input">
                   </td>
                   <td class="p-1 border border-slate-200 bg-purple-50/40 text-center min-w-[84px]">
-                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="asts" data-nilai-sid="${st.id}" data-nilai-field="asts" data-nilai-tpidx="0" value="${rec.asts !== undefined ? rec.asts : ''}" onkeydown="handleScoreKeyNav(event, ${idx}, 'asts')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="asts" data-nilai-sid="${st.id}" data-nilai-field="asts" data-nilai-tpidx="0" value="${rec.asts !== undefined ? rec.asts : ''}" onfocus="captureScoreBaseline('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0)" onkeydown="handleScoreKeyNav(event, ${idx}, 'asts')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asts',0,this.value)" class="excel-input score-input">
                   </td>
                   <td class="p-1 border border-slate-200 bg-emerald-50/40 text-center min-w-[84px]">
-                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="asas" data-nilai-sid="${st.id}" data-nilai-field="asas" data-nilai-tpidx="0" value="${rec.asas !== undefined ? rec.asas : ''}" onkeydown="handleScoreKeyNav(event, ${idx}, 'asas')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input score-input">
+                    <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="asas" data-nilai-sid="${st.id}" data-nilai-field="asas" data-nilai-tpidx="0" value="${rec.asas !== undefined ? rec.asas : ''}" onfocus="captureScoreBaseline('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0)" onkeydown="handleScoreKeyNav(event, ${idx}, 'asas')" oninput="previewNilaiLive('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" onchange="updateNilaiCell('${ACTIVE_NILAI_MAPEL}','${st.id}','asas',0,this.value)" class="excel-input score-input">
                   </td>
                   <td id="nr_${st.id}" class="p-1.5 border border-slate-200 text-center font-extrabold text-sm text-blue-900 bg-blue-50 min-w-[72px]">${calc.nr !== null ? calc.nr : '-'}</td>
                   <td id="max_${st.id}" class="p-1.5 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(calc.maxDesc)}</td>
@@ -5574,8 +5842,39 @@ function previewNilaiLive(mapelKey, studentId, field, tpIdx, val) {
   }
 }
 
+const SCORE_EDIT_BASELINE = {};
+
+function captureScoreBaseline(mapelKey, studentId, field, tpIdx) {
+  const sKey = getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  const rec = (b.scores[mapelKey] && b.scores[mapelKey][studentId]) ? b.scores[mapelKey][studentId] : { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+  const cur = field === 'tp' ? ((rec.tp && rec.tp[tpIdx] !== undefined) ? rec.tp[tpIdx] : '') : (rec[field] !== undefined ? rec[field] : '');
+  SCORE_EDIT_BASELINE[`${sKey}:${mapelKey}:${studentId}:${field}:${tpIdx}`] = cur;
+}
+
+function getScoreFieldLabel(field, tpIdx) {
+  if (field === 'tp') return `TP${Number(tpIdx) + 1}`;
+  if (field === 'absensi') return 'Absensi';
+  if (field === 'asts') return 'ASTS';
+  if (field === 'asas') return 'ASAS';
+  return field;
+}
+
 function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
+  const sKey = getActiveSemesterNum();
+  const baseKey = `${sKey}:${mapelKey}:${studentId}:${field}:${tpIdx}`;
+  const oldVal = Object.prototype.hasOwnProperty.call(SCORE_EDIT_BASELINE, baseKey) ? SCORE_EDIT_BASELINE[baseKey] : '';
+  const cleanVal = val === '' ? '' : Math.min(100, Math.max(0, Number(val)));
   previewNilaiLive(mapelKey, studentId, field, tpIdx, val);
+  recordScoreAuditLog({
+    studentId,
+    mapelKey,
+    fieldLabel: getScoreFieldLabel(field, tpIdx),
+    oldVal,
+    newVal: cleanVal,
+    source: 'Input Tabel Nilai'
+  });
+  SCORE_EDIT_BASELINE[baseKey] = cleanVal;
   saveState();
 }
 
@@ -5655,6 +5954,22 @@ function importNilaiMapelExcel(event, mapelKey) {
         const asasIdx = hasAbsensiCol ? 15 : 14;
         const asts = r[astsIdx] !== undefined && r[astsIdx] !== '' && !isNaN(Number(r[astsIdx])) ? Number(r[astsIdx]) : '';
         const asas = r[asasIdx] !== undefined && r[asasIdx] !== '' && !isNaN(Number(r[asasIdx])) ? Number(r[asasIdx]) : '';
+        const prevRec = b.scores[mapelKey][st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+        for (let t = 0; t < 10; t++) {
+          const ov = (prevRec.tp && prevRec.tp[t] !== undefined) ? prevRec.tp[t] : '';
+          if (String(ov) !== String(tpArr[t])) {
+            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: `TP${t + 1}`, oldVal: ov, newVal: tpArr[t], source: 'Import Excel' });
+          }
+        }
+        if (String(prevRec.absensi ?? '') !== String(absensi)) {
+          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'Absensi', oldVal: prevRec.absensi ?? '', newVal: absensi, source: 'Import Excel' });
+        }
+        if (String(prevRec.asts ?? '') !== String(asts)) {
+          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASTS', oldVal: prevRec.asts ?? '', newVal: asts, source: 'Import Excel' });
+        }
+        if (String(prevRec.asas ?? '') !== String(asas)) {
+          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASAS', oldVal: prevRec.asas ?? '', newVal: asas, source: 'Import Excel' });
+        }
         b.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
         DIRTY_KEYS.add(`sem.${sKey}.score.${mapelKey}.${st.id}`);
         count++;
@@ -6155,6 +6470,168 @@ function updateEkskulNilai(studentId, idx, val) {
 /* =========================================================================
    14. MODUL H1: REKAP NILAI & TOOLBAR CETAK BERSAMA
    ========================================================================= */
+
+/* =========================================================================
+   13B. MODUL G3: RIWAYAT AKTIVITAS (AUDIT LOG) PERUBAHAN NILAI
+   ========================================================================= */
+let AUDIT_FILTER_MAPEL = 'ALL';
+let AUDIT_FILTER_KELAS = 'ALL';
+
+function renderAuditLog(container) {
+  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+  const isGuru = CURRENT_USER && CURRENT_USER.role === 'guru';
+  const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
+  const allLogs = getAuditLogList();
+
+  // Filter otomatis sesuai hak akses role
+  const roleScopedLogs = allLogs.filter(lg => {
+    if (isAdmin) return true;
+    if (isWali) return lg.kelas === getActiveClassName();
+    if (isGuru) {
+      const allowedM = getAllowedMapels().map(m => m.key);
+      return allowedM.includes(lg.mapelKey);
+    }
+    return false;
+  });
+
+  const filteredLogs = roleScopedLogs.filter(lg => {
+    if (AUDIT_FILTER_MAPEL !== 'ALL' && lg.mapelKey !== AUDIT_FILTER_MAPEL) return false;
+    if (AUDIT_FILTER_KELAS !== 'ALL' && lg.kelas !== AUDIT_FILTER_KELAS) return false;
+    if (TABLE_SEARCH_QUERY) {
+      const hay = `${lg.studentName} ${lg.studentNis} ${lg.actorName} ${lg.actorUsername} ${lg.mapelName} ${lg.fieldLabel} ${lg.source}`.toLowerCase();
+      if (!hay.includes(TABLE_SEARCH_QUERY)) return false;
+    }
+    return true;
+  });
+
+  const allowedMapels = getAllowedMapels();
+  const allowedClasses = getAllowedClasses();
+
+  container.innerHTML = `
+    <div class="space-y-4 max-w-6xl">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-clock-rotate-left text-cyan-600 mr-1.5"></i>Riwayat Aktivitas (Audit Log) Perubahan Nilai</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-[11px] font-bold">${filteredLogs.length} Catatan</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Rekam jejak otomatis setiap perubahan nilai (TP1–TP10, Absensi, ASTS, ASAS) beserta waktu, pelaku perubahan, nilai lama, dan nilai baru.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportAuditLogExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-excel"></i> Ekspor Audit Log (.xlsx)
+            </button>
+            ${isAdmin ? `
+              <button type="button" onclick="confirmClearAuditLogs()" ${allLogs.length === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+                <i class="fa-solid fa-broom"></i> Bersihkan Log (Admin)
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+          ${renderSearchFilterBar('Cari siswa, guru/akun, atau komponen...')}
+          <select onchange="AUDIT_FILTER_MAPEL=this.value; navigate('auditlog');" class="border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50 font-semibold text-slate-700 outline-none focus:border-blue-500">
+            <option value="ALL" ${AUDIT_FILTER_MAPEL === 'ALL' ? 'selected' : ''}>Semua Mata Pelajaran</option>
+            ${allowedMapels.map(m => `<option value="${m.key}" ${AUDIT_FILTER_MAPEL === m.key ? 'selected' : ''}>${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
+          </select>
+          ${!isWali ? `
+            <select onchange="AUDIT_FILTER_KELAS=this.value; navigate('auditlog');" class="border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50 font-semibold text-slate-700 outline-none focus:border-blue-500">
+              <option value="ALL" ${AUDIT_FILTER_KELAS === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
+              ${allowedClasses.map(c => `<option value="${escapeHtml(c.nama)}" ${AUDIT_FILTER_KELAS === c.nama ? 'selected' : ''}>Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))}</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto max-h-[68vh]">
+          <table class="excel-table w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2.5 border border-slate-700 text-center w-10">No</th>
+                <th class="p-2.5 border border-slate-700 text-left whitespace-nowrap">Waktu Perubahan</th>
+                <th class="p-2.5 border border-slate-700 text-left">Pengguna (Pelaku)</th>
+                <th class="p-2.5 border border-slate-700 text-center">Kelas / Sem</th>
+                <th class="p-2.5 border border-slate-700 text-left">Nama Siswa</th>
+                <th class="p-2.5 border border-slate-700 text-left">Mata Pelajaran</th>
+                <th class="p-2.5 border border-slate-700 text-center">Komponen</th>
+                <th class="p-2.5 border border-slate-700 text-center bg-rose-900">Nilai Lama</th>
+                <th class="p-2.5 border border-slate-700 text-center bg-emerald-900">Nilai Baru</th>
+                <th class="p-2.5 border border-slate-700 text-left">Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredLogs.length ? filteredLogs.map((lg, idx) => `
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                  <td class="p-2 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                  <td class="p-2 border border-slate-200 whitespace-nowrap font-mono text-[11px] text-slate-600">${escapeHtml(formatAuditTimestamp(lg.timestamp))}</td>
+                  <td class="p-2 border border-slate-200">
+                    <div class="font-bold text-slate-800">${escapeHtml(lg.actorName)}</div>
+                    <div class="text-[10px] text-slate-500">@${escapeHtml(lg.actorUsername)} • ${escapeHtml(lg.actorRole)}</div>
+                  </td>
+                  <td class="p-2 border border-slate-200 text-center whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">${escapeHtml(formatKelasDisplayLabel(lg.kelas))}</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Sem ${escapeHtml(lg.semester)}</div>
+                  </td>
+                  <td class="p-2 border border-slate-200">
+                    <div class="font-semibold text-slate-800">${escapeHtml(lg.studentName)}</div>
+                    <div class="text-[10px] text-slate-400">NIS: ${escapeHtml(lg.studentNis)}</div>
+                  </td>
+                  <td class="p-2 border border-slate-200 font-medium text-slate-700">${escapeHtml(lg.mapelName)}</td>
+                  <td class="p-2 border border-slate-200 text-center font-bold text-amber-800 bg-amber-50/60">${escapeHtml(lg.fieldLabel)}</td>
+                  <td class="p-2 border border-slate-200 text-center font-mono font-bold text-rose-700 bg-rose-50/40">${escapeHtml(lg.oldVal)}</td>
+                  <td class="p-2 border border-slate-200 text-center font-mono font-extrabold text-emerald-700 bg-emerald-50/50">${escapeHtml(lg.newVal)}</td>
+                  <td class="p-2 border border-slate-200 text-[11px] text-slate-500">${escapeHtml(lg.source || '-')}</td>
+                </tr>
+              `).join('') : `
+                <tr>
+                  <td colspan="10" class="p-8 text-center text-slate-400 italic">
+                    Belum ada riwayat perubahan nilai yang tercatat pada filter ini.
+                  </td>
+                </tr>
+              `}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function exportAuditLogExcel() {
+  const logs = getAuditLogList();
+  if (!logs.length) {
+    showToast('Belum ada data Audit Log untuk diekspor.', 'info');
+    return;
+  }
+  const headers = ['No', 'Waktu', 'Nama Pengguna', 'Username', 'Role', 'Kelas', 'Semester', 'NIS', 'Nama Siswa', 'Mata Pelajaran', 'Komponen', 'Nilai Lama', 'Nilai Baru', 'Sumber'];
+  const rows = logs.map((lg, i) => [
+    i + 1, formatAuditTimestamp(lg.timestamp), lg.actorName, lg.actorUsername, lg.actorRole,
+    formatKelasDisplayLabel(lg.kelas), lg.semester, lg.studentNis, lg.studentName, lg.mapelName,
+    lg.fieldLabel, lg.oldVal, lg.newVal, lg.source || '-'
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Audit Log Nilai');
+  XLSX.writeFile(wb, `Audit_Log_Perubahan_Nilai_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('Riwayat Audit Log berhasil diekspor ke Excel!');
+}
+
+function confirmClearAuditLogs() {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Hanya Admin yang dapat membersihkan Audit Log.', 'error');
+    return;
+  }
+  openModal(
+    'Bersihkan Riwayat Aktivitas (Audit Log)',
+    `<p class="text-xs">Yakin ingin menghapus seluruh catatan <strong>Audit Log Perubahan Nilai</strong>? Sebaiknya unduh <strong>Ekspor Audit Log (.xlsx)</strong> terlebih dahulu sebagai arsip pengawasan.</p>`,
+    `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button onclick="APP_STATE.auditLogs=[]; DIRTY_KEYS.add('auditLogs'); saveState(); closeModal(); navigate('auditlog'); showToast('Audit Log berhasil dibersihkan.','info');" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Bersihkan Log</button>`
+  );
+}
+
 function renderRekapNilai(container) {
   const mapels = getActiveReportMapels();
   const clsName = getActiveClassName();
@@ -7340,7 +7817,9 @@ function renderCetakMasal(container) {
    ========================================================================= */
 document.addEventListener('DOMContentLoaded', async () => {
   updateSidebarBrandUI();
+  await migrateAllPlaintextPasswords(true);
   await initSupabaseClient();
+  await migrateAllPlaintextPasswords(true);
   updateSidebarBrandUI();
 
   try {
@@ -7363,3 +7842,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+Menampilkan aplikasi-rapor-kmpm-smp-updated.html.
