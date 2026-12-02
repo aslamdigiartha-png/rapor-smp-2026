@@ -865,6 +865,7 @@ function getDefaultState() {
       '2': sem2Bundle
     },
     lockedClasses: {},
+    deletedStudentIds: [],
     classes: getDefaultClasses(),
     users: getDefaultUsers()
   };
@@ -875,6 +876,7 @@ let LAST_SAVED_TIME = '';
 let TABLE_SEARCH_QUERY = '';
 const DIRTY_KEYS = new Set();
 const DELETED_STUDENT_IDS = new Set();
+const SELECTED_TP_INDICES = new Set();
 
 let APP_STATE = loadState();
 let CURRENT_USER = null;
@@ -1237,6 +1239,9 @@ function normalizeState(parsed) {
     '2': buildSemBundle('2')
   };
   const curBundle = normalizedSemesterData[activeSem];
+  const deletedIdsList = Array.isArray(parsed.deletedStudentIds) ? parsed.deletedStudentIds.map(String) : [];
+  const deletedIdsSet = new Set(deletedIdsList);
+  const filteredNormalizedStudents = normalizedStudents.filter(st => !deletedIdsSet.has(st.id));
 
   return {
     ...def,
@@ -1248,7 +1253,7 @@ function normalizeState(parsed) {
     kktpByMapel: normalizedKktpByMapel,
     tp: normalizedTp,
     tpByJenjang: curBundle.tpByJenjang,
-    students: normalizedStudents,
+    students: filteredNormalizedStudents,
     scores: curBundle.scores,
     kokurikulerConfig: {
       ...def.kokurikulerConfig,
@@ -1263,6 +1268,7 @@ function normalizeState(parsed) {
     ekskulNilai: curBundle.ekskulNilai,
     semesterData: normalizedSemesterData,
     lockedClasses: (parsed.lockedClasses && typeof parsed.lockedClasses === 'object') ? parsed.lockedClasses : {},
+    deletedStudentIds: deletedIdsList,
     classes: normalizedClasses,
     users: normalizedUsers
   };
@@ -1768,9 +1774,15 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('students')) {
     merged.students = cloneObj(local.students);
   } else {
+    const combinedDeleted = new Set([
+      ...(Array.isArray(cloud.deletedStudentIds) ? cloud.deletedStudentIds : []),
+      ...(Array.isArray(local.deletedStudentIds) ? local.deletedStudentIds : []),
+      ...Array.from(DELETED_STUDENT_IDS)
+    ]);
+    merged.deletedStudentIds = Array.from(combinedDeleted);
     const cloudMap = new Map(merged.students.map(s => [s.id, s]));
     local.students.forEach(ls => {
-      if (DELETED_STUDENT_IDS.has(ls.id)) return;
+      if (combinedDeleted.has(ls.id)) return;
       if (!cloudMap.has(ls.id)) {
         merged.students.push(cloneObj(ls));
       } else if (DIRTY_KEYS.has(`student.${ls.id}`)) {
@@ -1778,8 +1790,8 @@ function mergeCloudWithLocal(cloudRaw, localState) {
         if (idx !== -1) merged.students[idx] = cloneObj(ls);
       }
     });
-    if (DELETED_STUDENT_IDS.size > 0) {
-      merged.students = merged.students.filter(s => !DELETED_STUDENT_IDS.has(s.id));
+    if (combinedDeleted.size > 0) {
+      merged.students = merged.students.filter(s => !combinedDeleted.has(s.id));
     }
   }
 
@@ -3010,6 +3022,7 @@ function navigate(viewId, skipAutoPull = false) {
   if (CURRENT_VIEW !== viewId) {
     TABLE_SEARCH_QUERY = '';
     SELECTED_ROW_IDS.clear();
+    SELECTED_TP_INDICES.clear();
   }
   CURRENT_VIEW = viewId;
   toggleSidebar(false);
@@ -4536,11 +4549,11 @@ function confirmBulkAction(targetType, scope) {
   }
 
   const labelMap = {
-    siswa: 'Data Siswa beserta seluruh riwayat nilainya',
-    nilai: `Nilai Intrakurikuler (${getMapelDisplayName(ACTIVE_NILAI_MAPEL)})`,
-    kokurikuler: 'Penilaian Kokurikuler',
-    kehadiran: 'Data Kehadiran, Catatan Wali Kelas & Keputusan',
-    ekskul: 'Nilai & Keterangan Ekstrakurikuler'
+    siswa: 'Data Siswa pada menu Data Siswa saja (data di menu Nilai, Kokurikuler, Kehadiran & Ekskul tetap aman)',
+    nilai: `Nilai Intrakurikuler (${getMapelDisplayName(ACTIVE_NILAI_MAPEL)}) saja`,
+    kokurikuler: 'Penilaian Kokurikuler saja',
+    kehadiran: 'Data Kehadiran, Catatan Wali Kelas & Keputusan saja',
+    ekskul: 'Nilai & Keterangan Ekstrakurikuler saja'
   };
   const titleText = scope === 'all'
     ? `Hapus Semua ${labelMap[targetType] || 'Data'} (${targetIds.length} Siswa)`
@@ -4549,16 +4562,16 @@ function confirmBulkAction(targetType, scope) {
   openModal(
     titleText,
     `<div class="space-y-2 text-xs">
-      <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Konfirmasi Penghapusan Data</p>
+      <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Konfirmasi Penghapusan Data (Khusus Menu Ini)</p>
       <p>Anda akan menghapus/mengosongkan <strong>${escapeHtml(labelMap[targetType] || 'data')}</strong> untuk <strong>${targetIds.length} siswa</strong> pada Kelas <strong>${escapeHtml(formatKelasDisplayLabel(getActiveClassName()))}</strong>.</p>
-      <p class="text-slate-500">Tindakan ini bertujuan untuk memperbaiki kesalahan penginputan dan akan langsung tersimpan.</p>
+      <p class="text-emerald-700 font-medium"><i class="fa-solid fa-shield-check mr-1"></i> Data pada menu lainnya tidak akan ikut terhapus dan tetap tersimpan sesuai urutan awal.</p>
     </div>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
-     <button onclick="executeBulkAction('${targetType}', '${scope}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"><i class="fa-solid fa-trash mr-1"></i> Ya, Hapus Sekarang</button>`
+     <button onclick="executeBulkAction('${targetType}', '${scope}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"><i class="fa-solid fa-trash mr-1"></i> Ya, Hapus Permanen</button>`
   );
 }
 
-function executeBulkAction(targetType, scope) {
+async function executeBulkAction(targetType, scope) {
   const classStudents = getActiveClassStudents();
   const targetIds = scope === 'all'
     ? classStudents.map(s => s.id)
@@ -4569,17 +4582,12 @@ function executeBulkAction(targetType, scope) {
   const b = getSemesterBundle(sKey);
 
   if (targetType === 'siswa') {
+    // Penghapusan hanya berlaku pada daftar Data Siswa saja, data pada menu lain tetap dipertahankan
     APP_STATE.students = APP_STATE.students.filter(s => !idSet.has(s.id));
+    if (!Array.isArray(APP_STATE.deletedStudentIds)) APP_STATE.deletedStudentIds = [];
     targetIds.forEach(sid => {
       DELETED_STUDENT_IDS.add(sid);
-      ['1', '2'].forEach(sk => {
-        const sb = getSemesterBundle(sk);
-        MAPEL_MASTER.forEach(m => { if (sb.scores && sb.scores[m.key]) delete sb.scores[m.key][sid]; });
-        if (sb.kokurikulerNilai) delete sb.kokurikulerNilai[sid];
-        if (sb.kehadiran) delete sb.kehadiran[sid];
-        if (sb.ekskulNilai) delete sb.ekskulNilai[sid];
-        if (sb.ekskulPredikat) delete sb.ekskulPredikat[sid];
-      });
+      if (!APP_STATE.deletedStudentIds.includes(sid)) APP_STATE.deletedStudentIds.push(sid);
     });
     DIRTY_KEYS.add('students');
   } else if (targetType === 'nilai') {
@@ -4614,10 +4622,15 @@ function executeBulkAction(targetType, scope) {
 
   SELECTED_ROW_IDS.clear();
   syncActiveSemesterPointers();
-  saveState();
+  saveState(true);
   closeModal();
-  navigate(CURRENT_VIEW);
-  showToast(`Berhasil menghapus/mengosongkan data untuk ${targetIds.length} siswa!`, 'info');
+  navigate(CURRENT_VIEW, true);
+
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    await pushToSupabase(false);
+  }
+  showToast(`Berhasil menghapus data pada menu ini untuk ${targetIds.length} siswa secara permanen!`, 'info');
 }
 
 /* =========================================================================
@@ -4860,22 +4873,28 @@ function confirmDeleteStudent(id) {
   const st = APP_STATE.students.find(s => s.id === id);
   if (!st) return;
   openModal(
-    'Hapus Siswa',
-    `<p>Yakin ingin menghapus siswa <strong>${escapeHtml(st.nama)}</strong> beserta seluruh datanya?</p>`,
+    'Hapus Siswa (Menu Data Siswa)',
+    `<p class="text-xs">Yakin ingin menghapus <strong>${escapeHtml(st.nama)}</strong> dari daftar <strong>Data Siswa</strong>? Data pada menu lainnya tetap aman dan tidak ikut dihapus.</p>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
-     <button onclick="doDeleteStudent('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus</button>`
+     <button onclick="doDeleteStudent('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus Permanen</button>`
   );
 }
 
-function doDeleteStudent(id) {
+async function doDeleteStudent(id) {
   APP_STATE.students = APP_STATE.students.filter(s => s.id !== id);
   DELETED_STUDENT_IDS.add(id);
+  if (!Array.isArray(APP_STATE.deletedStudentIds)) APP_STATE.deletedStudentIds = [];
+  if (!APP_STATE.deletedStudentIds.includes(id)) APP_STATE.deletedStudentIds.push(id);
   SELECTED_ROW_IDS.delete(id);
   DIRTY_KEYS.add('students');
-  saveState();
+  saveState(true);
   closeModal();
-  navigate('siswa');
-  showToast('Siswa berhasil dihapus.', 'info');
+  navigate('siswa', true);
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    await pushToSupabase(false);
+  }
+  showToast('Siswa berhasil dihapus secara permanen dari Data Siswa.', 'info');
 }
 
 function downloadTemplateSiswaExcel() {
@@ -4987,7 +5006,10 @@ function renderDataTP(container) {
             <span class="text-[11px] font-semibold text-slate-600">Salin dari:</span>
             ${otherJenjangs.map(oj => `<button type="button" onclick="copyTPFromJenjang('${ACTIVE_TP_MAPEL}','${oj}','${jenjang}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 font-bold text-[11px]">Kelas ${oj}</button>`).join('')}
           </div>
-          <button type="button" onclick="confirmClearAllTP('${ACTIVE_TP_MAPEL}','${jenjang}')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <button type="button" id="btn-delete-selected-tp" onclick="deleteSelectedTPs('${ACTIVE_TP_MAPEL}','${jenjang}')" ${SELECTED_TP_INDICES.size === 0 ? 'disabled' : ''} class="${SELECTED_TP_INDICES.size === 0 ? 'opacity-50' : ''} px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-trash-can"></i> Hapus TP Terpilih (<span id="tp-selected-count">${SELECTED_TP_INDICES.size}</span>)
+          </button>
+          <button type="button" onclick="confirmClearAllTP('${ACTIVE_TP_MAPEL}','${jenjang}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-broom"></i> Hapus Semua TP
           </button>
           <button type="button" onclick="ACTIVE_NILAI_MAPEL='${ACTIVE_TP_MAPEL}'; navigate('nilai');" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5">
@@ -4999,16 +5021,22 @@ function renderDataTP(container) {
       <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
         ${allowedMapels.map(m => {
           const active = ACTIVE_TP_MAPEL === m.key;
-          return `<button type="button" onclick="collectVisibleInputsIntoState(); ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
+          return `<button type="button" onclick="collectVisibleInputsIntoState(); SELECTED_TP_INDICES.clear(); ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${active ? 'bg-red-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${escapeHtml(getMapelTabLabel(m))}</button>`;
         }).join('')}
       </div>
 
-      ${renderSaveActionBar(`TP ${getMapelDisplayName(currentMapel.key)} (${jenjang})`, 'Klik Simpan setelah mengetik redaksi TP.')}
+      ${renderSaveActionBar(`TP ${getMapelDisplayName(currentMapel.key)} (${jenjang})`, 'Penghapusan TP hanya berlaku pada mapel & jenjang ini saja.')}
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
-        <span>TP MATA PELAJARAN: ${escapeHtml(getMapelDisplayName(currentMapel.key))} — JENJANG KELAS ${escapeHtml(jenjang)}</span>
+        <div class="flex items-center gap-2.5">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer bg-emerald-800/80 px-2.5 py-1 rounded-lg">
+            <input id="cb-select-all-tp" type="checkbox" onchange="toggleSelectAllTPs(this.checked)" ${SELECTED_TP_INDICES.size === 10 ? 'checked' : ''} class="rounded accent-rose-500 cursor-pointer">
+            <span class="text-[11px]">Pilih Semua</span>
+          </label>
+          <span>TP MATA PELAJARAN: ${escapeHtml(getMapelDisplayName(currentMapel.key))} — JENJANG KELAS ${escapeHtml(jenjang)}</span>
+        </div>
         <button type="button" onclick="explicitSaveData('TP ${escapeHtml(getMapelDisplayName(currentMapel.key))}')" class="px-3 py-1 rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 text-[11px] font-extrabold shadow-xs">
           <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan TP
         </button>
@@ -5016,6 +5044,7 @@ function renderDataTP(container) {
       <div class="p-4 space-y-2.5">
         ${tps.map((text, idx) => `
           <div class="flex items-start gap-2.5">
+            <input type="checkbox" class="tp-select-cb rounded accent-rose-600 cursor-pointer mt-2.5" data-tp-select="${idx}" ${SELECTED_TP_INDICES.has(idx) ? 'checked' : ''} onchange="toggleSelectTP(${idx}, this.checked)">
             <div class="w-14 shrink-0 py-2 text-center rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">TP${idx + 1}</div>
             <textarea rows="2" data-tp-idx="${idx}" placeholder="Ketik redaksi Tujuan Pembelajaran ke-${idx + 1} untuk Jenjang ${escapeHtml(jenjang)}..." oninput="handleTPInput('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" onchange="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">${escapeHtml(text)}</textarea>
             <button type="button" onclick="clearSingleTP('${ACTIVE_TP_MAPEL}', ${idx})" title="Hapus TP${idx + 1}" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 mt-1"><i class="fa-solid fa-trash text-xs"></i></button>
@@ -5026,7 +5055,59 @@ function renderDataTP(container) {
   `;
 }
 
-function clearSingleTP(mapelKey, idx) {
+function toggleSelectTP(idx, checked) {
+  if (checked) SELECTED_TP_INDICES.add(idx);
+  else SELECTED_TP_INDICES.delete(idx);
+  updateTPBulkUI();
+}
+
+function toggleSelectAllTPs(checked) {
+  document.querySelectorAll('input.tp-select-cb').forEach(cb => {
+    cb.checked = checked;
+    const idx = Number(cb.getAttribute('data-tp-select'));
+    if (!isNaN(idx)) {
+      if (checked) SELECTED_TP_INDICES.add(idx);
+      else SELECTED_TP_INDICES.delete(idx);
+    }
+  });
+  updateTPBulkUI();
+}
+
+function updateTPBulkUI() {
+  const cntEl = document.getElementById('tp-selected-count');
+  if (cntEl) cntEl.textContent = SELECTED_TP_INDICES.size;
+  const btn = document.getElementById('btn-delete-selected-tp');
+  if (btn) {
+    btn.disabled = SELECTED_TP_INDICES.size === 0;
+    btn.classList.toggle('opacity-50', SELECTED_TP_INDICES.size === 0);
+  }
+  const master = document.getElementById('cb-select-all-tp');
+  if (master) master.checked = SELECTED_TP_INDICES.size === 10;
+}
+
+async function deleteSelectedTPs(mapelKey, jenjang) {
+  if (SELECTED_TP_INDICES.size === 0) return;
+  const sKey = getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+  if (!b.tpByJenjang[jenjang][mapelKey]) b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
+  const count = SELECTED_TP_INDICES.size;
+  SELECTED_TP_INDICES.forEach(idx => {
+    b.tpByJenjang[jenjang][mapelKey][idx] = '';
+  });
+  SELECTED_TP_INDICES.clear();
+  APP_STATE.tp[mapelKey] = [...b.tpByJenjang[jenjang][mapelKey]];
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
+  saveState(true);
+  navigate('tp', true);
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    await pushToSupabase(false);
+  }
+  showToast(`${count} TP terpilih berhasil dihapus secara permanen.`, 'info');
+}
+
+async function clearSingleTP(mapelKey, idx) {
   const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
@@ -5035,31 +5116,40 @@ function clearSingleTP(mapelKey, idx) {
   b.tpByJenjang[jenjang][mapelKey][idx] = '';
   APP_STATE.tp[mapelKey] = [...b.tpByJenjang[jenjang][mapelKey]];
   DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
-  saveState();
-  navigate('tp');
-  showToast(`TP${idx + 1} dihapus.`, 'info');
+  saveState(true);
+  navigate('tp', true);
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    await pushToSupabase(false);
+  }
+  showToast(`TP${idx + 1} dihapus secara permanen.`, 'info');
 }
 
 function confirmClearAllTP(mapelKey, jenjang) {
   openModal(
     `Hapus Semua TP — ${getMapelDisplayName(mapelKey)} (${jenjang})`,
-    `<p class="text-xs">Yakin ingin mengosongkan seluruh <strong>TP1 – TP10</strong> untuk mata pelajaran <strong>${escapeHtml(getMapelDisplayName(mapelKey))}</strong> pada Jenjang <strong>${escapeHtml(jenjang)}</strong>?</p>`,
+    `<p class="text-xs">Yakin ingin mengosongkan seluruh <strong>TP1 – TP10</strong> untuk mata pelajaran <strong>${escapeHtml(getMapelDisplayName(mapelKey))}</strong> pada Jenjang <strong>${escapeHtml(jenjang)}</strong>? Nilai dan data pada menu lain tetap aman.</p>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
      <button onclick="doClearAllTP('${mapelKey}','${jenjang}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Hapus Semua TP</button>`
   );
 }
 
-function doClearAllTP(mapelKey, jenjang) {
+async function doClearAllTP(mapelKey, jenjang) {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
   b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
   APP_STATE.tp[mapelKey] = Array(10).fill('');
+  SELECTED_TP_INDICES.clear();
   DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
-  saveState();
+  saveState(true);
   closeModal();
-  navigate('tp');
-  showToast('Seluruh TP pada mapel ini telah dikosongkan.', 'info');
+  navigate('tp', true);
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    await pushToSupabase(false);
+  }
+  showToast('Seluruh TP pada mapel ini telah dihapus secara permanen.', 'info');
 }
 
 function copyTPFromJenjang(mapelKey, fromJenjang, toJenjang) {
