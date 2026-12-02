@@ -1,5 +1,5 @@
 
-aplikasi-rapor-kmpm-smp-v2.html
+aplikasi-rapor-kmpm-smp-v3.html
 
 100%
 <!DOCTYPE html>
@@ -180,6 +180,22 @@ aplikasi-rapor-kmpm-smp-v2.html
     @page {
       size: A4 portrait;
       margin: 10mm 12mm;
+    }
+    @page :first {
+      margin-top: 10mm;
+      margin-bottom: 10mm;
+    }
+    @media print {
+      @page {
+        margin: 10mm 12mm;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      title {
+        display: none !important;
+      }
     }
     @media print {
       body {
@@ -449,136 +465,9 @@ function getDefaultClasses() {
 
 
 /* =========================================================================
-   1B. KEAMANAN AKUN (SHA-256 + SALT PASSWORD HASHING) & AUDIT LOG PERUBAHAN NILAI
+   1B. AUDIT LOG PERUBAHAN NILAI
    ========================================================================= */
-const PASSWORD_HASH_PREFIX = 'sha256$';
 const MAX_AUDIT_LOGS = 500;
-
-function isPasswordHashed(pwd) {
-  return typeof pwd === 'string' && pwd.startsWith(PASSWORD_HASH_PREFIX) && pwd.split('$').length === 3;
-}
-
-function generateRandomSalt(byteLen = 12) {
-  try {
-    const arr = new Uint8Array(byteLen);
-    crypto.getRandomValues(arr);
-    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
-  } catch (e) {
-    return Math.random().toString(36).slice(2) + Date.now().toString(36);
-  }
-}
-
-function fallbackSha256Hex(ascii) {
-  function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
-  const mathPow = Math.pow;
-  const maxWord = mathPow(2, 32);
-  let result = '';
-  const words = [];
-  const asciiBitLength = ascii.length * 8;
-  const hash = fallbackSha256Hex.h = fallbackSha256Hex.h || [];
-  const k = fallbackSha256Hex.k = fallbackSha256Hex.k || [];
-  let primeCounter = k.length;
-  const isComposite = {};
-  for (let candidate = 2; primeCounter < 64; candidate++) {
-    if (!isComposite[candidate]) {
-      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
-      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-    }
-  }
-  ascii += '\x80';
-  while (ascii.length % 64 - 56) ascii += '\x00';
-  for (let i = 0; i < ascii.length; i++) {
-    const j = ascii.charCodeAt(i);
-    words[i >> 2] |= j << ((3 - i) % 4) * 8;
-  }
-  words[words.length] = ((asciiBitLength / maxWord) | 0);
-  words[words.length] = (asciiBitLength);
-  for (let j = 0; j < words.length;) {
-    const w = words.slice(j, j += 16);
-    const oldHash = hash.slice(0);
-    for (let i = 0; i < 64; i++) {
-      const w15 = w[i - 15], w2 = w[i - 2];
-      const a = hash[0], e = hash[4];
-      const temp1 = hash[7]
-        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-        + ((e & hash[5]) ^ ((~e) & hash[6]))
-        + k[i]
-        + (w[i] = (i < 16) ? w[i] : (
-          w[i - 16]
-          + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-          + w[i - 7]
-          + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-        ) | 0);
-      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-      hash.unshift((temp1 + temp2) | 0);
-      hash.pop();
-      hash[4] = (hash[4] + temp1) | 0;
-    }
-    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-  }
-  for (let i = 0; i < 8; i++) {
-    for (let j = 3; j + 1; j--) {
-      const b = (hash[i] >> (j * 8)) & 255;
-      result += ((b < 16) ? 0 : '') + b.toString(16);
-    }
-  }
-  return result;
-}
-
-async function computeSha256Hex(text) {
-  try {
-    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-      const data = new TextEncoder().encode(text);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-  } catch (e) {}
-  return fallbackSha256Hex(unescape(encodeURIComponent(text)));
-}
-
-async function hashPasswordSalted(plainPassword, existingSalt = null) {
-  const pwd = String(plainPassword || '');
-  if (!pwd) return '';
-  if (isPasswordHashed(pwd) && !existingSalt) return pwd;
-  const salt = existingSalt || generateRandomSalt(12);
-  const digest = await computeSha256Hex(`${salt}:${pwd}`);
-  return `${PASSWORD_HASH_PREFIX}${salt}$${digest}`;
-}
-
-async function verifyPasswordSalted(plainPassword, storedPassword) {
-  const plain = String(plainPassword || '');
-  const stored = String(storedPassword || '');
-  if (!plain || !stored) return false;
-  if (isPasswordHashed(stored)) {
-    const parts = stored.split('$');
-    const salt = parts[1];
-    const expectedHash = parts[2];
-    const actualHash = await computeSha256Hex(`${salt}:${plain}`);
-    return actualHash === expectedHash;
-  }
-  // Kompatibilitas akun lama (plaintext) sebelum dimigrasi otomatis saat login
-  return plain === stored;
-}
-
-async function migrateAllPlaintextPasswords(autoSave = true) {
-  if (!APP_STATE || !Array.isArray(APP_STATE.users)) return false;
-  let migrated = 0;
-  for (let i = 0; i < APP_STATE.users.length; i++) {
-    const u = APP_STATE.users[i];
-    if (u && u.password && !isPasswordHashed(u.password)) {
-      u.password = await hashPasswordSalted(u.password);
-      migrated++;
-    }
-  }
-  if (migrated > 0) {
-    DIRTY_KEYS.add('users');
-    if (autoSave) saveState();
-    return true;
-  }
-  return false;
-}
 
 function getAuditLogList() {
   if (!APP_STATE) return [];
@@ -1469,6 +1358,7 @@ function normalizeState(parsed) {
     lockedClasses: (parsed.lockedClasses && typeof parsed.lockedClasses === 'object') ? parsed.lockedClasses : {},
     deletedStudentIds: deletedIdsList,
     auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs.slice(0, MAX_AUDIT_LOGS) : [],
+    archiveHistory: Array.isArray(parsed.archiveHistory) ? parsed.archiveHistory : [],
     classes: normalizedClasses,
     users: normalizedUsers
   };
@@ -3060,6 +2950,28 @@ function calcAllRankings() {
 /* =========================================================================
    4. SISTEM LOGIN, HAK AKSES (RBAC), NAVIGASI SIDEBAR & ROUTER
    ========================================================================= */
+
+function canPrintRaporOrDocs() {
+  if (!CURRENT_USER) return false;
+  return ['admin', 'walikelas'].includes(CURRENT_USER.role);
+}
+
+function canExportSensitiveData() {
+  if (!CURRENT_USER) return false;
+  return ['admin', 'walikelas'].includes(CURRENT_USER.role);
+}
+
+function canExportMapelNilai(mapelKey = null) {
+  if (!CURRENT_USER) return false;
+  if (['admin', 'walikelas'].includes(CURRENT_USER.role)) return true;
+  if (CURRENT_USER.role === 'guru') {
+    if (!mapelKey) return true;
+    const allowedM = getAllowedMapels().map(m => m.key);
+    return allowedM.includes(mapelKey);
+  }
+  return false;
+}
+
 function getAllowedNavIds() {
   if (!CURRENT_USER) return [];
   const role = CURRENT_USER.role;
@@ -3123,28 +3035,18 @@ function hideLoginScreen() {
   if (scr) scr.classList.add('hidden');
 }
 
-async function handleLogin(event) {
+function handleLogin(event) {
   event.preventDefault();
   const uname = (document.getElementById('login-username').value || '').trim().toLowerCase();
   const pwd = document.getElementById('login-password').value || '';
   const errEl = document.getElementById('login-error');
 
-  const candidate = (APP_STATE.users || []).find(u => u.username.toLowerCase() === uname);
-  const isValid = candidate ? await verifyPasswordSalted(pwd, candidate.password) : false;
-  if (!candidate || !isValid) {
+  const user = (APP_STATE.users || []).find(u => u.username.toLowerCase() === uname && u.password === pwd);
+  if (!user) {
     errEl.textContent = 'Username atau password salah. Apabila gagal login, silakan hubungi Operator Sekolah.';
     errEl.classList.remove('hidden');
     return;
   }
-
-  // Migrasi otomatis password lama ke hash SHA-256 + Salt
-  if (!isPasswordHashed(candidate.password)) {
-    candidate.password = await hashPasswordSalted(pwd);
-    DIRTY_KEYS.add('users');
-    saveState();
-  }
-
-  const user = candidate;
   errEl.classList.add('hidden');
   CURRENT_USER = user;
   try { sessionStorage.setItem(SESSION_KEY, user.id); } catch (e) {}
@@ -3681,7 +3583,33 @@ function renderDashboard(container) {
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div class="lg:col-span-3 space-y-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4">
+      <div class="text-xs font-bold text-slate-800 mb-2.5"><i class="fa-solid fa-clipboard-list text-indigo-600 mr-1.5"></i>Checklist Kesiapan Cetak Rapor per Siswa (${displayCls} • Sem ${getActiveSemesterNum()})</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
+        ${getActiveClassStudents().map(st => {
+          const b = getSemesterBundle();
+          const mapelCount = mapels.length;
+          const mapelDone = mapels.filter(m => calcMapelStudent(m.key, st).nr !== null).length;
+          const kokuDone = !!(b.kokurikulerNilai && b.kokurikulerNilai[st.id] && b.kokurikulerNilai[st.id].capaian);
+          const ekskulDone = !!(b.ekskulNilai && Array.isArray(b.ekskulNilai[st.id]) && b.ekskulNilai[st.id].some(v => v && v.trim()));
+          const hadirDone = !!(b.kehadiran && b.kehadiran[st.id] && b.kehadiran[st.id].catatan && b.kehadiran[st.id].catatan.trim());
+          const allReady = (mapelCount > 0 && mapelDone === mapelCount) && kokuDone && hadirDone;
+          return `
+            <div class="p-2.5 rounded-xl border ${allReady ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'} flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 truncate">${escapeHtml(st.nama)}</div>
+                <div class="text-[10px] text-slate-600 mt-0.5">
+                  Mapel: <strong>${mapelDone}/${mapelCount}</strong> • Koku: <strong>${kokuDone ? '✓' : '−'}</strong> • Ekskul: <strong>${ekskulDone ? '✓' : '−'}</strong> • Catatan: <strong>${hadirDone ? '✓' : '−'}</strong>
+                </div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold ${allReady ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 border border-amber-200'}">${allReady ? 'Siap Cetak' : 'Perlu Cek'}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div class="bg-emerald-600 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-pen-to-square mr-1.5"></i> TUPOKSI WALI KELAS</div>
               <div class="p-3 space-y-2">
                 <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</button>
@@ -4311,9 +4239,7 @@ function renderUserManagement(container) {
           <p class="text-xs text-slate-500">Buat dan atur username, password, Nomor Induk Yayasan (NIY) Wali Kelas, serta penugasan mata pelajaran.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="encryptAllPlaintextNow()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow flex items-center gap-1.5" title="Enkripsi semua password akun di database menjadi SHA-256 + Salt">
-            <i class="fa-solid fa-lock"></i> Enkripsi Semua Password
-          </button>
+
           <button onclick="openUserModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
             <i class="fa-solid fa-user-plus"></i> Tambah Akun Baru
           </button>
@@ -4340,11 +4266,7 @@ function renderUserManagement(container) {
                   <td class="p-2.5 text-center font-bold">${idx + 1}</td>
                   <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(u.nama)}</td>
                   <td class="p-2.5 font-mono text-blue-700 font-bold">${escapeHtml(u.username)}</td>
-                  <td class="p-2.5">
-                    ${isPasswordHashed(u.password)
-                      ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold" title="Hash: ${escapeHtml(u.password.slice(0, 24))}..."><i class="fa-solid fa-shield-halved text-emerald-600"></i> Terenkripsi (SHA-256)</span>`
-                      : `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold"><i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Belum di-Hash</span>`}
-                  </td>
+                  <td class="p-2.5 font-mono text-slate-600">${escapeHtml(u.password)}</td>
                   <td class="p-2.5">
                     <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${roleBadge[u.role] || 'bg-slate-100'}">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span>
                   </td>
@@ -4392,6 +4314,37 @@ function renderUserManagement(container) {
           <i class="fa-solid fa-wand-magic-sparkles"></i> Proses Kenaikan Kelas
         </button>
       </div>
+
+      ${(Array.isArray(APP_STATE.archiveHistory) && APP_STATE.archiveHistory.length > 0) ? `
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2 text-xs">
+        <div class="font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1.5"></i>Riwayat Kenaikan Kelas & Kelulusan Tahun Pelajaran</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="p-2 text-left">TP Lama → Baru</th>
+                <th class="p-2 text-center">Lulus (IX)</th>
+                <th class="p-2 text-center">Naik ke VIII</th>
+                <th class="p-2 text-center">Naik ke IX</th>
+                <th class="p-2 text-left">Diproses Oleh</th>
+                <th class="p-2 text-left">Waktu</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${APP_STATE.archiveHistory.map(h => `
+                <tr class="border-b border-slate-100">
+                  <td class="p-2 font-bold text-indigo-800">${escapeHtml(h.tahunPelajaranLama)} → ${escapeHtml(h.tahunPelajaranBaru)}</td>
+                  <td class="p-2 text-center font-bold text-emerald-700">${h.lulusKelasIX}</td>
+                  <td class="p-2 text-center">${h.naikKeVIII}</td>
+                  <td class="p-2 text-center">${h.naikKeIX}</td>
+                  <td class="p-2">${escapeHtml(h.diprosesOleh || 'Admin')}</td>
+                  <td class="p-2 text-slate-500 font-mono text-[11px]">${escapeHtml(formatAuditTimestamp(h.tanggal))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ''}
 
       <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -4496,6 +4449,18 @@ function executeYearEndPromotion() {
   };
   syncActiveSemesterPointers();
 
+  if (!Array.isArray(APP_STATE.archiveHistory)) APP_STATE.archiveHistory = [];
+  APP_STATE.archiveHistory.unshift({
+    id: 'arch_' + Date.now(),
+    tanggal: new Date().toISOString(),
+    tahunPelajaranLama: curTP,
+    tahunPelajaranBaru: nextTP,
+    lulusKelasIX: count9,
+    naikKeVIII: count7,
+    naikKeIX: count8,
+    diprosesOleh: CURRENT_USER ? CURRENT_USER.nama : 'Admin'
+  });
+  DIRTY_KEYS.add('archiveHistory');
   DIRTY_KEYS.add('students');
   DIRTY_KEYS.add('periodik');
   DIRTY_KEYS.add('lockedClasses');
@@ -4556,8 +4521,8 @@ function openUserModal(userId = null) {
           <input id="um_username" type="text" value="${escapeHtml(u.username)}" placeholder="tanpa spasi, misal: guru_ipa" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">${existing ? 'Password Baru (Kosongkan jika tetap)' : 'Password Login (Otomatis di-Hash SHA-256)'}</label>
-          <input id="um_password" type="password" value="" placeholder="${existing ? '•••••••• (Isi jika ingin mengganti password)' : 'Masukkan password baru...'}" autocomplete="new-password" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
+          <label class="block font-bold text-slate-600 mb-1">Password Login</label>
+          <input id="um_password" type="text" value="${escapeHtml(u.password)}" placeholder="Masukkan password..." class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
         </div>
       </div>
 
@@ -4652,17 +4617,11 @@ function openUserModal(userId = null) {
   );
 }
 
-async function encryptAllPlaintextNow() {
-  const changed = await migrateAllPlaintextPasswords(true);
-  navigate('users');
-  showToast(changed ? 'Seluruh password akun berhasil dienkripsi (SHA-256 + Salt)!' : 'Semua password akun sudah terenkripsi SHA-256.');
-}
-
-async function saveUserModal(id, isEdit) {
+function saveUserModal(id, isEdit) {
   const nama = (document.getElementById('um_nama').value || '').trim();
   const role = document.getElementById('um_role').value;
   const username = (document.getElementById('um_username').value || '').trim();
-  const rawPasswordInput = document.getElementById('um_password').value || '';
+  const password = document.getElementById('um_password').value || '';
   const mapels = Array.from(document.querySelectorAll('.um_mapel_cb:checked')).map(cb => cb.value);
   const ekskuls = Array.from(document.querySelectorAll('.um_ekskul_cb:checked')).map(cb => Number(cb.value));
   let classes = Array.from(document.querySelectorAll('.um_class_cb:checked')).map(cb => cb.value);
@@ -4684,14 +4643,10 @@ async function saveUserModal(id, isEdit) {
     classes = hasAll ? [] : Array.from(unionCls);
   }
 
-  const existingUserObj = isEdit ? APP_STATE.users.find(u => u.id === id) : null;
-  if (!nama || !username || (!isEdit && !rawPasswordInput)) {
+  if (!nama || !username || !password) {
     showToast('Nama, Username, dan Password wajib diisi!', 'error');
     return;
   }
-  const password = rawPasswordInput
-    ? await hashPasswordSalted(rawPasswordInput)
-    : (existingUserObj ? existingUserObj.password : '');
   if (role === 'walikelas' && !kelas) {
     showToast('Pilih kelas yang ditugaskan untuk Wali Kelas!', 'error');
     return;
@@ -4976,9 +4931,9 @@ function renderDataSiswa(container) {
           <button onclick="downloadTemplateSiswaExcel()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-file-arrow-down text-blue-600"></i> Template
           </button>
-          <button onclick="exportSiswaExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          ${canExportSensitiveData() ? `<button onclick="exportSiswaExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-file-excel"></i> Export
-          </button>
+          </button>` : ''}
           <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-file-import"></i> Import
             <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importSiswaExcel(event)">
@@ -5225,6 +5180,10 @@ function downloadTemplateSiswaExcel() {
 }
 
 function exportSiswaExcel() {
+  if (!canExportSensitiveData()) {
+    showToast('Akses ditolak! Ekspor Data Siswa hanya untuk Admin dan Wali Kelas.', 'error');
+    return;
+  }
   const clsName = getActiveClassName();
   const headers = ['No', ...SISWA_COLUMNS.map(c => c.label)];
   const rows = getActiveClassStudents().map((st, idx) => [idx + 1, ...SISWA_COLUMNS.map(c => st[c.key] || '')]);
@@ -6703,6 +6662,10 @@ function renderAuditLog(container) {
 }
 
 function exportAuditLogExcel() {
+  if (!canExportSensitiveData()) {
+    showToast('Akses ditolak! Ekspor Audit Log hanya untuk Admin dan Wali Kelas.', 'error');
+    return;
+  }
   const logs = getAuditLogList();
   if (!logs.length) {
     showToast('Belum ada data Audit Log untuk diekspor.', 'info');
@@ -6742,15 +6705,15 @@ function renderRekapNilai(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="font-bold text-slate-800 text-sm">Rekap Nilai & Capaian Kompetensi — Kelas ${escapeHtml(displayCls)} (Semester ${getActiveSemesterNum()})</h3>
-        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, dan Saran Peningkatan tiap siswa secara real-time.</p>
+        <p class="text-xs text-slate-500">Menampilkan Nilai Akhir (NR), Capaian Tertinggi, Saran Peningkatan, serta kesiapan rapor tiap siswa.</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="manualSyncSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
           <i class="fa-solid fa-rotate"></i> Tarik Nilai Terbaru
         </button>
-        <button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+        ${canExportSensitiveData() ? `<button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
           <i class="fa-solid fa-file-excel"></i> Ekspor Rekap (.xlsx)
-        </button>
+        </button>` : ''}
       </div>
     </div>
 
@@ -6794,6 +6757,10 @@ function renderRekapNilai(container) {
 }
 
 function exportRekapExcel() {
+  if (!canExportSensitiveData()) {
+    showToast('Akses ditolak! Ekspor Rekap Nilai hanya untuk Admin dan Wali Kelas.', 'error');
+    return;
+  }
   const mapels = getActiveReportMapels();
   const clsName = getActiveClassName();
   const displayCls = formatKelasDisplayLabel(clsName);
@@ -6823,6 +6790,16 @@ function stepStudent(delta, viewId) {
   navigate(viewId);
 }
 
+
+function triggerCleanPrint() {
+  const prevTitle = document.title;
+  document.title = ' ';
+  window.print();
+  setTimeout(() => {
+    document.title = prevTitle;
+  }, 800);
+}
+
 function renderPrintToolbar(viewId, titleLabel) {
   const classStudents = getActiveClassStudents();
   const total = classStudents.length;
@@ -6843,9 +6820,10 @@ function renderPrintToolbar(viewId, titleLabel) {
           ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} (${escapeHtml(formatKelasDisplayLabel(s.kelas))})</option>`).join('')}
         </select>
       </div>
-      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+      ${canPrintRaporOrDocs() ? `
+      <button onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
         <i class="fa-solid fa-print"></i> Cetak (A4)
-      </button>
+      </button>` : `<span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-[11px] font-semibold"><i class="fa-solid fa-lock mr-1"></i> Cetak Rapor: Khusus Admin & Wali Kelas</span>`}
     </div>
   `;
 }
@@ -7505,7 +7483,7 @@ function renderLabelRapor(container) {
         <h3 class="font-bold text-slate-800 text-sm">Label Nama Sampul Rapor</h3>
         <p class="text-xs text-slate-500">Siap dicetak dan ditempel pada sampul map rapor siswa.</p>
       </div>
-      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+      <button onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
         <i class="fa-solid fa-print"></i> Cetak Label (A4)
       </button>
     </div>
@@ -7629,10 +7607,10 @@ function renderLegerNilai(container) {
         <p class="text-xs text-slate-500">Rekap angka seluruh mata pelajaran aktif, Jumlah, Rata-rata, Ketidakhadiran, dan Peringkat.</p>
       </div>
       <div class="flex gap-2">
-        <button onclick="exportLegerExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+        ${canExportSensitiveData() ? `<button onclick="exportLegerExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
           <i class="fa-solid fa-file-excel"></i> Ekspor Leger (.xlsx)
-        </button>
-        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+        </button>` : ''}
+        <button onclick="triggerCleanPrint()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
           <i class="fa-solid fa-print"></i> Cetak Leger
         </button>
       </div>
@@ -7688,6 +7666,10 @@ function renderLegerNilai(container) {
 }
 
 function exportLegerExcel() {
+  if (!canExportSensitiveData()) {
+    showToast('Akses ditolak! Ekspor Leger Nilai hanya untuk Admin dan Wali Kelas.', 'error');
+    return;
+  }
   const mapels = getActiveReportMapels();
   const { rows } = calcAllRankings();
   const headers = ['No', 'NIS', 'NISN', 'Nama Siswa', 'L/P', 'Agama', ...mapels.map(m => m.name), 'Jumlah', 'Rata-rata', 'Peringkat', 'Sakit', 'Izin', 'Alpha'];
@@ -7728,7 +7710,7 @@ function renderPenerimaanRapor(container) {
         <h3 class="font-bold text-slate-800 text-sm">Daftar Penerimaan / Pengambilan Rapor</h3>
         <p class="text-xs text-slate-500">Lembar bukti tanda tangan orang tua/wali saat mengambil buku rapor.</p>
       </div>
-      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
+      <button onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow flex items-center gap-2">
         <i class="fa-solid fa-print"></i> Cetak Daftar (A4)
       </button>
     </div>
@@ -7891,7 +7873,7 @@ function renderCetakMasal(container) {
           <h3 class="text-sm font-bold text-slate-800">Cetak Masal Kelas ${escapeHtml(displayCls)} (${classStudents.length} Siswa)</h3>
           <p class="text-xs text-slate-500">Centang satu atau beberapa dokumen yang ingin dicetak sekaligus secara berurutan per siswa.</p>
         </div>
-        <button onclick="window.print()" ${selectedCount === 0 || classStudents.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
+        <button onclick="triggerCleanPrint()" ${selectedCount === 0 || classStudents.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xs font-bold shadow flex items-center gap-2">
           <i class="fa-solid fa-print"></i> Cetak Semua Kelas ${escapeHtml(displayCls)} (${classStudents.length} Siswa)
         </button>
       </div>
@@ -7919,9 +7901,7 @@ function renderCetakMasal(container) {
    ========================================================================= */
 document.addEventListener('DOMContentLoaded', async () => {
   updateSidebarBrandUI();
-  await migrateAllPlaintextPasswords(true);
   await initSupabaseClient();
-  await migrateAllPlaintextPasswords(true);
   updateSidebarBrandUI();
 
   try {
@@ -7944,4 +7924,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan aplikasi-rapor-kmpm-smp-v2.html.
+Menampilkan aplikasi-rapor-kmpm-smp-v3.html.
