@@ -1,7 +1,3 @@
-
-aplikasi-rapor-kmpm-smp-v6.html
-
-100%
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -181,10 +177,25 @@ aplikasi-rapor-kmpm-smp-v6.html
       size: A4 portrait;
       margin: 0mm !important;
     }
+    #clean-print-portal {
+      display: none;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
         margin: 0mm !important;
+      }
+      body.is-printing-clean > :not(#clean-print-portal):not(#toast-container) {
+        display: none !important;
+      }
+      body.is-printing-clean #clean-print-portal {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
       }
       html, body {
         background: #ffffff !important;
@@ -6885,16 +6896,65 @@ function stepStudent(delta, viewId) {
 }
 
 
+function prepareIsolatedPrintContainer() {
+  let host = document.getElementById('clean-print-portal');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'clean-print-portal';
+    document.body.appendChild(host);
+  }
+  host.innerHTML = '';
+
+  const main = document.getElementById('main-content');
+  if (!main) return false;
+
+  const docEls = main.querySelectorAll('.rapor-doc:not(.print-hide-section), .a4-sheet:not(.print-hide-section)');
+  if (docEls.length > 0) {
+    docEls.forEach(el => {
+      const clone = el.cloneNode(true);
+      clone.removeAttribute('id');
+      host.appendChild(clone);
+    });
+    return true;
+  }
+
+  // Fallback untuk halaman non-A4 seperti Leger Nilai atau Penerimaan Rapor
+  const sheets = main.querySelectorAll('.bg-white.rounded-2xl');
+  if (sheets.length > 1) {
+    const target = sheets[sheets.length - 1].cloneNode(true);
+    target.removeAttribute('id');
+    host.appendChild(target);
+    return true;
+  }
+  return false;
+}
+
+function cleanupIsolatedPrintContainer() {
+  const host = document.getElementById('clean-print-portal');
+  if (host) host.innerHTML = '';
+  document.body.classList.remove('is-printing-clean');
+}
+
 function triggerCleanPrint() {
   const prevTitle = document.title;
-  document.title = '';
+  document.title = ' ';
+  const hasIsolated = prepareIsolatedPrintContainer();
+  if (hasIsolated) {
+    document.body.classList.add('is-printing-clean');
+  }
+
+  let cleaned = false;
   const restore = () => {
+    if (cleaned) return;
+    cleaned = true;
     document.title = prevTitle;
+    cleanupIsolatedPrintContainer();
     window.removeEventListener('afterprint', restore);
   };
+
   window.addEventListener('afterprint', restore);
   window.print();
-  setTimeout(restore, 1500);
+  setTimeout(restore, 1200);
 }
 
 function renderPrintToolbar(viewId, titleLabel) {
@@ -7304,16 +7364,16 @@ function buildIdentitasHTML(st) {
 function printIdentitasSelective(mode) {
   const sec1 = document.getElementById('print-sec-sekolah');
   const sec2 = document.getElementById('print-sec-ketdiri');
-  if (!sec1 || !sec2) { window.print(); return; }
+  if (!sec1 || !sec2) { triggerCleanPrint(); return; }
   sec1.classList.remove('print-hide-section');
   sec2.classList.remove('print-hide-section');
   if (mode === 'sekolah') sec2.classList.add('print-hide-section');
   else if (mode === 'ketdiri') sec1.classList.add('print-hide-section');
-  window.print();
+  triggerCleanPrint();
   setTimeout(() => {
     sec1.classList.remove('print-hide-section');
     sec2.classList.remove('print-hide-section');
-  }, 500);
+  }, 1400);
 }
 
 function renderIdentitasRapor(container) {
@@ -8022,4 +8082,3 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Menampilkan aplikasi-rapor-kmpm-smp-v6.html.
