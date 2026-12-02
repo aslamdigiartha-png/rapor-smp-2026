@@ -367,18 +367,18 @@
 
     <!-- Topbar -->
     <header id="topbar" class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm z-20">
-      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+      <div class="flex items-center gap-2.5 min-w-[220px] sm:min-w-[260px] flex-1">
         <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0">
           <i class="fa-solid fa-bars text-lg"></i>
         </button>
-        <div class="min-w-0">
-          <h2 id="page-title" class="text-xs sm:text-sm md:text-base font-bold text-slate-800 truncate">MENU UTAMA (Dashboard)</h2>
-          <p id="page-subtitle" class="text-[10px] sm:text-[11px] text-slate-500 truncate">SMP 1 Bermutu • TP 2026/2027 • Kelas VII-A • Semester 1 (Ganjil)</p>
+        <div class="min-w-0 flex-1">
+          <h2 id="page-title" class="text-xs sm:text-sm font-bold text-slate-800 leading-tight whitespace-nowrap overflow-hidden text-ellipsis">MENU UTAMA (Dashboard)</h2>
+          <p id="page-subtitle" class="text-[10px] sm:text-[11px] text-slate-500 leading-tight whitespace-nowrap overflow-hidden text-ellipsis mt-0.5">SMP 1 Bermutu • TP 2026/2027 • Kelas VII-A • Semester 1 (Ganjil)</p>
         </div>
       </div>
 
       <!-- Quick Utility Buttons -->
-      <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+      <div class="flex flex-wrap items-center justify-end gap-1.5">
         <div id="topbar-semester-wrap" class="flex items-center"></div>
         <div id="topbar-class-wrap" class="flex items-center"></div>
         <div id="topbar-user-badge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-xs max-w-[190px]">
