@@ -297,17 +297,17 @@
 
   <!-- Sidebar Navigasi -->
   <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-40 w-60 xl:w-64 shrink-0 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shadow-xl">
-    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950 gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="sidebar-brand-logo" class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow shrink-0 overflow-hidden">
           <i class="fa-solid fa-graduation-cap"></i>
         </div>
-        <div>
-          <h1 class="text-sm font-extrabold text-white tracking-tight leading-tight">RAPOR KMPM SMP</h1>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">SMP-2026-11</span>
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold text-white tracking-tight leading-tight truncate">RAPOR KMPM SMP</h1>
+          <span id="sidebar-school-badge" title="Nama Sekolah" class="inline-block max-w-full truncate text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">SMP 1 Bermutu</span>
         </div>
       </div>
-      <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
+      <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1 shrink-0">
         <i class="fa-solid fa-xmark text-lg"></i>
       </button>
     </div>
@@ -1857,16 +1857,68 @@ function applyIncomingCloudData(rawCloudData) {
   const schEl = document.getElementById('login-school-name');
   if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-11`;
 }
+function formatShortSchoolName(rawName, kecamatan = '') {
+  let name = String(rawName || '').trim();
+  if (!name) return 'SMP-2026-11';
+  const kec = String(kecamatan || '').trim();
+  if (kec && name.toLowerCase().endsWith(kec.toLowerCase())) {
+    const trimmed = name.slice(0, name.length - kec.length).trim().replace(/[-,]+$/, '').trim();
+    if (trimmed) name = trimmed;
+  }
+  name = name
+    .replace(/\bSekolah Menengah Pertama\b/gi, 'SMP')
+    .replace(/\bIslam Terpadu\b/gi, 'IT')
+    .replace(/\bNegeri\b/gi, 'N');
+  if (name.length > 26) {
+    const words = name.split(/\s+/);
+    if (words.length > 3) {
+      name = words.slice(0, 3).join(' ');
+    }
+    if (name.length > 26) {
+      name = name.slice(0, 25).trim() + '…';
+    }
+  }
+  return name;
+}
+
+function updateSidebarBrandUI() {
+  const s = (APP_STATE && APP_STATE.sekolah) ? APP_STATE.sekolah : {};
+  const logoBox = document.getElementById('sidebar-brand-logo');
+  const badgeEl = document.getElementById('sidebar-school-badge');
+  if (logoBox) {
+    if (s.logoDataUrl) {
+      logoBox.className = 'w-9 h-9 rounded-lg bg-white p-0.5 flex items-center justify-center shadow shrink-0 overflow-hidden border border-slate-700';
+      logoBox.innerHTML = `<img src="${s.logoDataUrl}" alt="Logo Sekolah" class="w-full h-full object-contain">`;
+    } else {
+      logoBox.className = 'w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow shrink-0 overflow-hidden';
+      logoBox.innerHTML = '<i class="fa-solid fa-graduation-cap"></i>';
+    }
+  }
+  if (badgeEl) {
+    const fullName = String(s.nama || '').trim() || 'SMP-2026-11';
+    badgeEl.textContent = formatShortSchoolName(fullName, s.kecamatan);
+    badgeEl.title = fullName;
+  }
+}
+
+function updateTopbarSubtitle() {
+  const s = APP_STATE.sekolah;
+  const p = APP_STATE.periodik;
+  const cls = getActiveClassObj();
+  const displayCls = formatKelasDisplayLabel(cls.nama);
+  const sub = document.getElementById('page-subtitle');
+  if (sub) {
+    sub.textContent = `${s.nama} • TP ${p.tahunPelajaran} • Jenjang ${cls.jenjang} (Kelas ${displayCls}) • Semester ${p.semester}`;
+  }
+  updateSidebarBrandUI();
+}
 
 function isSandboxedContext() {
   try {
-    if (window.self !== window.top) return true;
-    const proto = window.location.protocol;
-    if (proto === 'about:' || proto === 'blob:' || proto === 'data:' || proto === 'file:') return true;
+    return window.self !== window.top || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
   } catch (e) {
     return true;
   }
-  return false;
 }
 
 function startSupabasePollingFallback() {
