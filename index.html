@@ -1039,6 +1039,7 @@ function getKeislamanPembukaUmum(val) {
 }
 
 function detectKeislamanSourceMapels() {
+  if (!APP_STATE) return { kqtKey: '', fpaiKey: '' };
   const cfg = getKeislamanConfig();
   const activeMapels = MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
   let kqtKey = cfg.kqtMapelKey && activeMapels.some(m => m.key === cfg.kqtMapelKey) ? cfg.kqtMapelKey : '';
@@ -3176,7 +3177,7 @@ function getStudentAgamaMapelKey() {
 }
 
 function getMapelDisplayName(mapelKey) {
-  const cfg = APP_STATE.mapelConfig || {};
+  const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
   if (mapelKey === 'agama' || mapelKey === 'agama_islam') return 'Pendidikan Agama Islam dan Budi Pekerti';
   if (mapelKey === 'seni1') return cfg.seni1Name || 'Seni Rupa';
   if (mapelKey === 'seni2') return cfg.seni2Name || 'Seni Musik';
@@ -3189,7 +3190,7 @@ function getMapelDisplayName(mapelKey) {
 }
 
 function isMapelActiveInConfig(mapelKey) {
-  const cfg = APP_STATE.mapelConfig || {};
+  const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
   if (mapelKey === 'seni2') return !!cfg.seni2Active;
   if (mapelKey === 'koding') return !!cfg.kodingActive;
   if (mapelKey === 'mulok1') return !!cfg.mulok1Active;
@@ -3199,7 +3200,7 @@ function isMapelActiveInConfig(mapelKey) {
 }
 
 function getMapelTabLabel(m) {
-  const cfg = APP_STATE.mapelConfig || {};
+  const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
   if (m.key === 'seni1') return '10a ' + (cfg.seni1Name || 'Seni Rupa');
   if (m.key === 'seni2') return '10b ' + (cfg.seni2Name || 'Seni Musik');
   if (m.key === 'koding') return '11 ' + (cfg.kodingName || 'Koding');
