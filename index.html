@@ -664,7 +664,7 @@ const ROLE_LABELS = {
   guru: 'Guru Mapel',
   walikelas: 'Wali Kelas',
   guru_kqt: 'Guru KQT',
-  guru_fiqih: 'Guru Fiqih Praktis',
+  guru_fiqih: 'Guru Fiqih Praktis & Adab (FPAI)',
   pembina_osis: 'Pembina OSIS',
   koordinator: 'Koord. Kokurikuler',
   pembina_ekskul: 'Pembina Ekstrakurikuler'
@@ -952,10 +952,9 @@ const KEISLAMAN_FIQIH_LABELS = [
 ];
 
 const KEISLAMAN_ADAB_LABELS = [
-  { key: 'ortu',       label: 'Adab kepada Orang Tua' },
-  { key: 'guru',       label: 'Adab kepada Guru' },
-  { key: 'sebaya',     label: 'Adab Pergaulan Sebaya' },
-  { key: 'masyarakat', label: 'Adab Bermasyarakat' }
+  { key: 'ortu',   label: 'Adab kepada Orang Tua' },
+  { key: 'guru',   label: 'Adab kepada Guru' },
+  { key: 'sebaya', label: 'Adab Pergaulan Sebaya' }
 ];
 
 const KEISLAMAN_IBADAH_LABELS = [
@@ -967,6 +966,8 @@ const KEISLAMAN_IBADAH_LABELS = [
 function getDefaultKeislamanConfig() {
   return {
     autoDesc: true,
+    kqtMapelKey: '',
+    fpaiMapelKey: '',
     subtitle: "Capaian Kecakapan Al-Qur'an Terpadu (KQT), Fikih Praktis & Adab Islami, serta Pembiasaan Ibadah Harian",
     tpKQT: {
       VII: [
@@ -999,8 +1000,7 @@ function getDefaultKeislamanConfig() {
     tpAdab: [
       "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
       "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
-      "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai.",
-      "menerapkan etika berpakaian syar'i, bertutur kata sopan, dan menjaga ketertiban di lingkungan masyarakat setempat."
+      "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai."
     ]
   };
 }
@@ -1018,7 +1018,8 @@ function getKeislamanConfig() {
   });
   if (!cfg.targetHafalan) cfg.targetHafalan = cloneObj(def.targetHafalan);
   if (!Array.isArray(cfg.tpFiqih) || cfg.tpFiqih.length < 4) cfg.tpFiqih = [...def.tpFiqih];
-  if (!Array.isArray(cfg.tpAdab) || cfg.tpAdab.length < 4) cfg.tpAdab = [...def.tpAdab];
+  if (!Array.isArray(cfg.tpAdab) || cfg.tpAdab.length < 3) cfg.tpAdab = [...def.tpAdab];
+  if (cfg.tpAdab.length > 3) cfg.tpAdab = cfg.tpAdab.slice(0, 3);
   if (typeof cfg.autoDesc !== 'boolean') cfg.autoDesc = true;
   if (!cfg.subtitle) cfg.subtitle = def.subtitle;
   return cfg;
@@ -1037,11 +1038,79 @@ function getKeislamanPembukaUmum(val) {
   return 'Perlu bimbingan lebih lanjut dalam';
 }
 
-function calcKQTPredAndDesc(val, idx, jenjang) {
-  const n = parseKeislamanNum(val);
+function detectKeislamanSourceMapels() {
+  const cfg = getKeislamanConfig();
+  const activeMapels = MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
+  let kqtKey = cfg.kqtMapelKey && activeMapels.some(m => m.key === cfg.kqtMapelKey) ? cfg.kqtMapelKey : '';
+  let fpaiKey = cfg.fpaiMapelKey && activeMapels.some(m => m.key === cfg.fpaiMapelKey) ? cfg.fpaiMapelKey : '';
+
+  if (!kqtKey) {
+    const foundKqt = activeMapels.find(m => m.key !== 'agama_islam' && /(kqt|qur'?an|quran|tahfidz|tahsin|kitabah)/i.test(getMapelDisplayName(m.key)));
+    if (foundKqt) kqtKey = foundKqt.key;
+  }
+  if (!fpaiKey) {
+    const foundFpai = activeMapels.find(m => m.key !== 'agama_islam' && /(fpai|fiqih|fikih|adab)/i.test(getMapelDisplayName(m.key)));
+    if (foundFpai) fpaiKey = foundFpai.key;
+  }
+  return { kqtKey, fpaiKey };
+}
+
+function avgTwoTP(tpArr, idxA, idxB) {
+  const a = Array.isArray(tpArr) ? parseKeislamanNum(tpArr[idxA]) : null;
+  const b = Array.isArray(tpArr) ? parseKeislamanNum(tpArr[idxB]) : null;
+  if (a !== null && b !== null) return Math.round((a + b) / 2);
+  if (a !== null) return Math.round(a);
+  if (b !== null) return Math.round(b);
+  return '';
+}
+
+function singleTPVal(tpArr, idx) {
+  const v = Array.isArray(tpArr) ? parseKeislamanNum(tpArr[idx]) : null;
+  return v !== null ? Math.round(v) : '';
+}
+
+function getEffectiveKQTTPText(idx, jenjang) {
   const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  const tp = (cfg.tpKQT[j] && cfg.tpKQT[j][idx]) ? cfg.tpKQT[j][idx] : '';
+  const { kqtKey } = detectKeislamanSourceMapels();
+  if (kqtKey && typeof getTPListForJenjang === 'function') {
+    const mapelTps = getTPListForJenjang(kqtKey, j);
+    const t1 = (mapelTps[idx * 2] || '').trim();
+    const t2 = (mapelTps[idx * 2 + 1] || '').trim();
+    if (t1 && t2) return `${lowerFirstChar(t1)} serta ${lowerFirstChar(t2)}.`;
+    if (t1) return `${lowerFirstChar(t1)}.`;
+    if (t2) return `${lowerFirstChar(t2)}.`;
+  }
+  return (cfg.tpKQT[j] && cfg.tpKQT[j][idx]) ? cfg.tpKQT[j][idx] : '';
+}
+
+function getEffectiveFiqihTPText(idx, jenjang) {
+  const cfg = getKeislamanConfig();
+  const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
+  const { fpaiKey } = detectKeislamanSourceMapels();
+  if (fpaiKey && typeof getTPListForJenjang === 'function') {
+    const mapelTps = getTPListForJenjang(fpaiKey, j);
+    const t = (mapelTps[idx] || '').trim();
+    if (t) return `${lowerFirstChar(t)}.`;
+  }
+  return cfg.tpFiqih[idx] || '';
+}
+
+function getEffectiveAdabTPText(idx, jenjang) {
+  const cfg = getKeislamanConfig();
+  const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
+  const { fpaiKey } = detectKeislamanSourceMapels();
+  if (fpaiKey && typeof getTPListForJenjang === 'function') {
+    const mapelTps = getTPListForJenjang(fpaiKey, j);
+    const t = (mapelTps[4 + idx] || '').trim();
+    if (t) return `${lowerFirstChar(t)}.`;
+  }
+  return cfg.tpAdab[idx] || '';
+}
+
+function calcKQTPredAndDesc(val, idx, jenjang) {
+  const n = parseKeislamanNum(val);
+  const tp = getEffectiveKQTTPText(idx, jenjang);
   if (n === null) return { pred: '-', desc: '' };
   let pred = 'Maqbul (D)';
   let pembuka = 'Perlu bimbingan lebih lanjut dalam';
@@ -1051,10 +1120,9 @@ function calcKQTPredAndDesc(val, idx, jenjang) {
   return { pred, desc: tp ? `${pembuka} ${tp}` : '' };
 }
 
-function calcFiqihPredAndDesc(val, idx) {
+function calcFiqihPredAndDesc(val, idx, jenjang = 'VII') {
   const n = parseKeislamanNum(val);
-  const cfg = getKeislamanConfig();
-  const tp = cfg.tpFiqih[idx] || '';
+  const tp = getEffectiveFiqihTPText(idx, jenjang);
   const meta = KEISLAMAN_FIQIH_LABELS[idx] || { target: 'Kelas VII–IX' };
   if (n === null) {
     return { pred: '-', desc: `Dijadwalkan pada jenjang ${meta.target} (belum dinilai pada semester ini).` };
@@ -1067,10 +1135,9 @@ function calcFiqihPredAndDesc(val, idx) {
   return { pred, desc: tp ? `${status} ${getKeislamanPembukaUmum(n)} ${tp}` : status };
 }
 
-function calcAdabPredAndDesc(val, idx) {
+function calcAdabPredAndDesc(val, idx, jenjang = 'VII') {
   const n = parseKeislamanNum(val);
-  const cfg = getKeislamanConfig();
-  const tp = cfg.tpAdab[idx] || '';
+  const tp = getEffectiveAdabTPText(idx, jenjang);
   if (n === null) return { pred: '-', desc: '' };
   let pred = 'D (Perlu Bimbingan)';
   if (n >= 90) pred = 'A (Sangat Baik)';
@@ -1110,7 +1177,6 @@ function createEmptyKeislamanRecord(jenjang = 'VII') {
       { nilai: '', desc: '' }
     ],
     adab: [
-      { nilai: '', desc: '' },
       { nilai: '', desc: '' },
       { nilai: '', desc: '' },
       { nilai: '', desc: '' }
@@ -1169,8 +1235,8 @@ function createPresetKeislamanRecord(jenjang = 'VII') {
     });
   }
 
-  [92, 90, 85, 84].forEach((v, i) => {
-    const c = calcAdabPredAndDesc(v, i);
+  [92, 90, 85].forEach((v, i) => {
+    const c = calcAdabPredAndDesc(v, i, j);
     rec.adab[i] = { nilai: v, desc: c.desc };
   });
 
@@ -1202,7 +1268,7 @@ function normalizeKeislamanRecord(raw, jenjang = 'VII') {
       murajaah: h.murajaah !== undefined ? String(h.murajaah) : ''
     },
     fiqih: normArr(raw.fiqih, 4),
-    adab: normArr(raw.adab, 4),
+    adab: normArr(raw.adab, 3),
     ibadah: normArr(raw.ibadah, 3),
     catatan: raw.catatan !== undefined ? String(raw.catatan) : ''
   };
@@ -1230,10 +1296,55 @@ function getKeislamanRecord(studentId, semNum = null) {
   if (!bundle.keislamanNilai || typeof bundle.keislamanNilai !== 'object') {
     bundle.keislamanNilai = {};
   }
-  if (!bundle.keislamanNilai[studentId]) {
-    return createEmptyKeislamanRecord(j);
+  const rec = bundle.keislamanNilai[studentId]
+    ? normalizeKeislamanRecord(bundle.keislamanNilai[studentId], j)
+    : createEmptyKeislamanRecord(j);
+
+  const cfg = getKeislamanConfig();
+  const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
+
+  // Auto-tarik A. KQT: Kitabah = avg(TP1,TP2), Tahsin = avg(TP3,TP4), Tahfidz = avg(TP5,TP6)
+  if (kqtKey && bundle.scores && bundle.scores[kqtKey] && bundle.scores[kqtKey][studentId]) {
+    const kqtTp = bundle.scores[kqtKey][studentId].tp || [];
+    const autoKqt = [
+      avgTwoTP(kqtTp, 0, 1),
+      avgTwoTP(kqtTp, 2, 3),
+      avgTwoTP(kqtTp, 4, 5)
+    ];
+    autoKqt.forEach((v, i) => {
+      if (v !== '') {
+        rec.kqt[i].nilai = v;
+        if (cfg.autoDesc || !rec.kqt[i].desc) {
+          rec.kqt[i].desc = calcKQTPredAndDesc(v, i, j).desc;
+        }
+      }
+    });
   }
-  return normalizeKeislamanRecord(bundle.keislamanNilai[studentId], j);
+
+  // Auto-tarik B. Fikih Praktis (TP1-TP4) & C. Adab Islami (TP5-TP7) dari Mapel FPAI
+  if (fpaiKey && bundle.scores && bundle.scores[fpaiKey] && bundle.scores[fpaiKey][studentId]) {
+    const fpaiTp = bundle.scores[fpaiKey][studentId].tp || [];
+    for (let i = 0; i < 4; i++) {
+      const v = singleTPVal(fpaiTp, i);
+      if (v !== '') {
+        rec.fiqih[i].nilai = v;
+        if (cfg.autoDesc || !rec.fiqih[i].desc) {
+          rec.fiqih[i].desc = calcFiqihPredAndDesc(v, i, j).desc;
+        }
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const v = singleTPVal(fpaiTp, 4 + i);
+      if (v !== '') {
+        rec.adab[i].nilai = v;
+        if (cfg.autoDesc || !rec.adab[i].desc) {
+          rec.adab[i].desc = calcAdabPredAndDesc(v, i, j).desc;
+        }
+      }
+    }
+  }
+
+  return rec;
 }
 
 function ensureKeislamanRecord(studentId, semNum = null) {
@@ -3315,7 +3426,7 @@ function getAllowedClasses(forMapelKey = null) {
     return all;
   }
   if (CURRENT_USER.role === 'guru') {
-    if (CURRENT_USER.keislamanAccess && (CURRENT_VIEW === 'keislaman' || CURRENT_VIEW === 'raporkeislaman')) {
+    if (canInputKeislaman(CURRENT_USER) && (CURRENT_VIEW === 'keislaman' || CURRENT_VIEW === 'raporkeislaman')) {
       return all;
     }
     const targetMapel = forMapelKey || (CURRENT_VIEW === 'nilai' ? ACTIVE_NILAI_MAPEL : null);
@@ -3559,11 +3670,37 @@ function canExportMapelNilai(mapelKey = null) {
   return false;
 }
 
-function canAccessKeislaman(user = CURRENT_USER) {
+function isAutoKeislamanGuru(user = CURRENT_USER) {
   if (!user) return false;
-  if (['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(user.role)) return true;
-  if (user.role === 'guru' && user.keislamanAccess) return true;
+  if (['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(user.role)) return true;
+  if (user.keislamanAccess) return true;
+  const kwRegex = /(kqt|fpai|fiqih|fikih|qur'?an|quran|tahfidz|tahsin|kitabah|adab|keislaman|osis)/i;
+  const textToCheck = `${user.username || ''} ${user.nama || ''}`;
+  if (kwRegex.test(textToCheck)) return true;
+  if (Array.isArray(user.mapels) && user.mapels.length > 0) {
+    for (const mk of user.mapels) {
+      const mName = typeof getMapelDisplayName === 'function' ? getMapelDisplayName(mk) : mk;
+      if (kwRegex.test(String(mName || ''))) return true;
+    }
+  }
   return false;
+}
+
+function canInputKeislaman(user = CURRENT_USER) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'walikelas') return false;
+  return isAutoKeislamanGuru(user);
+}
+
+function canPrintKeislaman(user = CURRENT_USER) {
+  if (!user) return false;
+  if (user.role === 'admin' || user.role === 'walikelas') return true;
+  return isAutoKeislamanGuru(user);
+}
+
+function canAccessKeislaman(user = CURRENT_USER) {
+  return canInputKeislaman(user) || canPrintKeislaman(user);
 }
 
 function getAllowedNavIds() {
@@ -3577,14 +3714,14 @@ function getAllowedNavIds() {
   }
   if (role === 'guru') {
     const guruNav = ['dashboard', 'tp', 'kktp', 'nilai', 'auditlog'];
-    if (CURRENT_USER.keislamanAccess) {
+    if (canInputKeislaman(CURRENT_USER)) {
       guruNav.push('keislaman', 'raporkeislaman');
     }
     return guruNav;
   }
   if (role === 'walikelas') {
     return [
-      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'keislaman', 'auditlog',
+      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'auditlog',
       'rekap', 'rapor1', 'rapor2', 'raporkeislaman', 'identitas', 'ketdiri', 'mutasi',
       'cover', 'label', 'bukuinduk', 'leger', 'penerimaan', 'grafik', 'cetakmasal'
     ];
@@ -3948,7 +4085,7 @@ function renderMapelCompletionMonitor(clsName, classStudents) {
           </div>
           <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${totalStudents > 0 && filledCatatan === totalStudents ? 'bg-emerald-100 text-emerald-800' : 'bg-white text-emerald-800 border border-emerald-200'}">${totalStudents > 0 && filledCatatan === totalStudents ? 'Lengkap' : 'Cek'}</span>
         </div>
-        <div onclick="navigate('keislaman')" class="cursor-pointer p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 flex items-center justify-between">
+        <div onclick="navigate(canInputKeislaman() ? 'keislaman' : 'raporkeislaman')" class="cursor-pointer p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 flex items-center justify-between">
           <div>
             <div class="text-[11px] font-bold text-emerald-950"><i class="fa-solid fa-mosque mr-1"></i> Kekhasan Keislaman</div>
             <div class="text-[10px] text-emerald-800">Terisi: <strong>${filledKeislaman} / ${totalStudents}</strong> siswa</div>
@@ -4000,7 +4137,7 @@ function renderDashboard(container) {
           </div>
         </div>
 
-        ${CURRENT_USER.keislamanAccess ? `
+        ${canInputKeislaman(CURRENT_USER) ? `
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-emerald-900">
             <div class="font-extrabold text-sm"><i class="fa-solid fa-mosque text-emerald-700 mr-1.5"></i>Akses Rapor Kekhasan Keislaman Aktif (Semua Rombel)</div>
@@ -4294,7 +4431,6 @@ function renderDashboard(container) {
                 <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</button>
                 <button onclick="navigate('kehadiran')" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4"></i> Kehadiran & Catatan</button>
                 <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
-                <button onclick="navigate('keislaman')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-mosque w-4"></i> Kekhasan Keislaman</button>
                 <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="navigate('dpl')" class="py-2 px-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 text-xs font-bold text-center"><i class="fa-solid fa-lightbulb mr-1"></i> Tema DPL</button>
@@ -8802,8 +8938,8 @@ function renderGrafikPrestasi(container) {
    23B. MODUL INPUT & CETAK RAPOR KEKHASAN KEISLAMAN (TERINTEGRASI KMPM)
    ========================================================================= */
 function renderPenilaianKeislaman(container) {
-  if (!canAccessKeislaman()) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS</strong>.</div>`;
+  if (!canInputKeislaman()) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses penginputan ditolak. Penginputan nilai Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis & Adab Islami (FPAI), dan Pembina OSIS</strong>. Wali Kelas hanya memiliki akses cetak pada menu <strong>11b. Rapor Kekhasan Keislaman</strong>.</div>`;
     return;
   }
   const activeCls = getActiveClassObj();
@@ -8945,7 +9081,7 @@ function renderPenilaianKeislaman(container) {
                 <tbody>
                   ${KEISLAMAN_FIQIH_LABELS.map((item, i) => {
                     const row = rec.fiqih[i] || { nilai: '', desc: '' };
-                    const calc = calcFiqihPredAndDesc(row.nilai, i);
+                    const calc = calcFiqihPredAndDesc(row.nilai, i, jenjang);
                     return `
                       <tr class="border-b border-slate-200">
                         <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
@@ -8988,7 +9124,7 @@ function renderPenilaianKeislaman(container) {
                 <tbody>
                   ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
                     const row = rec.adab[i] || { nilai: '', desc: '' };
-                    const calc = calcAdabPredAndDesc(row.nilai, i);
+                    const calc = calcAdabPredAndDesc(row.nilai, i, jenjang);
                     return `
                       <tr class="border-b border-slate-200">
                         <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
@@ -9135,6 +9271,29 @@ function renderPenilaianKeislaman(container) {
     tabContentHtml = `
       <div class="space-y-4">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
+          <div class="font-bold text-emerald-900 text-sm"><i class="fa-solid fa-link text-emerald-700 mr-1.5"></i> Sumber Tarik Nilai Otomatis dari Mapel Intrakurikuler / Mulok</div>
+          <p class="text-[11px] text-slate-500">Nilai <strong>KQT</strong> ditarik otomatis dari rata-rata <strong>TP1–TP2 (Kitabah), TP3–TP4 (Tahsin), TP5–TP6 (Tahfidz)</strong>. Nilai <strong>Fikih Praktis (TP1–TP4)</strong> &amp; <strong>Adab Islami (TP5–TP7)</strong> ditarik otomatis dari Mapel FPAI sesuai TP jenjang kelasnya.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Sumber Mapel KQT (Kecakapan Al-Qur'an Terpadu)</label>
+              <select onchange="APP_STATE.keislamanConfig.kqtMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
+                <option value="">-- Deteksi Otomatis (Nama Mapel KQT / Qur'an) --</option>
+                ${MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key)).map(m => `<option value="${m.key}" ${cfg.kqtMapelKey === m.key ? 'selected' : ''}>${escapeHtml(getMapelTabLabel(m))} — ${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
+              </select>
+              <div class="text-[10px] text-emerald-700 mt-1">Terdeteksi aktif: <strong>${escapeHtml(detectKeislamanSourceMapels().kqtKey ? getMapelDisplayName(detectKeislamanSourceMapels().kqtKey) : 'Belum terdeteksi (pilih manual di atas)')}</strong></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Sumber Mapel FPAI (Fikih Praktis &amp; Adab Islami)</label>
+              <select onchange="APP_STATE.keislamanConfig.fpaiMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-teal-300 bg-teal-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
+                <option value="">-- Deteksi Otomatis (Nama Mapel FPAI / Fikih / Adab) --</option>
+                ${MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key)).map(m => `<option value="${m.key}" ${cfg.fpaiMapelKey === m.key ? 'selected' : ''}>${escapeHtml(getMapelTabLabel(m))} — ${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
+              </select>
+              <div class="text-[10px] text-teal-700 mt-1">Terdeteksi aktif: <strong>${escapeHtml(detectKeislamanSourceMapels().fpaiKey ? getMapelDisplayName(detectKeislamanSourceMapels().fpaiKey) : 'Belum terdeteksi (pilih manual di atas)')}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
           <div class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-gear text-emerald-700 mr-1.5"></i> Pengaturan Subjudul & Target Hafalan Juz 30 per Jenjang</div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Subjudul Kop Rapor Kekhasan Keislaman</label>
@@ -9240,10 +9399,10 @@ function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
     const c = calcKQTPredAndDesc(cleanVal, idx, jenjang);
     pred = c.pred; autoDesc = c.desc;
   } else if (group === 'fiqih') {
-    const c = calcFiqihPredAndDesc(cleanVal, idx);
+    const c = calcFiqihPredAndDesc(cleanVal, idx, jenjang);
     pred = c.pred; autoDesc = c.desc;
   } else if (group === 'adab') {
-    const c = calcAdabPredAndDesc(cleanVal, idx);
+    const c = calcAdabPredAndDesc(cleanVal, idx, jenjang);
     pred = c.pred; autoDesc = c.desc;
   } else if (group === 'ibadah') {
     pred = calcIbadahPred(cleanVal);
@@ -9335,7 +9494,7 @@ function exportKeislamanExcel() {
     'No', 'NIS', 'Nama Siswa',
     'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Hafalan', 'Status Tasmi',
     'Fikih Thaharah', 'Fikih Shalat', 'Tawasul & Tahlil', 'Fikih Janaiz',
-    'Adab Ortu', 'Adab Guru', 'Adab Sebaya', 'Adab Masyarakat',
+    'Adab Ortu', 'Adab Guru', 'Adab Sebaya',
     'Salat Zuhur (%)', 'Salat Duha (%)', 'Tadarus (%)', 'Catatan Pembimbing'
   ];
   const rows = getActiveClassStudents().map((st, idx) => {
@@ -9344,7 +9503,7 @@ function exportKeislamanExcel() {
       idx + 1, st.nis || '', st.nama || '',
       r.kqt[0].nilai, r.kqt[1].nilai, r.kqt[2].nilai, r.hafalan.capaian, r.hafalan.tasmi,
       r.fiqih[0].nilai, r.fiqih[1].nilai, r.fiqih[2].nilai, r.fiqih[3].nilai,
-      r.adab[0].nilai, r.adab[1].nilai, r.adab[2].nilai, r.adab[3].nilai,
+      r.adab[0].nilai, r.adab[1].nilai, r.adab[2].nilai,
       r.ibadah[0].nilai, r.ibadah[1].nilai, r.ibadah[2].nilai, r.catatan
     ];
   });
@@ -9491,7 +9650,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
           <tbody>
             ${KEISLAMAN_FIQIH_LABELS.map((item, i) => {
               const row = rec.fiqih[i] || { nilai: '', desc: '' };
-              const calc = calcFiqihPredAndDesc(row.nilai, i);
+              const calc = calcFiqihPredAndDesc(row.nilai, i, jenjang);
               const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
               return `
                 <tr>
@@ -9538,7 +9697,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
           <tbody>
             ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
               const row = rec.adab[i] || { nilai: '', desc: '' };
-              const calc = calcAdabPredAndDesc(row.nilai, i);
+              const calc = calcAdabPredAndDesc(row.nilai, i, jenjang);
               const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
               return `
                 <tr>
@@ -9631,8 +9790,8 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
 }
 
 function renderCetakRaporKeislaman(container) {
-  if (!canAccessKeislaman()) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS</strong>.</div>`;
+  if (!canPrintKeislaman()) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Cetak Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru FPAI, Pembina OSIS, dan Wali Kelas</strong>.</div>`;
     return;
   }
   const classStudents = getActiveClassStudents();
@@ -9660,9 +9819,9 @@ function renderCetakRaporKeislaman(container) {
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+        ${canInputKeislaman() ? `<button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
           <i class="fa-solid fa-pen-to-square text-emerald-700"></i> Edit Nilai
-        </button>
+        </button>` : ''}
         ${canAccessKeislaman() ? `
         <button type="button" onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow flex items-center gap-2">
           <i class="fa-solid fa-print"></i> Cetak Rapor Keislaman (2 Hal A4)
