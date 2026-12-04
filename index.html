@@ -663,6 +663,9 @@ const ROLE_LABELS = {
   admin: 'Admin / Operator',
   guru: 'Guru Mapel',
   walikelas: 'Wali Kelas',
+  guru_kqt: 'Guru KQT',
+  guru_fiqih: 'Guru Fiqih Praktis',
+  pembina_osis: 'Pembina OSIS',
   koordinator: 'Koord. Kokurikuler',
   pembina_ekskul: 'Pembina Ekstrakurikuler'
 };
@@ -748,6 +751,9 @@ function getDefaultUsers() {
     { id: 'u_wali8a', username: 'wali_8a',        password: 'wali123',   nama: 'Wali Kelas VIII-A, S.Pd.',  role: 'walikelas',      mapels: [],              kelas: 'VIII-A', classes: [],                 ekskuls: [], niy: '19900514 20230422 2 002' },
     { id: 'u_mtk',    username: 'guru_mtk',       password: 'guru123',   nama: 'Guru Matematika, S.Pd.',    role: 'guru',           mapels: ['mtk'],         kelas: '',       classes: ['VII-A', 'VII-B'], assignments: { mtk: ['VII-A', 'VII-B'] }, ekskuls: [], niy: '' },
     { id: 'u_pai',    username: 'guru_pai',       password: 'guru123',   nama: 'Guru PAI BP, S.Pd.I.',      role: 'guru',           mapels: ['agama_islam'], kelas: '',       classes: [],                 assignments: { agama_islam: [] },         ekskuls: [], niy: '' },
+    { id: 'u_kqt',    username: 'guru_kqt',       password: 'kqt123',    nama: 'Guru KQT, S.Pd.I.',         role: 'guru_kqt',       mapels: [],              kelas: '',       classes: [],                 ekskuls: [], niy: '', keislamanAccess: true },
+    { id: 'u_fiqih',  username: 'guru_fiqih',     password: 'fiqih123',  nama: 'Guru Fiqih Praktis, S.Pd.I.', role: 'guru_fiqih',   mapels: [],              kelas: '',       classes: [],                 ekskuls: [], niy: '', keislamanAccess: true },
+    { id: 'u_osis',   username: 'pembina_osis',   password: 'osis123',   nama: 'Pembina OSIS, S.Pd.',       role: 'pembina_osis',   mapels: [],              kelas: '',       classes: [],                 ekskuls: [], niy: '', keislamanAccess: true },
     { id: 'u_koku',   username: 'koordinator',    password: 'koku123',   nama: 'Koordinator Kokurikuler',   role: 'koordinator',    mapels: [],              kelas: '',       classes: [],                 ekskuls: [], niy: '' },
     { id: 'u_ekskul', username: 'pembina_ekskul', password: 'ekskul123', nama: 'Pembina Ekstrakurikuler',   role: 'pembina_ekskul', mapels: [],              kelas: '',       classes: [],                 ekskuls: [0, 1], niy: '' }
   ];
@@ -1829,7 +1835,8 @@ function normalizeState(parsed) {
       kelas: role === 'walikelas' ? kelas : '',
       classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? finalClasses : [],
       assignments: role === 'guru' ? normalizedAssignments : {},
-      ekskuls: role === 'pembina_ekskul' ? assignedEkskuls : []
+      ekskuls: role === 'pembina_ekskul' ? assignedEkskuls : [],
+      keislamanAccess: ['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role) ? true : !!u.keislamanAccess
     };
   });
 
@@ -3304,7 +3311,13 @@ function getAllowedClasses(forMapelKey = null) {
     const matched = all.filter(c => c.nama === assigned);
     return matched.length ? matched : (all.length ? [all[0]] : []);
   }
+  if (['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(CURRENT_USER.role)) {
+    return all;
+  }
   if (CURRENT_USER.role === 'guru') {
+    if (CURRENT_USER.keislamanAccess && (CURRENT_VIEW === 'keislaman' || CURRENT_VIEW === 'raporkeislaman')) {
+      return all;
+    }
     const targetMapel = forMapelKey || (CURRENT_VIEW === 'nilai' ? ACTIVE_NILAI_MAPEL : null);
     if (targetMapel && CURRENT_USER.assignments && Object.prototype.hasOwnProperty.call(CURRENT_USER.assignments, targetMapel)) {
       return getTeacherClassesForMapel(CURRENT_USER, targetMapel);
@@ -3546,16 +3559,26 @@ function canExportMapelNilai(mapelKey = null) {
   return false;
 }
 
+function canAccessKeislaman(user = CURRENT_USER) {
+  if (!user) return false;
+  if (['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(user.role)) return true;
+  if (user.role === 'guru' && user.keislamanAccess) return true;
+  return false;
+}
+
 function getAllowedNavIds() {
   if (!CURRENT_USER) return [];
   const role = CURRENT_USER.role;
   if (role === 'admin') {
     return NAV_GROUPS.flatMap(g => g.items.map(i => i.id));
   }
+  if (['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role)) {
+    return ['dashboard', 'keislaman', 'raporkeislaman'];
+  }
   if (role === 'guru') {
     const guruNav = ['dashboard', 'tp', 'kktp', 'nilai', 'auditlog'];
-    if (Array.isArray(CURRENT_USER.mapels) && CURRENT_USER.mapels.includes('agama_islam')) {
-      guruNav.push('keislaman');
+    if (CURRENT_USER.keislamanAccess) {
+      guruNav.push('keislaman', 'raporkeislaman');
     }
     return guruNav;
   }
@@ -3977,6 +4000,18 @@ function renderDashboard(container) {
           </div>
         </div>
 
+        ${CURRENT_USER.keislamanAccess ? `
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-emerald-900">
+            <div class="font-extrabold text-sm"><i class="fa-solid fa-mosque text-emerald-700 mr-1.5"></i>Akses Rapor Kekhasan Keislaman Aktif (Semua Rombel)</div>
+            <p class="text-[11px] text-emerald-700 mt-0.5">Anda juga memiliki izin untuk mengisi dan mencetak Rapor Kekhasan Keislaman di seluruh rombel.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigate('keislaman')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-pen-to-square mr-1"></i> Input Keislaman</button>
+            <button onclick="navigate('raporkeislaman')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Cetak Keislaman</button>
+          </div>
+        </div>` : ''}
+
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h4 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-book-open text-amber-600 mr-2"></i>Mata Pelajaran yang Anda Ampu (${allowedMapels.length})</h4>
@@ -4015,6 +4050,84 @@ function renderDashboard(container) {
               }).join('')}
             </div>
           ` : `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">Belum ada mata pelajaran yang ditugaskan pada akun Anda. Hubungi Admin Sekolah.</div>`}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role)) {
+    const allowedClasses = getAllowedClasses();
+    const activeCls = getActiveClassObj();
+    const displayActiveCls = formatKelasDisplayLabel(activeCls.nama);
+    const classStudents = getActiveClassStudents();
+    const filledCls = classStudents.filter(st => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id])).length;
+    const pctCls = classStudents.length ? Math.round((filledCls / classStudents.length) * 100) : 0;
+    const portalTitleMap = {
+      guru_kqt: 'Portal Guru KQT (Kecakapan Al-Qur\'an Terpadu)',
+      guru_fiqih: 'Portal Guru Fiqih Praktis',
+      pembina_osis: 'Portal Pembina OSIS'
+    };
+
+    container.innerHTML = `
+      <div class="max-w-5xl space-y-5">
+        <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-6 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs uppercase font-bold text-emerald-200 tracking-wider">${portalTitleMap[role]} • Rapor Kekhasan Keislaman</div>
+            <h3 class="text-xl font-extrabold mt-1">Selamat Datang, ${escapeHtml(CURRENT_USER.nama)}</h3>
+            <p class="text-xs text-emerald-100 mt-1">${escapeHtml(s.nama)} • Akses Penuh <strong>Semua Rombel (${allowedClasses.length} Kelas)</strong> • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-4 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-to-square"></i> Input Nilai Keislaman
+            </button>
+            <button onclick="navigate('raporkeislaman')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> Cetak Rapor Keislaman
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="text-xs font-bold text-slate-700 flex items-center justify-between">
+            <span><i class="fa-solid fa-layer-group text-emerald-600 mr-1.5"></i> Pilih Rombel / Kelas (Akses Semua Rombel)</span>
+            <span class="text-[11px] font-normal text-slate-500">Klik rombel untuk melihat & mengisi penilaian</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${allowedClasses.map(c => {
+              const isCur = c.nama === activeCls.nama;
+              const rombelStudents = APP_STATE.students.filter(st => st.kelas === c.nama);
+              const rombelFilled = rombelStudents.filter(st => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id])).length;
+              return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-emerald-700 text-white border-emerald-700 shadow' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'}">
+                Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] opacity-85">(${rombelFilled}/${rombelStudents.length})</span>
+              </button>`;
+            }).join('')}
+          </div>
+          <div class="pt-3 border-t border-slate-100 text-xs">
+            ${renderProgressBar(`Progres Penilaian Kekhasan Keislaman Kelas ${displayActiveCls} (${filledCls}/${classStudents.length} siswa)`, pctCls, 'bg-emerald-600')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="bg-white hover:border-emerald-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-user-pen"></i></div>
+            <div class="font-bold text-slate-800 text-xs">1. Input Per Siswa</div>
+            <p class="text-[11px] text-slate-500 mt-1">Input KQT, Hafalan Juz 30, Fikih Praktis, Adab Islami & Mutaba'ah Ibadah.</p>
+          </button>
+          <button onclick="KEISLAMAN_ACTIVE_TAB='rekap'; navigate('keislaman');" class="bg-white hover:border-teal-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-table"></i></div>
+            <div class="font-bold text-slate-800 text-xs">2. Rekap Kelas & Excel</div>
+            <p class="text-[11px] text-slate-500 mt-1">Lihat ringkasan nilai sekelas, isi preset jenjang & ekspor .xlsx.</p>
+          </button>
+          <button onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="bg-white hover:border-indigo-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-sliders"></i></div>
+            <div class="font-bold text-slate-800 text-xs">3. Bank TP Keislaman</div>
+            <p class="text-[11px] text-slate-500 mt-1">Sesuaikan redaksi TP KQT (VII/VIII/IX), Fikih Praktis, & Adab Islami.</p>
+          </button>
+          <button onclick="navigate('raporkeislaman')" class="bg-white hover:border-amber-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-star-and-crescent"></i></div>
+            <div class="font-bold text-slate-800 text-xs">4. Cetak Rapor (2 Hal A4)</div>
+            <p class="text-[11px] text-slate-500 mt-1">Pratinjau & cetak Rapor Kekhasan Keislaman Semester 1 / 2.</p>
+          </button>
         </div>
       </div>
     `;
@@ -4820,15 +4933,18 @@ function renderUserManagement(container) {
     admin: 'bg-rose-100 text-rose-800 border-rose-200',
     guru: 'bg-amber-100 text-amber-800 border-amber-200',
     walikelas: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    guru_kqt: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    guru_fiqih: 'bg-teal-100 text-teal-900 border-teal-300',
+    pembina_osis: 'bg-sky-100 text-sky-900 border-sky-300',
     koordinator: 'bg-purple-100 text-purple-800 border-purple-200',
-    pembina_ekskul: 'bg-teal-100 text-teal-800 border-teal-200'
+    pembina_ekskul: 'bg-cyan-100 text-cyan-800 border-cyan-200'
   };
 
   container.innerHTML = `
     <div class="space-y-5 max-w-6xl">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Manajemen Akun Login (Admin, Guru, Wali Kelas, Koord. Kokurikuler, Pembina Ekskul)</h3>
+          <h3 class="font-bold text-slate-800 text-sm">Manajemen Akun Login (Admin, Guru Mapel, Guru KQT, Guru Fiqih Praktis, Wali Kelas, Pembina OSIS, Koord. & Ekskul)</h3>
           <p class="text-xs text-slate-500">Buat dan atur username, password, Nomor Induk Yayasan (NIY) Wali Kelas, serta penugasan mata pelajaran.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -4864,8 +4980,10 @@ function renderUserManagement(container) {
                     <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${roleBadge[u.role] || 'bg-slate-100'}">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span>
                   </td>
                   <td class="p-2.5 text-[11px] text-slate-600 space-y-1">
-                    ${u.role === 'guru'
-                      ? (u.mapels && u.mapels.length
+                    ${['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(u.role)
+                      ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-mosque text-[9px]"></i> Rapor Kekhasan Keislaman — Semua Rombel</span>`
+                      : u.role === 'guru'
+                      ? ((u.mapels && u.mapels.length
                           ? u.mapels.map(mk => {
                               const clsList = (u.assignments && Array.isArray(u.assignments[mk])) ? u.assignments[mk] : (u.classes || []);
                               const clsText = clsList.length ? clsList.map(cn => formatKelasDisplayLabel(cn)).join(', ') : 'Semua Rombel';
@@ -4875,6 +4993,7 @@ function renderUserManagement(container) {
                               </div>`;
                             }).join('')
                           : '<span class="text-rose-500 italic">Mapel & Kelas belum dipilih</span>')
+                        + (u.keislamanAccess ? `<div class="mt-1"><span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-mosque text-[9px]"></i> + Akses Rapor Keislaman (Semua Rombel)</span></div>` : ''))
                       : u.role === 'walikelas'
                         ? `<div class="flex flex-wrap items-center gap-1.5">
                              <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(formatKelasDisplayLabel(u.kelas || '-'))}</span>
@@ -5073,6 +5192,7 @@ function toggleUserModalRoleFields(role) {
   document.getElementById('um_kelas_box')?.classList.toggle('hidden', role !== 'walikelas');
   document.getElementById('um_ekskul_box')?.classList.toggle('hidden', role !== 'pembina_ekskul');
   document.getElementById('um_multiclass_box')?.classList.toggle('hidden', !(role === 'koordinator' || role === 'pembina_ekskul'));
+  document.getElementById('um_keislaman_info_box')?.classList.toggle('hidden', !['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role));
 }
 
 function syncWaliModalNIYFromClass(kelasNama) {
@@ -5109,7 +5229,10 @@ function openUserModal(userId = null) {
           <select id="um_role" onchange="toggleUserModalRoleFields(this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin / Operator (Semua Fitur)</option>
             <option value="guru" ${u.role === 'guru' ? 'selected' : ''}>Guru Mata Pelajaran</option>
-            <option value="walikelas" ${u.role === 'walikelas' ? 'selected' : ''}>Wali Kelas (+ Kokurikuler & Cetak)</option>
+            <option value="walikelas" ${u.role === 'walikelas' ? 'selected' : ''}>Wali Kelas (Khusus Kelas Tugasnya)</option>
+            <option value="guru_kqt" ${u.role === 'guru_kqt' ? 'selected' : ''}>Guru KQT (Rapor Kekhasan Keislaman — Semua Rombel)</option>
+            <option value="guru_fiqih" ${u.role === 'guru_fiqih' ? 'selected' : ''}>Guru Fiqih Praktis (Rapor Kekhasan Keislaman — Semua Rombel)</option>
+            <option value="pembina_osis" ${u.role === 'pembina_osis' ? 'selected' : ''}>Pembina OSIS (Rapor Kekhasan Keislaman — Semua Rombel)</option>
             <option value="koordinator" ${u.role === 'koordinator' ? 'selected' : ''}>Koordinator Kokurikuler</option>
             <option value="pembina_ekskul" ${u.role === 'pembina_ekskul' ? 'selected' : ''}>Pembina Ekstrakurikuler</option>
           </select>
@@ -5121,6 +5244,13 @@ function openUserModal(userId = null) {
         <div>
           <label class="block font-bold text-slate-600 mb-1">Password Login</label>
           <input id="um_password" type="text" value="${escapeHtml(u.password)}" placeholder="Masukkan password..." class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
+        </div>
+      </div>
+
+      <div id="um_keislaman_info_box" class="${['guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(u.role) ? '' : 'hidden'} pt-2 border-t border-slate-200">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+          <div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-mosque text-emerald-700"></i> Akses Khusus Rapor Kekhasan Keislaman (Semua Rombel)</div>
+          <p class="text-[11px] text-emerald-800 mt-1">Akun dengan role ini dapat menginput, merekap, mengekspor, dan mencetak <strong>Rapor Kekhasan Keislaman</strong> untuk seluruh rombel (Kelas VII, VIII, dan IX).</p>
         </div>
       </div>
 
@@ -5141,6 +5271,10 @@ function openUserModal(userId = null) {
       </div>
 
       <div id="um_mapel_box" class="${u.role === 'guru' ? '' : 'hidden'} pt-2 border-t border-slate-200 space-y-2">
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+          <input id="um_keislaman_access" type="checkbox" ${u.keislamanAccess ? 'checked' : ''} class="rounded accent-emerald-700">
+          <span class="text-[11px] font-bold text-emerald-900"><i class="fa-solid fa-mosque mr-1 text-emerald-700"></i> Berikan Akses Rapor Kekhasan Keislaman (Semua Rombel) — khusus jika guru mapel ini merangkap Guru KQT / Fiqih Praktis / Pembina OSIS</span>
+        </label>
         <div>
           <label class="block font-bold text-slate-700">Pilih Mata Pelajaran & Kelas yang Diampu Guru Ini:</label>
           <p class="text-[11px] text-slate-500">Centang mapel lalu pilih kelas/rombelnya (kosongkan centang kelas = semua rombel).</p>
@@ -5259,6 +5393,11 @@ function saveUserModal(id, isEdit) {
     return;
   }
 
+  const keislamanCb = document.getElementById('um_keislaman_access');
+  const keislamanAccess = ['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role)
+    ? true
+    : (role === 'guru' && keislamanCb ? !!keislamanCb.checked : false);
+
   const obj = {
     id, nama, role, username, password,
     niy: role === 'walikelas' ? niy : '',
@@ -5266,7 +5405,8 @@ function saveUserModal(id, isEdit) {
     kelas,
     classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? classes : [],
     assignments: role === 'guru' ? assignments : {},
-    ekskuls: role === 'pembina_ekskul' ? ekskuls : []
+    ekskuls: role === 'pembina_ekskul' ? ekskuls : [],
+    keislamanAccess
   };
 
   if (role === 'walikelas' && kelas) {
@@ -8662,6 +8802,10 @@ function renderGrafikPrestasi(container) {
    23B. MODUL INPUT & CETAK RAPOR KEKHASAN KEISLAMAN (TERINTEGRASI KMPM)
    ========================================================================= */
 function renderPenilaianKeislaman(container) {
+  if (!canAccessKeislaman()) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS</strong>.</div>`;
+    return;
+  }
   const activeCls = getActiveClassObj();
   const displayCls = formatKelasDisplayLabel(activeCls.nama);
   const classStudents = getActiveClassStudents();
@@ -8710,7 +8854,7 @@ function renderPenilaianKeislaman(container) {
             ${!locked ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Jenjang ${escapeHtml(jenjang)}
             </button>` : ''}
-            ${canPrintRaporOrDocs() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            ${canAccessKeislaman() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-print"></i> Pratinjau Cetak
             </button>` : ''}
           </div>
@@ -8976,7 +9120,7 @@ function renderPenilaianKeislaman(container) {
                     <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(r.hafalan.tasmi || '-')}</td>
                     <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
                       <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Edit</button>
-                      ${canPrintRaporOrDocs() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
+                      ${canAccessKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
                     </td>
                   </tr>
                 `;
@@ -9182,8 +9326,8 @@ function applyKeislamanPresetToClass() {
 }
 
 function exportKeislamanExcel() {
-  if (!canExportSensitiveData()) {
-    showToast('Akses ditolak! Ekspor Rekap Keislaman hanya untuk Admin dan Wali Kelas.', 'error');
+  if (!canAccessKeislaman()) {
+    showToast('Akses ditolak! Ekspor Rekap Keislaman hanya untuk Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS.', 'error');
     return;
   }
   const clsName = formatKelasDisplayLabel(getActiveClassName());
@@ -9487,6 +9631,10 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
 }
 
 function renderCetakRaporKeislaman(container) {
+  if (!canAccessKeislaman()) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS</strong>.</div>`;
+    return;
+  }
   const classStudents = getActiveClassStudents();
   const st = classStudents[SELECTED_STUDENT_IDX];
   const semToPrint = KEISLAMAN_PRINT_SEM || Number(getActiveSemesterNum());
@@ -9515,7 +9663,7 @@ function renderCetakRaporKeislaman(container) {
         <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
           <i class="fa-solid fa-pen-to-square text-emerald-700"></i> Edit Nilai
         </button>
-        ${canPrintRaporOrDocs() ? `
+        ${canAccessKeislaman() ? `
         <button type="button" onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow flex items-center gap-2">
           <i class="fa-solid fa-print"></i> Cetak Rapor Keislaman (2 Hal A4)
         </button>` : ''}
