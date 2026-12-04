@@ -448,14 +448,28 @@
       font-weight: 700;
       text-decoration: underline;
     }
+    table.rk-print-shell {
+      width: 100%;
+      border-collapse: collapse;
+      border: none;
+    }
+    table.rk-print-shell > tbody > tr > td,
+    table.rk-print-shell > tfoot > tr > td {
+      border: none;
+      padding: 0;
+    }
+    .rk-footer-spacer {
+      height: 10mm;
+    }
     .rk-footer {
-      border-top: 1px solid #bbbbbb;
+      border-top: 1px solid #999999;
       padding-top: 3px;
-      margin-top: 6px;
+      margin-top: 10px;
       display: flex;
       justify-content: space-between;
       font-size: 7.6pt;
       color: #333333;
+      background: #ffffff;
     }
     @media print {
       .rk-section-title, .rk-sub-label {
@@ -472,6 +486,24 @@
       table.rk-table tr {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
+      }
+      table.rk-print-shell > tfoot {
+        display: table-footer-group !important;
+      }
+      /* Single-student print: pin footer to exact bottom margin of EVERY page */
+      #clean-print-portal:not(.is-mass-rk) .rk-footer {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        margin-top: 0 !important;
+        padding-top: 4px !important;
+        background: #ffffff !important;
+        z-index: 9999;
+      }
+      /* Mass print: each student's footer repeats at bottom of their own pages via tfoot */
+      #clean-print-portal.is-mass-rk .rk-footer-spacer {
+        height: auto !important;
       }
     }
   </style>
@@ -7807,13 +7839,17 @@ function prepareIsolatedPrintContainer() {
   const main = document.getElementById('main-content');
   if (!main) return false;
 
+  host.classList.remove('is-mass-rk');
   const docEls = main.querySelectorAll('.rapor-doc:not(.print-hide-section), .a4-sheet:not(.print-hide-section)');
   if (docEls.length > 0) {
+    let rkCount = 0;
     docEls.forEach(el => {
+      if (el.classList.contains('rk-doc')) rkCount++;
       const clone = el.cloneNode(true);
       clone.removeAttribute('id');
       host.appendChild(clone);
     });
+    if (rkCount > 1) host.classList.add('is-mass-rk');
     return true;
   }
 
@@ -9714,9 +9750,12 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
   const schoolTitleUpper = String(s.nama || 'SMP ISLAM TERPADU').toUpperCase();
 
   return `
-    <!-- RAPOR KEKHASAN KEISLAMAN (FLOWING OTOMATIS) -->
+    <!-- RAPOR KEKHASAN KEISLAMAN (FLOWING OTOMATIS + FOOTER BAWAH SETIAP HALAMAN) -->
     <div class="rapor-doc rk-doc print-page-break">
-      <div>
+      <table class="rk-print-shell">
+        <tbody>
+          <tr>
+            <td>
         <div class="rk-kop">
           <div class="rk-kop-logo">${logoHtml}</div>
           <div class="rk-kop-text">
@@ -9939,12 +9978,22 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
             </div>
           </div>
 
-          <div class="rk-footer">
-            <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
-            <span>${escapeHtml(st.nama)} &mdash; Kelas ${escapeHtml(displayClsName)} (${semText})</span>
-          </div>
         </div>
-      </div>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>
+              <div class="rk-footer-spacer"></div>
+              <div class="rk-footer">
+                <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
+                <span>${escapeHtml(st.nama)} &mdash; Kelas ${escapeHtml(displayClsName)} (${semText})</span>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   `;
 }
