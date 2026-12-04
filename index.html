@@ -264,208 +264,6 @@
       page-break-inside: avoid;
       break-inside: avoid;
     }
-
-    /* === RAPOR KEKHASAN KEISLAMAN (SCOPED FORMAL 2-PAGE A4) === */
-    .rk-page {
-      min-height: 297mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-family: Arial, Calibri, "Segoe UI", sans-serif;
-      font-size: 9.2pt;
-      line-height: 1.32;
-      color: #000000;
-    }
-    .rk-kop {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 7px;
-      border-bottom: 3px double #000000;
-      margin-bottom: 10px;
-    }
-    .rk-kop-logo {
-      width: 58px;
-      height: 58px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .rk-kop-logo img {
-      max-width: 58px;
-      max-height: 58px;
-      object-fit: contain;
-    }
-    .rk-kop-placeholder {
-      width: 54px;
-      height: 54px;
-      border: 1px solid #000000;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 7.2pt;
-      text-align: center;
-      line-height: 1.2;
-    }
-    .rk-kop-text {
-      flex: 1;
-      text-align: center;
-      padding-right: 58px;
-    }
-    .rk-kop-text h1 {
-      margin: 0;
-      font-size: 12.8pt;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-    .rk-kop-text .rk-kop-subtitle {
-      margin: 2px 0;
-      font-size: 8.3pt;
-      font-style: italic;
-    }
-    .rk-kop-text h2 {
-      margin: 1px 0 0 0;
-      font-size: 10.8pt;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-    .rk-identitas-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 2px 14px;
-      margin-bottom: 9px;
-      font-size: 9pt;
-    }
-    .rk-identitas-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    .rk-identitas-table td {
-      padding: 1.5px 2px;
-      vertical-align: top;
-      border: none;
-    }
-    .rk-identitas-table td.rk-label {
-      width: 122px;
-      white-space: nowrap;
-    }
-    .rk-identitas-table td.rk-sep {
-      width: 10px;
-      text-align: center;
-    }
-    .rk-section-title {
-      font-size: 9.3pt;
-      font-weight: 700;
-      margin: 9px 0 4px 0;
-      text-transform: uppercase;
-    }
-    .rk-section-title.rk-first {
-      margin-top: 0;
-    }
-    .rk-sub-label {
-      font-size: 8.8pt;
-      font-weight: 700;
-      margin: 6px 0 3px 0;
-    }
-    table.rk-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 8.8pt;
-      margin-bottom: 6px;
-      color: #000000;
-    }
-    table.rk-table th,
-    table.rk-table td {
-      border: 1px solid #000000;
-      padding: 3.8px 5.5px;
-      vertical-align: top;
-      color: #000000;
-    }
-    table.rk-table th {
-      background-color: #efefef;
-      font-weight: 700;
-      text-align: center;
-      vertical-align: middle;
-    }
-    .rk-elem-sub {
-      font-size: 7.8pt;
-      color: #222222;
-      display: block;
-      margin-top: 1px;
-    }
-    .rk-page2-header {
-      display: flex;
-      justify-content: space-between;
-      border-bottom: 1px solid #000000;
-      padding-bottom: 4px;
-      margin-bottom: 9px;
-      font-size: 8.8pt;
-    }
-    .rk-keterangan-box {
-      border: 1px solid #000000;
-      padding: 5px 8px;
-      font-size: 8pt;
-      line-height: 1.38;
-      margin: 7px 0 9px 0;
-      background-color: #fafafa;
-    }
-    .rk-keterangan-box p {
-      margin: 1.5px 0;
-    }
-    .rk-catatan-box {
-      border: 1px solid #000000;
-      padding: 6px 8px;
-      min-height: 46px;
-      font-size: 8.8pt;
-      margin-bottom: 9px;
-      text-align: justify;
-    }
-    .rk-ttd-section {
-      margin-top: 6px;
-      font-size: 9pt;
-    }
-    .rk-ttd-row-top {
-      display: flex;
-      justify-content: space-between;
-      padding: 0 16px;
-      margin-bottom: 10px;
-    }
-    .rk-ttd-col {
-      width: 235px;
-      text-align: left;
-    }
-    .rk-ttd-center-wrap {
-      display: flex;
-      justify-content: center;
-    }
-    .rk-ttd-space {
-      height: 48px;
-    }
-    .rk-ttd-name {
-      font-weight: 700;
-      text-decoration: underline;
-    }
-    .rk-footer {
-      border-top: 1px solid #bbbbbb;
-      padding-top: 3px;
-      margin-top: 6px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 7.6pt;
-      color: #333333;
-    }
-    @media print {
-      .rk-page {
-        min-height: 274mm !important;
-      }
-      table.rk-table tr {
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-    }
   </style>
 </head>
 <body class="antialiased">
@@ -928,319 +726,6 @@ function cloneObj(o) {
   return JSON.parse(JSON.stringify(o));
 }
 
-
-/* =========================================================================
-   1C. KONFIGURASI & MESIN RAPOR KEKHASAN KEISLAMAN (KQT, FIKIH, ADAB, IBADAH)
-   ========================================================================= */
-const KEISLAMAN_KQT_LABELS = [
-  { key: 'kitabah', label: "Kitabah Al-Qur'an" },
-  { key: 'tahsin',  label: 'Tahsin dan Tajwid' },
-  { key: 'tahfidz', label: "Tahfidz Al-Qur'an" }
-];
-
-const KEISLAMAN_FIQIH_LABELS = [
-  { key: 'thaharah', label: 'Fikih Thaharah', sub: '(Wudhu & Mandi Wajib)', target: 'Kelas VII' },
-  { key: 'shalat',   label: 'Fikih Ibadah Shalat', sub: '(Salat Fardu)', target: 'Kelas VII–VIII' },
-  { key: 'tahlil',   label: 'Amaliyah Tawasul dan Tahlil', sub: '', target: 'Kelas VIII (50%) & IX (100%)' },
-  { key: 'janaiz',   label: 'Fikih Janaiz', sub: '(Pemulasaraan Jenazah)', target: 'Kelas IX' }
-];
-
-const KEISLAMAN_ADAB_LABELS = [
-  { key: 'ortu',       label: 'Adab kepada Orang Tua' },
-  { key: 'guru',       label: 'Adab kepada Guru' },
-  { key: 'sebaya',     label: 'Adab Pergaulan Sebaya' },
-  { key: 'masyarakat', label: 'Adab Bermasyarakat' }
-];
-
-const KEISLAMAN_IBADAH_LABELS = [
-  { key: 'zuhur',   label: 'Salat Zuhur Berjamaah', defaultDesc: 'Bersegera mengambil wudhu, menempati shaf depan, dan mengikuti rangkaian salat berjamaah serta dzikir dengan tertib.' },
-  { key: 'duha',    label: 'Salat Duha Bersama',    defaultDesc: 'Rutin mengikuti pelaksanaan Salat Duha dan doa bersama dengan khusyuk serta tepat waktu.' },
-  { key: 'tadarus', label: "Tadarus Al-Qur'an",     defaultDesc: "Aktif menyimak dan membaca Al-Qur'an dengan suara jelas serta membawa mushaf pribadi secara konsisten." }
-];
-
-function getDefaultKeislamanConfig() {
-  return {
-    autoDesc: true,
-    subtitle: "Capaian Kecakapan Al-Qur'an Terpadu (KQT), Fikih Praktis & Adab Islami, serta Pembiasaan Ibadah Harian",
-    tpKQT: {
-      VII: [
-        "menguasai arah tarikan coretan huruf tunggal Alif–Ya serta penyambungan 2–3 huruf di awal, tengah, dan akhir kata sesuai kaidah Khat Naskhi.",
-        "menguasai Makharijul Huruf klaster Al-Jauf dan Al-Halq serta hukum Nun Sukun/Tanwin (Izhar, Idgham, Iqlab, Ikhfa) dengan bacaan tartil.",
-        "menghafal Surah An-Nas s.d. Surah Al-A'la (28 surah pendek) secara berurutan dengan lancar melalui Tasmi' berkala."
-      ],
-      VIII: [
-        "menulis kalimat Al-Qur'an menggunakan format buku garis tiga untuk membatasi proporsi huruf menggantung (Mim, Ra, Nun, Lam) sesuai kaidah Khat Naskhi.",
-        "menguasai hukum Mim Sukun (Ikhfa Syafawi, Idgham Mimi, Izhar Syafawi), Ghunnah Musyaddadah, serta variasi hukum Mad Thabi'i dan Mad Far'i.",
-        "menghafal Surah At-Tariq s.d. Surah 'Abasa (7 surah sedang–panjang) serta memelihara hafalan surah sebelumnya melalui Tasmi' berkala."
-      ],
-      IX: [
-        "menuliskan potongan ayat panjang secara presisi melalui metode Imla' (dikte) tanpa melihat teks mushaf sesuai kaidah Khat Naskhi.",
-        "menguasai hukum Al-Ta'rif, tingkatan Qolqolah, serta rambu penanda Waqaf dan Ibtida' dengan tempo bacaan tartil yang stabil.",
-        "menghafal Surah At-Takwir s.d. Surah An-Naba' (4 surah panjang utama) dan menuntaskan pengulangan akbar Juz 30 melalui uji sambung ayat acak."
-      ]
-    },
-    targetHafalan: {
-      VII:  "Surah An-Nas s.d. Surah Al-A'la (28 Surah Pendek)",
-      VIII: "Surah At-Tariq s.d. Surah 'Abasa (7 Surah Sedang–Panjang)",
-      IX:   "Surah At-Takwir s.d. An-Naba' & Pengulangan Akbar Juz 30"
-    },
-    tpFiqih: [
-      "mengidentifikasi tanda-tanda baligh serta mempraktikkan tata cara wudhu, tayamum, dan mandi wajib (adus) secara sah dan tertib menurut Madzhab Syafiiyah.",
-      "mendemonstrasikan gerakan dan bacaan salat fardu secara fasih, tertib, dan tuma'ninah, serta menyimulasikan salat berjamaah dan salat darurat/musafir.",
-      "menghafal tertib tawasul dan bacaan tahlil hingga doa penutup secara tartil serta menyimulasikannya sebagai pemimpin majelis dzikir.",
-      "mempraktikkan empat tahap pemulasaraan jenazah (memandikan, mengkafani, menyalatkan, dan menguburkan) sesuai ketentuan syariat."
-    ],
-    tpAdab: [
-      "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
-      "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
-      "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai.",
-      "menerapkan etika berpakaian syar'i, bertutur kata sopan, dan menjaga ketertiban di lingkungan masyarakat setempat."
-    ]
-  };
-}
-
-function getKeislamanConfig() {
-  const def = getDefaultKeislamanConfig();
-  if (!APP_STATE || !APP_STATE.keislamanConfig || typeof APP_STATE.keislamanConfig !== 'object') {
-    if (APP_STATE) APP_STATE.keislamanConfig = def;
-    return def;
-  }
-  const cfg = APP_STATE.keislamanConfig;
-  if (!cfg.tpKQT) cfg.tpKQT = cloneObj(def.tpKQT);
-  JENJANG_LIST.forEach(j => {
-    if (!Array.isArray(cfg.tpKQT[j]) || cfg.tpKQT[j].length < 3) cfg.tpKQT[j] = [...def.tpKQT[j]];
-  });
-  if (!cfg.targetHafalan) cfg.targetHafalan = cloneObj(def.targetHafalan);
-  if (!Array.isArray(cfg.tpFiqih) || cfg.tpFiqih.length < 4) cfg.tpFiqih = [...def.tpFiqih];
-  if (!Array.isArray(cfg.tpAdab) || cfg.tpAdab.length < 4) cfg.tpAdab = [...def.tpAdab];
-  if (typeof cfg.autoDesc !== 'boolean') cfg.autoDesc = true;
-  if (!cfg.subtitle) cfg.subtitle = def.subtitle;
-  return cfg;
-}
-
-function parseKeislamanNum(val) {
-  if (val === '' || val === null || val === undefined || String(val).trim() === '-') return null;
-  const n = Number(String(val).replace(',', '.').trim());
-  return isNaN(n) ? null : n;
-}
-
-function getKeislamanPembukaUmum(val) {
-  if (val >= 90) return 'Menunjukkan penguasaan yang sangat baik dalam';
-  if (val >= 80) return 'Menunjukkan penguasaan yang baik dalam';
-  if (val >= 70) return 'Cukup menguasai dalam';
-  return 'Perlu bimbingan lebih lanjut dalam';
-}
-
-function calcKQTPredAndDesc(val, idx, jenjang) {
-  const n = parseKeislamanNum(val);
-  const cfg = getKeislamanConfig();
-  const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  const tp = (cfg.tpKQT[j] && cfg.tpKQT[j][idx]) ? cfg.tpKQT[j][idx] : '';
-  if (n === null) return { pred: '-', desc: '' };
-  let pred = 'Maqbul (D)';
-  let pembuka = 'Perlu bimbingan lebih lanjut dalam';
-  if (n >= 86) { pred = 'Mumtaz (A)'; pembuka = 'Menunjukkan penguasaan yang sangat baik dalam'; }
-  else if (n >= 76) { pred = 'Jayyid Jiddan (B)'; pembuka = 'Menunjukkan penguasaan yang baik dalam'; }
-  else if (n >= 65) { pred = 'Jayyid (C)'; pembuka = 'Cukup menguasai dalam'; }
-  return { pred, desc: tp ? `${pembuka} ${tp}` : '' };
-}
-
-function calcFiqihPredAndDesc(val, idx) {
-  const n = parseKeislamanNum(val);
-  const cfg = getKeislamanConfig();
-  const tp = cfg.tpFiqih[idx] || '';
-  const meta = KEISLAMAN_FIQIH_LABELS[idx] || { target: 'Kelas VII–IX' };
-  if (n === null) {
-    return { pred: '-', desc: `Dijadwalkan pada jenjang ${meta.target} (belum dinilai pada semester ini).` };
-  }
-  let pred = 'D (Perlu Bimbingan)';
-  if (n >= 90) pred = 'A (Sangat Baik)';
-  else if (n >= 80) pred = 'B (Baik)';
-  else if (n >= 70) pred = 'C (Cukup)';
-  const status = n >= 70 ? '[Tuntas]' : '[Belum Tuntas]';
-  return { pred, desc: tp ? `${status} ${getKeislamanPembukaUmum(n)} ${tp}` : status };
-}
-
-function calcAdabPredAndDesc(val, idx) {
-  const n = parseKeislamanNum(val);
-  const cfg = getKeislamanConfig();
-  const tp = cfg.tpAdab[idx] || '';
-  if (n === null) return { pred: '-', desc: '' };
-  let pred = 'D (Perlu Bimbingan)';
-  if (n >= 90) pred = 'A (Sangat Baik)';
-  else if (n >= 80) pred = 'B (Baik)';
-  else if (n >= 70) pred = 'C (Cukup)';
-  return { pred, desc: tp ? `${getKeislamanPembukaUmum(n)} ${tp}` : '' };
-}
-
-function calcIbadahPred(val) {
-  const n = parseKeislamanNum(val);
-  if (n === null) return '-';
-  if (n >= 90) return 'Sangat Baik (Istiqamah)';
-  if (n >= 75) return 'Baik';
-  if (n >= 60) return 'Cukup';
-  return 'Kurang';
-}
-
-function createEmptyKeislamanRecord(jenjang = 'VII') {
-  const cfg = getDefaultKeislamanConfig();
-  const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  return {
-    kqt: [
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' }
-    ],
-    hafalan: {
-      target: cfg.targetHafalan[j] || '',
-      capaian: '',
-      tasmi: '',
-      murajaah: ''
-    },
-    fiqih: [
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' }
-    ],
-    adab: [
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' }
-    ],
-    ibadah: [
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' },
-      { nilai: '', desc: '' }
-    ],
-    catatan: ''
-  };
-}
-
-function createPresetKeislamanRecord(jenjang = 'VII') {
-  const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  const cfg = getDefaultKeislamanConfig();
-  const rec = createEmptyKeislamanRecord(j);
-  const kqtVals = j === 'IX' ? [90, 88, 92] : (j === 'VIII' ? [88, 84, 90] : [86, 84, 88]);
-  kqtVals.forEach((v, i) => {
-    const c = calcKQTPredAndDesc(v, i, j);
-    rec.kqt[i] = { nilai: v, desc: c.desc };
-  });
-
-  if (j === 'VII') {
-    rec.hafalan = {
-      target: cfg.targetHafalan.VII,
-      capaian: "Surah An-Nas s.d. Surah Ad-Dhuha (19 Surah)",
-      tasmi: 'Lulus Klaster 1',
-      murajaah: 'Konsisten murajaah mandiri 15 menit/hari sesuai Kartu Kendali KQT.'
-    };
-    [90, 84, '', ''].forEach((v, i) => {
-      const c = calcFiqihPredAndDesc(v, i);
-      rec.fiqih[i] = { nilai: v, desc: c.desc };
-    });
-  } else if (j === 'VIII') {
-    rec.hafalan = {
-      target: cfg.targetHafalan.VIII,
-      capaian: "Surah An-Nas s.d. Surah Al-Infithar (32 Surah)",
-      tasmi: 'Lulus Klaster 2',
-      murajaah: 'Konsisten murajaah mandiri 15 menit/hari sesuai Kartu Kendali KQT.'
-    };
-    [92, 86, 82, ''].forEach((v, i) => {
-      const c = calcFiqihPredAndDesc(v, i);
-      rec.fiqih[i] = { nilai: v, desc: c.desc };
-    });
-  } else {
-    rec.hafalan = {
-      target: cfg.targetHafalan.IX,
-      capaian: "Khatam Juz 30 (An-Nas s.d. An-Naba' — 37 Surah)",
-      tasmi: 'Lulus Syahadah Mutqin',
-      murajaah: 'Aktif menjaga hafalan Juz 30 melalui murajaah harian bersama orang tua.'
-    };
-    [92, 90, 88, 86].forEach((v, i) => {
-      const c = calcFiqihPredAndDesc(v, i);
-      rec.fiqih[i] = { nilai: v, desc: c.desc };
-    });
-  }
-
-  [92, 90, 85, 84].forEach((v, i) => {
-    const c = calcAdabPredAndDesc(v, i);
-    rec.adab[i] = { nilai: v, desc: c.desc };
-  });
-
-  [95, 90, 86].forEach((v, i) => {
-    rec.ibadah[i] = { nilai: v, desc: KEISLAMAN_IBADAH_LABELS[i].defaultDesc };
-  });
-
-  rec.catatan = "Alhamdulillah, Ananda menunjukkan perkembangan yang sangat baik pada pembelajaran Kecakapan Al-Qur'an Terpadu (KQT), Fikih Praktis, Adab Islami, serta kedisiplinan dalam pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk terus mendampingi murajaah hafalan Juz 30 minimal 15 menit setiap hari.";
-  return rec;
-}
-
-function normalizeKeislamanRecord(raw, jenjang = 'VII') {
-  const base = createEmptyKeislamanRecord(jenjang);
-  if (!raw || typeof raw !== 'object') return base;
-  const normArr = (arr, len) => Array.from({ length: len }, (_, i) => {
-    const item = (Array.isArray(arr) && arr[i] && typeof arr[i] === 'object') ? arr[i] : {};
-    return {
-      nilai: (item.nilai !== undefined && item.nilai !== null) ? item.nilai : '',
-      desc: (item.desc !== undefined && item.desc !== null) ? String(item.desc) : ''
-    };
-  });
-  const h = (raw.hafalan && typeof raw.hafalan === 'object') ? raw.hafalan : {};
-  return {
-    kqt: normArr(raw.kqt, 3),
-    hafalan: {
-      target: h.target !== undefined ? String(h.target) : base.hafalan.target,
-      capaian: h.capaian !== undefined ? String(h.capaian) : '',
-      tasmi: h.tasmi !== undefined ? String(h.tasmi) : '',
-      murajaah: h.murajaah !== undefined ? String(h.murajaah) : ''
-    },
-    fiqih: normArr(raw.fiqih, 4),
-    adab: normArr(raw.adab, 4),
-    ibadah: normArr(raw.ibadah, 3),
-    catatan: raw.catatan !== undefined ? String(raw.catatan) : ''
-  };
-}
-
-function isKeislamanRecordFilled(rec) {
-  if (!rec || typeof rec !== 'object') return false;
-  const hasKqt = Array.isArray(rec.kqt) && rec.kqt.some(x => parseKeislamanNum(x && x.nilai) !== null);
-  const hasFiqih = Array.isArray(rec.fiqih) && rec.fiqih.some(x => parseKeislamanNum(x && x.nilai) !== null);
-  const hasAdab = Array.isArray(rec.adab) && rec.adab.some(x => parseKeislamanNum(x && x.nilai) !== null);
-  const hasIbadah = Array.isArray(rec.ibadah) && rec.ibadah.some(x => parseKeislamanNum(x && x.nilai) !== null);
-  return hasKqt || hasFiqih || hasAdab || hasIbadah;
-}
-
-function getStudentJenjang(st) {
-  if (!st) return 'VII';
-  const cls = getClassesList().find(c => c.nama === st.kelas);
-  return (cls && cls.jenjang) ? cls.jenjang : 'VII';
-}
-
-function getKeislamanRecord(studentId, semNum = null) {
-  const bundle = getSemesterBundle(semNum);
-  const st = (APP_STATE.students || []).find(s => s.id === studentId);
-  const j = getStudentJenjang(st);
-  if (!bundle.keislamanNilai || typeof bundle.keislamanNilai !== 'object') {
-    bundle.keislamanNilai = {};
-  }
-  if (!bundle.keislamanNilai[studentId]) {
-    return createEmptyKeislamanRecord(j);
-  }
-  return normalizeKeislamanRecord(bundle.keislamanNilai[studentId], j);
-}
-
-function ensureKeislamanRecord(studentId, semNum = null) {
-  const bundle = getSemesterBundle(semNum);
-  const st = (APP_STATE.students || []).find(s => s.id === studentId);
-  const j = getStudentJenjang(st);
-  if (!bundle.keislamanNilai || typeof bundle.keislamanNilai !== 'object') {
-    bundle.keislamanNilai = {};
-  }
-  bundle.keislamanNilai[studentId] = normalizeKeislamanRecord(bundle.keislamanNilai[studentId], j);
-  return bundle.keislamanNilai[studentId];
-}
-
 function getDefaultState() {
   const students = [
     {
@@ -1384,12 +869,6 @@ function getDefaultState() {
   const emptyScoresSem2 = {};
   MAPEL_MASTER.forEach(m => { emptyScoresSem2[m.key] = {}; });
 
-  const defaultKeislamanNilai = {};
-  students.forEach(st => {
-    const j = st.kelas.startsWith('IX') ? 'IX' : (st.kelas.startsWith('VIII') ? 'VIII' : 'VII');
-    defaultKeislamanNilai[st.id] = createPresetKeislamanRecord(j);
-  });
-
   const sem1Bundle = {
     tpByJenjang: {
       VII: cloneObj(defaultTP),
@@ -1401,8 +880,7 @@ function getDefaultState() {
     kehadiran: cloneObj(kehadiran),
     ekskulNilai: cloneObj(ekskulNilai),
     ekskulPredikat: {},
-    ekskulTP: cloneObj(defaultEkskulTP),
-    keislamanNilai: cloneObj(defaultKeislamanNilai)
+    ekskulTP: cloneObj(defaultEkskulTP)
   };
 
   const sem2Bundle = {
@@ -1416,8 +894,7 @@ function getDefaultState() {
     kehadiran: {},
     ekskulNilai: {},
     ekskulPredikat: {},
-    ekskulTP: cloneObj(defaultEkskulTP),
-    keislamanNilai: {}
+    ekskulTP: cloneObj(defaultEkskulTP)
   };
 
   return {
@@ -1485,8 +962,6 @@ function getDefaultState() {
     ekskulTP: cloneObj(defaultEkskulTP),
     ekskulPredikat: {},
     ekskulNilai,
-    keislamanConfig: getDefaultKeislamanConfig(),
-    keislamanNilai: cloneObj(defaultKeislamanNilai),
     semesterData: {
       '1': sem1Bundle,
       '2': sem2Bundle
@@ -1513,10 +988,7 @@ let ACTIVE_TP_MAPEL = 'agama_islam';
 let ACTIVE_KKTP_MAPEL = 'agama_islam';
 let ACTIVE_NILAI_MAPEL = 'agama_islam';
 let SELECTED_STUDENT_IDX = 0;
-let MASS_PRINT_TYPES = { cover: false, idsekolah: false, ketdiri: false, sem1: true, sem2: false, keislaman1: false, keislaman2: false, mutasi: false };
-let KEISLAMAN_ACTIVE_TAB = 'input'; // 'input' | 'rekap' | 'tp'
-let KEISLAMAN_PRINT_SEM = null; // null = follow active semester, or 1 / 2
-let ATTACH_KEISLAMAN_IN_RAPOR = false;
+let MASS_PRINT_TYPES = { cover: false, idsekolah: false, ketdiri: false, sem1: true, sem2: false, mutasi: false };
 let CHART_INSTANCES = [];
 let KKTP_TEST_SCORE = 62;
 const SELECTED_ROW_IDS = new Set();
@@ -1560,7 +1032,6 @@ function getSemesterBundle(semNum = null) {
     if (!Array.isArray(b.ekskulTP[i])) b.ekskulTP[i] = ['', '', ''];
     while (b.ekskulTP[i].length < 3) b.ekskulTP[i].push('');
   }
-  if (!b.keislamanNilai || typeof b.keislamanNilai !== 'object') b.keislamanNilai = {};
   return b;
 }
 
@@ -1573,7 +1044,6 @@ function syncActiveSemesterPointers() {
   APP_STATE.ekskulNilai = b.ekskulNilai;
   APP_STATE.ekskulPredikat = b.ekskulPredikat;
   APP_STATE.ekskulTP = b.ekskulTP;
-  APP_STATE.keislamanNilai = b.keislamanNilai;
 }
 
 function switchActiveSemester(newSemLabel) {
@@ -1873,10 +1343,7 @@ function normalizeState(parsed) {
         : (isCurrent && parsed.ekskulPredikat && typeof parsed.ekskulPredikat === 'object' ? cloneObj(parsed.ekskulPredikat) : {}),
       ekskulTP: src.ekskulTP
         ? normalizeEkskulTPObj(src.ekskulTP)
-        : (isCurrent ? cloneObj(normalizedEkskulTP) : createEmptyEkskulTP()),
-      keislamanNilai: (src.keislamanNilai && typeof src.keislamanNilai === 'object')
-        ? cloneObj(src.keislamanNilai)
-        : (isCurrent && parsed.keislamanNilai && typeof parsed.keislamanNilai === 'object' ? cloneObj(parsed.keislamanNilai) : {})
+        : (isCurrent ? cloneObj(normalizedEkskulTP) : createEmptyEkskulTP())
     };
   };
 
@@ -1912,10 +1379,6 @@ function normalizeState(parsed) {
     ekskulTP: curBundle.ekskulTP,
     ekskulPredikat: curBundle.ekskulPredikat,
     ekskulNilai: curBundle.ekskulNilai,
-    keislamanConfig: (parsed.keislamanConfig && typeof parsed.keislamanConfig === 'object')
-      ? { ...getDefaultKeislamanConfig(), ...parsed.keislamanConfig }
-      : getDefaultKeislamanConfig(),
-    keislamanNilai: curBundle.keislamanNilai,
     semesterData: normalizedSemesterData,
     lockedClasses: (parsed.lockedClasses && typeof parsed.lockedClasses === 'object') ? parsed.lockedClasses : {},
     deletedStudentIds: deletedIdsList,
@@ -2399,15 +1862,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     });
   }
 
-  if (!merged.keislamanNilai || typeof merged.keislamanNilai !== 'object') merged.keislamanNilai = {};
-  if (localSem.keislamanNilai && typeof localSem.keislamanNilai === 'object') {
-    Object.keys(localSem.keislamanNilai).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.keislaman.${sid}`) || !merged.keislamanNilai[sid]) {
-        merged.keislamanNilai[sid] = cloneObj(localSem.keislamanNilai[sid]);
-      }
-    });
-  }
-
   return merged;
 }
 
@@ -2421,7 +1875,6 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('mapelConfig')) merged.mapelConfig = cloneObj(local.mapelConfig);
   if (DIRTY_KEYS.has('kokuConfig')) merged.kokurikulerConfig = cloneObj(local.kokurikulerConfig);
   if (DIRTY_KEYS.has('ekskulNames')) merged.ekskulNames = [...local.ekskulNames];
-  if (DIRTY_KEYS.has('keislamanConfig')) merged.keislamanConfig = cloneObj(local.keislamanConfig);
   if (DIRTY_KEYS.has('classes')) merged.classes = cloneObj(local.classes);
   if (DIRTY_KEYS.has('users')) merged.users = cloneObj(local.users);
   if (DIRTY_KEYS.has('lockedClasses')) merged.lockedClasses = cloneObj(local.lockedClasses);
@@ -2480,7 +1933,6 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   merged.ekskulNilai = curB.ekskulNilai;
   merged.ekskulPredikat = curB.ekskulPredikat;
   merged.ekskulTP = curB.ekskulTP;
-  merged.keislamanNilai = curB.keislamanNilai;
 
   return merged;
 }
@@ -3552,16 +3004,12 @@ function getAllowedNavIds() {
     return NAV_GROUPS.flatMap(g => g.items.map(i => i.id));
   }
   if (role === 'guru') {
-    const guruNav = ['dashboard', 'tp', 'kktp', 'nilai', 'auditlog'];
-    if (Array.isArray(CURRENT_USER.mapels) && CURRENT_USER.mapels.includes('agama_islam')) {
-      guruNav.push('keislaman');
-    }
-    return guruNav;
+    return ['dashboard', 'tp', 'kktp', 'nilai', 'auditlog'];
   }
   if (role === 'walikelas') {
     return [
-      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'keislaman', 'auditlog',
-      'rekap', 'rapor1', 'rapor2', 'raporkeislaman', 'identitas', 'ketdiri', 'mutasi',
+      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'auditlog',
+      'rekap', 'rapor1', 'rapor2', 'identitas', 'ketdiri', 'mutasi',
       'cover', 'label', 'bukuinduk', 'leger', 'penerimaan', 'grafik', 'cetakmasal'
     ];
   }
@@ -3696,7 +3144,6 @@ const NAV_GROUPS = [
       { id: 'kokurikuler', label: '6. Penilaian Kokurikuler',     icon: 'fa-clipboard-check', color: 'text-amber-300' },
       { id: 'kehadiran',   label: '7. Kehadiran & Catatan',       icon: 'fa-calendar-check',  color: 'text-emerald-400' },
       { id: 'ekskul',      label: '8. Ekstrakurikuler',           icon: 'fa-medal',           color: 'text-teal-400' },
-      { id: 'keislaman',   label: '8a. Kekhasan Keislaman',       icon: 'fa-mosque',          color: 'text-emerald-300' },
       { id: 'auditlog',    label: '8b. Riwayat Perubahan Nilai',  icon: 'fa-clock-rotate-left', color: 'text-cyan-300' }
     ]
   },
@@ -3705,8 +3152,7 @@ const NAV_GROUPS = [
     items: [
       { id: 'rekap',      label: '9. Rekap Nilai',                 icon: 'fa-table-list',   color: 'text-violet-400' },
       { id: 'rapor1',     label: '10. Cetak Rapor Semester 1',     icon: 'fa-print',        color: 'text-purple-400' },
-      { id: 'rapor2',         label: '11. Cetak Rapor Semester 2',     icon: 'fa-print',             color: 'text-fuchsia-400' },
-      { id: 'raporkeislaman', label: '11b. Rapor Kekhasan Keislaman',  icon: 'fa-star-and-crescent', color: 'text-emerald-400' },
+      { id: 'rapor2',     label: '11. Cetak Rapor Semester 2',     icon: 'fa-print',        color: 'text-fuchsia-400' },
       { id: 'identitas',  label: '12. Identitas Rapor (Hal 1 & 2)',icon: 'fa-id-card',      color: 'text-indigo-400' },
       { id: 'ketdiri',    label: '12b. Keterangan Diri Murid',     icon: 'fa-address-card', color: 'text-sky-300' },
       { id: 'mutasi',     label: '13. Lembar Mutasi',              icon: 'fa-right-left',   color: 'text-violet-300' },
@@ -3804,12 +3250,10 @@ function navigate(viewId, skipAutoPull = false) {
       case 'kokurikuler': renderPenilaianKokurikuler(main); break;
       case 'kehadiran':   renderKehadiran(main); break;
       case 'ekskul':      renderEkskul(main); break;
-      case 'keislaman':   renderPenilaianKeislaman(main); break;
       case 'auditlog':    renderAuditLog(main); break;
       case 'rekap':       renderRekapNilai(main); break;
       case 'rapor1':      renderCetakRapor(main, 1); break;
-      case 'rapor2':         renderCetakRapor(main, 2); break;
-      case 'raporkeislaman': renderCetakRaporKeislaman(main); break;
+      case 'rapor2':      renderCetakRapor(main, 2); break;
       case 'identitas':   renderIdentitasRapor(main); break;
       case 'ketdiri':     renderKeteranganDiriMurid(main); break;
       case 'mutasi':      renderLembarMutasi(main); break;
@@ -3861,9 +3305,6 @@ function renderMapelCompletionMonitor(clsName, classStudents) {
     const h = APP_STATE.kehadiran[st.id];
     return h && h.catatan && h.catatan.trim() !== '';
   }).length;
-  const filledKeislaman = classStudents.filter(st => {
-    return isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id]);
-  }).length;
 
   const cards = mapels.map(m => {
     let filled = 0;
@@ -3902,7 +3343,7 @@ function renderMapelCompletionMonitor(clsName, classStudents) {
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
         <div onclick="navigate('kokurikuler')" class="cursor-pointer p-2.5 rounded-xl border border-purple-200 bg-purple-50/70 hover:bg-purple-100/70 flex items-center justify-between">
           <div>
             <div class="text-[11px] font-bold text-purple-900"><i class="fa-solid fa-clipboard-check mr-1"></i> Kokurikuler</div>
@@ -3923,13 +3364,6 @@ function renderMapelCompletionMonitor(clsName, classStudents) {
             <div class="text-[10px] text-emerald-700">Terisi: <strong>${filledCatatan} / ${totalStudents}</strong> siswa</div>
           </div>
           <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${totalStudents > 0 && filledCatatan === totalStudents ? 'bg-emerald-100 text-emerald-800' : 'bg-white text-emerald-800 border border-emerald-200'}">${totalStudents > 0 && filledCatatan === totalStudents ? 'Lengkap' : 'Cek'}</span>
-        </div>
-        <div onclick="navigate('keislaman')" class="cursor-pointer p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 flex items-center justify-between">
-          <div>
-            <div class="text-[11px] font-bold text-emerald-950"><i class="fa-solid fa-mosque mr-1"></i> Kekhasan Keislaman</div>
-            <div class="text-[10px] text-emerald-800">Terisi: <strong>${filledKeislaman} / ${totalStudents}</strong> siswa</div>
-          </div>
-          <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${totalStudents > 0 && filledKeislaman === totalStudents ? 'bg-emerald-600 text-white' : 'bg-white text-emerald-800 border border-emerald-300'}">${totalStudents > 0 && filledKeislaman === totalStudents ? 'Lengkap' : 'Cek'}</span>
         </div>
       </div>
 
@@ -4180,7 +3614,6 @@ function renderDashboard(container) {
                 <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</button>
                 <button onclick="navigate('kehadiran')" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4"></i> Kehadiran & Catatan</button>
                 <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
-                <button onclick="navigate('keislaman')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-mosque w-4"></i> Kekhasan Keislaman</button>
                 <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="navigate('dpl')" class="py-2 px-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 text-xs font-bold text-center"><i class="fa-solid fa-lightbulb mr-1"></i> Tema DPL</button>
@@ -4236,7 +3669,6 @@ function renderDashboard(container) {
                   <button onclick="navigate('rapor1')" class="py-2 px-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold text-center"><i class="fa-solid fa-print mr-1"></i> Rapor Sem 1</button>
                   <button onclick="navigate('rapor2')" class="py-2 px-2.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-bold text-center"><i class="fa-solid fa-print mr-1"></i> Rapor Sem 2</button>
                 </div>
-                <button onclick="navigate('raporkeislaman')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold text-left flex items-center gap-2.5"><i class="fa-solid fa-star-and-crescent w-4"></i> Rapor Kekhasan Keislaman</button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="navigate('identitas')" class="py-2 px-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold text-center">Identitas Rapor</button>
                   <button onclick="navigate('ketdiri')" class="py-2 px-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold text-center">Ket. Diri Murid</button>
@@ -4300,7 +3732,6 @@ function renderDashboard(container) {
                 <button onclick="navigate('kokurikuler')" class="py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center transition"><i class="fa-solid fa-clipboard-check mr-1"></i> Kokurikuler</button>
               </div>
               <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
-              <button onclick="navigate('keislaman')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-mosque w-4"></i> Kekhasan Keislaman</button>
               <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
             </div>
           </div>
@@ -4547,7 +3978,6 @@ function renderDashboard(container) {
                 <button onclick="navigate('rapor1')" class="py-2 px-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold text-center transition"><i class="fa-solid fa-print mr-1"></i> SEM 1</button>
                 <button onclick="navigate('rapor2')" class="py-2 px-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-bold text-center transition"><i class="fa-solid fa-print mr-1"></i> SEM 2</button>
               </div>
-              <button onclick="navigate('raporkeislaman')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-star-and-crescent w-4"></i> Rapor Kekhasan Keislaman</button>
               <button onclick="navigate('identitas')" class="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-id-card w-4"></i> Identitas Rapor (Hal 1 & 2)</button>
               <button onclick="navigate('ketdiri')" class="w-full py-2 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-address-card w-4"></i> Keterangan Diri Murid</button>
               <button onclick="navigate('mutasi')" class="w-full py-2 px-3 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-semibold text-left flex items-center gap-2.5 transition"><i class="fa-solid fa-right-left w-4"></i> Lembar Mutasi</button>
@@ -5041,8 +4471,8 @@ function executeYearEndPromotion() {
   MAPEL_MASTER.forEach(m => { emptySc[m.key] = {}; });
   const freshTpJ = { VII: createEmptyTP(), VIII: createEmptyTP(), IX: createEmptyTP() };
   APP_STATE.semesterData = {
-    '1': { tpByJenjang: cloneObj(freshTpJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: createEmptyEkskulTP(), keislamanNilai: {} },
-    '2': { tpByJenjang: cloneObj(freshTpJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: createEmptyEkskulTP(), keislamanNilai: {} }
+    '1': { tpByJenjang: cloneObj(freshTpJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: createEmptyEkskulTP() },
+    '2': { tpByJenjang: cloneObj(freshTpJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: createEmptyEkskulTP() }
   };
   syncActiveSemesterPointers();
 
@@ -5405,8 +4835,7 @@ function confirmBulkAction(targetType, scope) {
     nilai: `Nilai Intrakurikuler (${getMapelDisplayName(ACTIVE_NILAI_MAPEL)}) saja`,
     kokurikuler: 'Penilaian Kokurikuler saja',
     kehadiran: 'Data Kehadiran, Catatan Wali Kelas & Keputusan saja',
-    ekskul: 'Nilai & Keterangan Ekstrakurikuler saja',
-    keislaman: 'Nilai Rapor Kekhasan Keislaman (KQT, Fikih, Adab & Ibadah) saja'
+    ekskul: 'Nilai & Keterangan Ekstrakurikuler saja'
   };
   const titleText = scope === 'all'
     ? `Hapus Semua ${labelMap[targetType] || 'Data'} (${targetIds.length} Siswa)`
@@ -5490,13 +4919,6 @@ async function executeBulkAction(targetType, scope) {
         b.ekskulPredikat[sid][slotIdx] = '';
       });
       DIRTY_KEYS.add(`sem.${sKey}.ekskul.${sid}`);
-    });
-  } else if (targetType === 'keislaman') {
-    if (!b.keislamanNilai || typeof b.keislamanNilai !== 'object') b.keislamanNilai = {};
-    targetIds.forEach(sid => {
-      const st = APP_STATE.students.find(s => s.id === sid);
-      b.keislamanNilai[sid] = createEmptyKeislamanRecord(getStudentJenjang(st));
-      DIRTY_KEYS.add(`sem.${sKey}.keislaman.${sid}`);
     });
   }
 
@@ -7876,23 +7298,10 @@ function buildRaporHTML(st, semesterNum) {
 
 function renderCetakRapor(container, semesterNum) {
   const st = getActiveClassStudents()[SELECTED_STUDENT_IDX];
-  const viewId = semesterNum === 1 ? 'rapor1' : 'rapor2';
   container.innerHTML = `
-    ${renderPrintToolbar(viewId, `Cetak Rapor Semester ${semesterNum} (Format Rapat A4)`)}
-    <div class="no-print bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-emerald-900">
-        <input type="checkbox" ${ATTACH_KEISLAMAN_IN_RAPOR ? 'checked' : ''} onchange="ATTACH_KEISLAMAN_IN_RAPOR=this.checked; navigate('${viewId}');" class="rounded accent-emerald-700">
-        <i class="fa-solid fa-star-and-crescent text-emerald-700"></i>
-        <span>Lampirkan Rapor Kekhasan Keislaman (2 Halaman A4) di bawah Rapor KMPM saat cetak</span>
-      </label>
-      <button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]">
-        <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Buka Menu Khusus Rapor Keislaman
-      </button>
-    </div>
+    ${renderPrintToolbar(semesterNum === 1 ? 'rapor1' : 'rapor2', `Cetak Rapor Semester ${semesterNum} (Format Rapat A4)`)}
     <div class="overflow-x-auto pb-8">
-      ${st
-        ? (buildRaporHTML(st, semesterNum) + (ATTACH_KEISLAMAN_IN_RAPOR ? buildRaporKeislamanHTML(st, semesterNum) : ''))
-        : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
+      ${st ? buildRaporHTML(st, semesterNum) : '<div class="p-8 text-center text-slate-500">Belum ada data siswa.</div>'}
     </div>
   `;
 }
@@ -8656,877 +8065,6 @@ function renderGrafikPrestasi(container) {
   }));
 }
 
-
-/* =========================================================================
-   23B. MODUL INPUT & CETAK RAPOR KEKHASAN KEISLAMAN (TERINTEGRASI KMPM)
-   ========================================================================= */
-function renderPenilaianKeislaman(container) {
-  const activeCls = getActiveClassObj();
-  const displayCls = formatKelasDisplayLabel(activeCls.nama);
-  const classStudents = getActiveClassStudents();
-  const locked = isClassLocked(activeCls.nama);
-  const disAttr = locked ? 'disabled' : '';
-  const cfg = getKeislamanConfig();
-  const semNum = getActiveSemesterNum();
-
-  if (SELECTED_STUDENT_IDX >= classStudents.length) {
-    SELECTED_STUDENT_IDX = Math.max(0, classStudents.length - 1);
-  }
-  const st = classStudents[SELECTED_STUDENT_IDX] || null;
-  const filledCount = classStudents.filter(s => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[s.id])).length;
-
-  let tabContentHtml = '';
-
-  if (KEISLAMAN_ACTIVE_TAB === 'input') {
-    if (!st) {
-      tabContentHtml = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-500 border border-slate-200">Belum ada data siswa di Kelas ${escapeHtml(displayCls)}.</div>`;
-    } else {
-      const rec = getKeislamanRecord(st.id);
-      const jenjang = getStudentJenjang(st);
-      tabContentHtml = `
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
-              <div class="px-3 py-1.5 bg-emerald-800 text-white text-xs font-extrabold min-w-[42px] text-center">${SELECTED_STUDENT_IDX + 1}</div>
-              <div class="flex flex-col border-l border-slate-300">
-                <button type="button" onclick="stepStudent(-1, 'keislaman')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none border-b border-slate-300"><i class="fa-solid fa-caret-up"></i></button>
-                <button type="button" onclick="stepStudent(1, 'keislaman')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none"><i class="fa-solid fa-caret-down"></i></button>
-              </div>
-            </div>
-            <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('keislaman');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white outline-none focus:border-emerald-600">
-              ${classStudents.map((s, i) => {
-                const ok = isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[s.id]);
-                return `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} ${ok ? '✓' : ''}</option>`;
-              }).join('')}
-            </select>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Jenjang ${escapeHtml(jenjang)}</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" ${cfg.autoDesc ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.autoDesc=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState();" class="rounded accent-emerald-600">
-              <span>Auto-Deskripsi TP</span>
-            </label>
-            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Jenjang ${escapeHtml(jenjang)}
-            </button>` : ''}
-            ${canPrintRaporOrDocs() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-print"></i> Pratinjau Cetak
-            </button>` : ''}
-          </div>
-        </div>
-
-        <div class="space-y-4">
-          <!-- BAGIAN A: KQT & HAFALAN -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
-              <span><i class="fa-solid fa-book-quran mr-1.5"></i> A. Kecakapan Al-Qur'an Terpadu (KQT) — Jenjang ${escapeHtml(jenjang)}</span>
-              <span class="text-[10px] font-normal text-emerald-100">86-100 Mumtaz | 76-85 Jayyid Jiddan | 65-75 Jayyid | &lt;65 Maqbul</span>
-            </div>
-            <div class="p-4 space-y-4">
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs border-collapse">
-                  <thead>
-                    <tr class="bg-slate-100 text-slate-700">
-                      <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                      <th class="p-2 border border-slate-200 w-44 text-left">Elemen / Lingkup</th>
-                      <th class="p-2 border border-slate-200 w-24 text-center">Nilai (0-100)</th>
-                      <th class="p-2 border border-slate-200 w-36 text-center">Predikat</th>
-                      <th class="p-2 border border-slate-200 text-left">Capaian Kompetensi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${KEISLAMAN_KQT_LABELS.map((item, i) => {
-                      const row = rec.kqt[i] || { nilai: '', desc: '' };
-                      const calc = calcKQTPredAndDesc(row.nilai, i, jenjang);
-                      return `
-                        <tr class="border-b border-slate-200">
-                          <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
-                          <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
-                          <td class="p-1.5 border border-slate-200 text-center">
-                            <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value)" class="score-input">
-                          </td>
-                          <td id="rk_pred_kqt_${i}" class="p-2 border border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/50">${escapeHtml(calc.pred)}</td>
-                          <td class="p-1.5 border border-slate-200">
-                            <textarea id="rk_desc_kqt_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','kqt',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
-                          </td>
-                        </tr>
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="pt-2 border-t border-slate-100">
-                <div class="text-xs font-bold text-emerald-900 mb-2"><i class="fa-solid fa-list-check mr-1"></i> Rekapitulasi Progres Hafalan Juz 30</div>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Jenjang (${escapeHtml(jenjang)})</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.target)}" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','target',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Capaian Surah Saat Ini</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.capaian)}" placeholder="Contoh: Surah An-Nas s.d. Al-Infithar" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','capaian',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Tasmi' Semester</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.tasmi)}" placeholder="Contoh: Lulus Klaster 1 / 2" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','tasmi',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Catatan Murajaah Rumah</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.murajaah)}" placeholder="Catatan murajaah di rumah..." oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','murajaah',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- BAGIAN B: FIKIH PRAKTIS -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
-              <span><i class="fa-solid fa-hands-praying mr-1.5"></i> B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</span>
-              <span class="text-[10px] font-normal text-teal-100">Kosongkan nilai jika elemen dijadwalkan pada jenjang lain</span>
-            </div>
-            <div class="p-4 overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-slate-100 text-slate-700">
-                    <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                    <th class="p-2 border border-slate-200 w-52 text-left">Elemen Fikih Praktis</th>
-                    <th class="p-2 border border-slate-200 w-24 text-center">Nilai (0-100)</th>
-                    <th class="p-2 border border-slate-200 w-36 text-center">Predikat</th>
-                    <th class="p-2 border border-slate-200 text-left">Capaian Kompetensi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${KEISLAMAN_FIQIH_LABELS.map((item, i) => {
-                    const row = rec.fiqih[i] || { nilai: '', desc: '' };
-                    const calc = calcFiqihPredAndDesc(row.nilai, i);
-                    return `
-                      <tr class="border-b border-slate-200">
-                        <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
-                        <td class="p-2 border border-slate-200">
-                          <div class="font-bold text-slate-800">${escapeHtml(item.label)}</div>
-                          <div class="text-[10px] text-slate-500">${item.sub ? escapeHtml(item.sub) + ' • ' : ''}Target: ${escapeHtml(item.target)}</div>
-                        </td>
-                        <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disAttr} placeholder="-" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value)" class="score-input">
-                        </td>
-                        <td id="rk_pred_fiqih_${i}" class="p-2 border border-slate-200 text-center font-bold text-teal-800 bg-teal-50/50">${escapeHtml(calc.pred)}</td>
-                        <td class="p-1.5 border border-slate-200">
-                          <textarea id="rk_desc_fiqih_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','fiqih',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- BAGIAN C: ADAB ISLAMI -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
-              <span><i class="fa-solid fa-heart mr-1.5"></i> C. Adab Islami (Lisan dan Tingkah Laku)</span>
-              <span class="text-[10px] font-normal text-indigo-100">90-100 A | 80-89 B | 70-79 C | &lt;70 D</span>
-            </div>
-            <div class="p-4 overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-slate-100 text-slate-700">
-                    <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                    <th class="p-2 border border-slate-200 w-52 text-left">Elemen Adab Islami</th>
-                    <th class="p-2 border border-slate-200 w-24 text-center">Nilai (0-100)</th>
-                    <th class="p-2 border border-slate-200 w-36 text-center">Predikat</th>
-                    <th class="p-2 border border-slate-200 text-left">Capaian Kompetensi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
-                    const row = rec.adab[i] || { nilai: '', desc: '' };
-                    const calc = calcAdabPredAndDesc(row.nilai, i);
-                    return `
-                      <tr class="border-b border-slate-200">
-                        <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
-                        <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
-                        <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value)" class="score-input">
-                        </td>
-                        <td id="rk_pred_adab_${i}" class="p-2 border border-slate-200 text-center font-bold text-indigo-800 bg-indigo-50/50">${escapeHtml(calc.pred)}</td>
-                        <td class="p-1.5 border border-slate-200">
-                          <textarea id="rk_desc_adab_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','adab',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- BAGIAN D & E: PEMBIASAAN IBADAH HARIAN & CATATAN -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-amber-700 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
-              <span><i class="fa-solid fa-sun mr-1.5"></i> D. Pembiasaan Ibadah Harian (Mutaba'ah) & E. Catatan Pembimbing</span>
-              <span class="text-[10px] font-normal text-amber-100">&ge;90% Istiqamah | 75-89% Baik | 60-74% Cukup</span>
-            </div>
-            <div class="p-4 space-y-4">
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs border-collapse">
-                  <thead>
-                    <tr class="bg-slate-100 text-slate-700">
-                      <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                      <th class="p-2 border border-slate-200 w-52 text-left">Kegiatan Pembiasaan</th>
-                      <th class="p-2 border border-slate-200 w-28 text-center">Persentase (%)</th>
-                      <th class="p-2 border border-slate-200 w-40 text-center">Predikat</th>
-                      <th class="p-2 border border-slate-200 text-left">Deskripsi Pelaksanaan & Sikap</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${KEISLAMAN_IBADAH_LABELS.map((item, i) => {
-                      const row = rec.ibadah[i] || { nilai: '', desc: '' };
-                      const pred = calcIbadahPred(row.nilai);
-                      return `
-                        <tr class="border-b border-slate-200">
-                          <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
-                          <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
-                          <td class="p-1.5 border border-slate-200 text-center">
-                            <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value)" class="score-input">
-                          </td>
-                          <td id="rk_pred_ibadah_${i}" class="p-2 border border-slate-200 text-center font-bold text-amber-900 bg-amber-50/50">${escapeHtml(pred)}</td>
-                          <td class="p-1.5 border border-slate-200">
-                            <textarea id="rk_desc_ibadah_${i}" rows="2" ${disAttr} placeholder="${escapeHtml(item.defaultDesc)}" oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','ibadah',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || '')}</textarea>
-                          </td>
-                        </tr>
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5"><i class="fa-solid fa-comment-dots text-emerald-600 mr-1"></i> E. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</label>
-                <textarea rows="3" ${disAttr} placeholder="Tuliskan catatan motivasi dan sinergi murajaah bersama orang tua di rumah..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${st.id}', this.value)" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:border-emerald-600 outline-none">${escapeHtml(rec.catatan || '')}</textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-  } else if (KEISLAMAN_ACTIVE_TAB === 'rekap') {
-    tabContentHtml = `
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          ${renderSearchFilterBar('Cari nama siswa...')}
-          <div class="flex flex-wrap items-center gap-2">
-            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToClass()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Jenjang (Siswa Kosong)
-            </button>` : ''}
-            <button type="button" onclick="exportKeislamanExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
-            </button>
-          </div>
-        </div>
-        ${!locked ? renderBulkActionToolbar('keislaman', 'Nilai Keislaman', classStudents.length) : ''}
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto max-h-[65vh]">
-          <table class="excel-table w-full text-xs border-collapse">
-            <thead>
-              <tr class="bg-emerald-900 text-white">
-                ${!locked ? `<th class="p-2 border border-emerald-950 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
-                <th class="p-2 border border-emerald-950 w-9 text-center">No</th>
-                <th class="p-2 border border-emerald-950 min-w-[165px] text-left">Nama Siswa</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Kitabah</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Tahsin</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Tahfidz</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Thaharah</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Shalat</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Tahlil</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Janaiz</th>
-                <th class="p-2 border border-emerald-950 text-center bg-indigo-800">Avg Adab</th>
-                <th class="p-2 border border-emerald-950 text-center bg-amber-800">Avg Ibadah</th>
-                <th class="p-2 border border-emerald-950 text-left min-w-[130px]">Status Tasmi'</th>
-                <th class="p-2 border border-emerald-950 text-center w-24">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${classStudents.map((s, idx) => {
-                const r = getKeislamanRecord(s.id);
-                const adabNums = r.adab.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
-                const avgAdab = adabNums.length ? Math.round(adabNums.reduce((a, b) => a + b, 0) / adabNums.length) : '-';
-                const ibNums = r.ibadah.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
-                const avgIb = ibNums.length ? Math.round(ibNums.reduce((a, b) => a + b, 0) / ibNums.length) + '%' : '-';
-                const isChecked = SELECTED_ROW_IDS.has(s.id);
-                return `
-                  <tr data-search="${escapeHtml((s.nama + ' ' + s.nis).toLowerCase())}" class="border-b border-slate-200 hover:bg-emerald-50/40 ${isChecked ? 'bg-rose-50/50' : ''}">
-                    ${!locked ? `<td class="p-1.5 border border-slate-200 text-center"><input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${s.id}', this.checked)"></td>` : ''}
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
-                    <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(s.nama)}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[0].nilai !== '' ? r.kqt[0].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[1].nilai !== '' ? r.kqt[1].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[2].nilai !== '' ? r.kqt[2].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[0].nilai !== '' ? r.fiqih[0].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[1].nilai !== '' ? r.fiqih[1].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[2].nilai !== '' ? r.fiqih[2].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[3].nilai !== '' ? r.fiqih[3].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold text-indigo-800">${avgAdab}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold text-amber-800">${avgIb}</td>
-                    <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(r.hafalan.tasmi || '-')}</td>
-                    <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
-                      <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Edit</button>
-                      ${canPrintRaporOrDocs() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  } else {
-    // Tab Pengaturan Bank TP Keislaman
-    tabContentHtml = `
-      <div class="space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
-          <div class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-gear text-emerald-700 mr-1.5"></i> Pengaturan Subjudul & Target Hafalan Juz 30 per Jenjang</div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Subjudul Kop Rapor Kekhasan Keislaman</label>
-            <input type="text" value="${escapeHtml(cfg.subtitle)}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.subtitle=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            ${JENJANG_LIST.map(j => `
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Hafalan Jenjang ${j}</label>
-                <input type="text" value="${escapeHtml(cfg.targetHafalan[j] || '')}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.targetHafalan['${j}']=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
-          <div class="font-bold text-emerald-900 text-sm">Bank TP Kecakapan Al-Qur'an Terpadu (KQT) per Jenjang</div>
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            ${JENJANG_LIST.map(j => `
-              <div class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/40 space-y-2">
-                <div class="font-extrabold text-emerald-900">Jenjang Kelas ${j}</div>
-                ${KEISLAMAN_KQT_LABELS.map((item, i) => `
-                  <div>
-                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">${i + 1}. ${escapeHtml(item.label)}</label>
-                    <textarea rows="3" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQT['${j}'][${i}]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml((cfg.tpKQT[j] && cfg.tpKQT[j][i]) || '')}</textarea>
-                  </div>
-                `).join('')}
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
-            <div class="font-bold text-teal-900 text-sm">Bank TP Fikih Praktis (Paspor 3 Tahun)</div>
-            ${KEISLAMAN_FIQIH_LABELS.map((item, i) => `
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${i + 1}. ${escapeHtml(item.label)} (${escapeHtml(item.target)})</label>
-                <textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpFiqih[${i}]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpFiqih[i] || '')}</textarea>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
-            <div class="font-bold text-indigo-900 text-sm">Bank TP Adab Islami</div>
-            ${KEISLAMAN_ADAB_LABELS.map((item, i) => `
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${i + 1}. ${escapeHtml(item.label)}</label>
-                <textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpAdab[${i}]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpAdab[i] || '')}</textarea>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  container.innerHTML = `
-    ${locked ? `
-      <div class="bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-lock text-rose-600 text-base"></i>
-          <div><strong>Nilai Kelas ${escapeHtml(displayCls)} (Semester ${semNum}) Telah Dikunci (Final).</strong> Pengeditan dinonaktifkan sementara.</div>
-        </div>
-      </div>
-    ` : ''}
-
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-mosque text-emerald-700 mr-1.5"></i>Penilaian Rapor Kekhasan Keislaman — Kelas ${escapeHtml(displayCls)}</h3>
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">${filledCount}/${classStudents.length} Siswa Terisi (Sem ${semNum})</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">Terintegrasi penuh dengan Data Siswa, Kelas, Semester, & Cloud Sync Rapor KMPM. Nilai angka otomatis membentuk Predikat & Deskripsi berbasis TP.</p>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'input' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-user-pen mr-1"></i> Input Per Siswa</button>
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='rekap'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'rekap' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table mr-1"></i> Rekap Kelas</button>
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'tp' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-sliders mr-1"></i> Bank TP Keislaman</button>
-        </div>
-      </div>
-      ${!locked ? renderSaveActionBar('Penilaian Kekhasan Keislaman') : ''}
-    </div>
-
-    ${tabContentHtml}
-  `;
-}
-
-function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
-  const sKey = getActiveSemesterNum();
-  const rec = ensureKeislamanRecord(studentId, sKey);
-  const cleanVal = rawVal === '' ? '' : Math.min(100, Math.max(0, Number(rawVal)));
-  rec[group][idx].nilai = cleanVal;
-
-  const st = APP_STATE.students.find(s => s.id === studentId);
-  const jenjang = getStudentJenjang(st);
-  const cfg = getKeislamanConfig();
-
-  let pred = '-';
-  let autoDesc = '';
-  if (group === 'kqt') {
-    const c = calcKQTPredAndDesc(cleanVal, idx, jenjang);
-    pred = c.pred; autoDesc = c.desc;
-  } else if (group === 'fiqih') {
-    const c = calcFiqihPredAndDesc(cleanVal, idx);
-    pred = c.pred; autoDesc = c.desc;
-  } else if (group === 'adab') {
-    const c = calcAdabPredAndDesc(cleanVal, idx);
-    pred = c.pred; autoDesc = c.desc;
-  } else if (group === 'ibadah') {
-    pred = calcIbadahPred(cleanVal);
-    if (!rec.ibadah[idx].desc && cleanVal !== '') {
-      rec.ibadah[idx].desc = KEISLAMAN_IBADAH_LABELS[idx].defaultDesc;
-      const taIb = document.getElementById(`rk_desc_ibadah_${idx}`);
-      if (taIb) taIb.value = rec.ibadah[idx].desc;
-    }
-  }
-
-  const predEl = document.getElementById(`rk_pred_${group}_${idx}`);
-  if (predEl) predEl.textContent = pred;
-
-  if (group !== 'ibadah' && cfg.autoDesc) {
-    rec[group][idx].desc = autoDesc;
-    const descEl = document.getElementById(`rk_desc_${group}_${idx}`);
-    if (descEl) descEl.value = autoDesc;
-  }
-
-  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
-  syncActiveSemesterPointers();
-  saveState();
-}
-
-function updateKeislamanDesc(studentId, group, idx, val) {
-  const sKey = getActiveSemesterNum();
-  const rec = ensureKeislamanRecord(studentId, sKey);
-  rec[group][idx].desc = val.trim();
-  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
-  syncActiveSemesterPointers();
-  saveState();
-}
-
-function updateKeislamanHafalan(studentId, field, val) {
-  const sKey = getActiveSemesterNum();
-  const rec = ensureKeislamanRecord(studentId, sKey);
-  rec.hafalan[field] = val.trim();
-  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
-  syncActiveSemesterPointers();
-  saveState();
-}
-
-function updateKeislamanCatatan(studentId, val) {
-  const sKey = getActiveSemesterNum();
-  const rec = ensureKeislamanRecord(studentId, sKey);
-  rec.catatan = val.trim();
-  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
-  syncActiveSemesterPointers();
-  saveState();
-}
-
-function applyKeislamanPresetToStudent(studentId) {
-  const sKey = getActiveSemesterNum();
-  const b = getSemesterBundle(sKey);
-  const st = APP_STATE.students.find(s => s.id === studentId);
-  const jenjang = getStudentJenjang(st);
-  b.keislamanNilai[studentId] = createPresetKeislamanRecord(jenjang);
-  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
-  syncActiveSemesterPointers();
-  saveState();
-  navigate('keislaman');
-  showToast(`Preset Kekhasan Keislaman Jenjang ${jenjang} diterapkan untuk ${st ? st.nama : 'siswa'}!`);
-}
-
-function applyKeislamanPresetToClass() {
-  const sKey = getActiveSemesterNum();
-  const b = getSemesterBundle(sKey);
-  let count = 0;
-  getActiveClassStudents().forEach(st => {
-    if (!isKeislamanRecordFilled(b.keislamanNilai && b.keislamanNilai[st.id])) {
-      b.keislamanNilai[st.id] = createPresetKeislamanRecord(getStudentJenjang(st));
-      DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
-      count++;
-    }
-  });
-  syncActiveSemesterPointers();
-  saveState();
-  navigate('keislaman');
-  showToast(count > 0 ? `Preset Kekhasan Keislaman diisi untuk ${count} siswa yang masih kosong!` : 'Semua siswa di kelas ini sudah memiliki data Kekhasan Keislaman.');
-}
-
-function exportKeislamanExcel() {
-  if (!canExportSensitiveData()) {
-    showToast('Akses ditolak! Ekspor Rekap Keislaman hanya untuk Admin dan Wali Kelas.', 'error');
-    return;
-  }
-  const clsName = formatKelasDisplayLabel(getActiveClassName());
-  const headers = [
-    'No', 'NIS', 'Nama Siswa',
-    'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Hafalan', 'Status Tasmi',
-    'Fikih Thaharah', 'Fikih Shalat', 'Tawasul & Tahlil', 'Fikih Janaiz',
-    'Adab Ortu', 'Adab Guru', 'Adab Sebaya', 'Adab Masyarakat',
-    'Salat Zuhur (%)', 'Salat Duha (%)', 'Tadarus (%)', 'Catatan Pembimbing'
-  ];
-  const rows = getActiveClassStudents().map((st, idx) => {
-    const r = getKeislamanRecord(st.id);
-    return [
-      idx + 1, st.nis || '', st.nama || '',
-      r.kqt[0].nilai, r.kqt[1].nilai, r.kqt[2].nilai, r.hafalan.capaian, r.hafalan.tasmi,
-      r.fiqih[0].nilai, r.fiqih[1].nilai, r.fiqih[2].nilai, r.fiqih[3].nilai,
-      r.adab[0].nilai, r.adab[1].nilai, r.adab[2].nilai, r.adab[3].nilai,
-      r.ibadah[0].nilai, r.ibadah[1].nilai, r.ibadah[2].nilai, r.catatan
-    ];
-  });
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Kekhasan Keislaman');
-  XLSX.writeFile(wb, `Rapor_Kekhasan_Keislaman_${clsName.replace(/\s+/g,'_')}_Sem${getActiveSemesterNum()}.xlsx`);
-  showToast(`Rekap Kekhasan Keislaman Kelas ${clsName} berhasil diekspor ke Excel!`);
-}
-
-function buildRaporKeislamanHTML(st, semesterNum = null) {
-  const s = APP_STATE.sekolah;
-  const p = APP_STATE.periodik;
-  const cfg = getKeislamanConfig();
-  const idLabel = getIdPegawaiLabel();
-  const semKey = semesterNum ? (String(semesterNum) === '2' ? '2' : '1') : getActiveSemesterNum();
-  const semText = semKey === '2' ? 'Genap' : 'Ganjil';
-  const clsName = st.kelas || getActiveClassName();
-  const displayClsName = formatKelasDisplayLabel(clsName);
-  const clsObj = getClassesList().find(c => c.nama === clsName) || getActiveClassObj();
-  const jenjang = clsObj.jenjang || 'VII';
-  const waliUser = (APP_STATE.users || []).find(u => u.role === 'walikelas' && u.kelas === clsName);
-  const waliNama = (waliUser && waliUser.nama) ? waliUser.nama : (clsObj.waliNama || p.namaWali);
-  const waliNip = (waliUser && waliUser.niy) ? waliUser.niy : (clsObj.waliNip || p.nipWali);
-  const rec = getKeislamanRecord(st.id, semKey);
-
-  const logoHtml = s.logoDataUrl
-    ? `<img src="${s.logoDataUrl}" alt="Logo Sekolah" />`
-    : `<div class="rk-kop-placeholder"><strong>LOGO</strong><span>SEKOLAH</span></div>`;
-
-  const schoolTitleUpper = String(s.nama || 'SMP ISLAM TERPADU').toUpperCase();
-
-  return `
-    <!-- HALAMAN 1 RAPOR KEKHASAN KEISLAMAN -->
-    <div class="rapor-doc rk-page print-page-break">
-      <div>
-        <div class="rk-kop">
-          <div class="rk-kop-logo">${logoHtml}</div>
-          <div class="rk-kop-text">
-            <h1>RAPOR KEKHASAN KEISLAMAN</h1>
-            <div class="rk-kop-subtitle">${escapeHtml(cfg.subtitle)}</div>
-            <h2>${escapeHtml(schoolTitleUpper)}</h2>
-          </div>
-        </div>
-
-        <div class="rk-identitas-grid">
-          <table class="rk-identitas-table">
-            <tr>
-              <td class="rk-label">Nama Peserta Didik</td>
-              <td class="rk-sep">:</td>
-              <td style="font-weight:700;">${escapeHtml(st.nama)}</td>
-            </tr>
-            <tr>
-              <td class="rk-label">NIS / NISN</td>
-              <td class="rk-sep">:</td>
-              <td>${escapeHtml(st.nis || '-')} / ${escapeHtml(st.nisn || '-')}</td>
-            </tr>
-            <tr>
-              <td class="rk-label">Kelas / Fase</td>
-              <td class="rk-sep">:</td>
-              <td>${escapeHtml(displayClsName)} / Fase ${escapeHtml(p.fase || 'D')}</td>
-            </tr>
-          </table>
-
-          <table class="rk-identitas-table">
-            <tr>
-              <td class="rk-label">Semester</td>
-              <td class="rk-sep">:</td>
-              <td>${semText}</td>
-            </tr>
-            <tr>
-              <td class="rk-label">Tahun Pelajaran</td>
-              <td class="rk-sep">:</td>
-              <td>${escapeHtml(p.tahunPelajaran)}</td>
-            </tr>
-            <tr>
-              <td class="rk-label">Wali Kelas / Pembimbing</td>
-              <td class="rk-sep">:</td>
-              <td>${escapeHtml(waliNama)}</td>
-            </tr>
-          </table>
-        </div>
-
-        <div class="rk-section-title rk-first">A. Kecakapan Al-Qur'an Terpadu (KQT)</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:28px;">No</th>
-              <th style="width:152px;">Elemen / Lingkup Kompetensi</th>
-              <th style="width:52px;">Nilai Akhir</th>
-              <th style="width:88px;">Predikat</th>
-              <th>Capaian Kompetensi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${KEISLAMAN_KQT_LABELS.map((item, i) => {
-              const row = rec.kqt[i] || { nilai: '', desc: '' };
-              const calc = calcKQTPredAndDesc(row.nilai, i, jenjang);
-              const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
-              return `
-                <tr>
-                  <td style="text-align:center;">${i + 1}</td>
-                  <td><strong>${escapeHtml(item.label)}</strong></td>
-                  <td style="text-align:center; font-weight:700;">${escapeHtml(nilaiDisp)}</td>
-                  <td style="text-align:center;">${escapeHtml(calc.pred)}</td>
-                  <td>${escapeHtml(row.desc || calc.desc || '-')}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-
-        <div class="rk-sub-label">Rekapitulasi Progres Hafalan Juz 30</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:25%;">Target Jenjang</th>
-              <th style="width:27%;">Capaian Surah Saat Ini</th>
-              <th style="width:19%;">Status Tasmi' Semester</th>
-              <th>Catatan Murajaah Rumah</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${escapeHtml(rec.hafalan.target || cfg.targetHafalan[jenjang] || '-')}</td>
-              <td>${escapeHtml(rec.hafalan.capaian || '-')}</td>
-              <td style="text-align:center;">${escapeHtml(rec.hafalan.tasmi || '-')}</td>
-              <td>${escapeHtml(rec.hafalan.murajaah || '-')}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="rk-section-title">B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:28px;">No</th>
-              <th style="width:152px;">Elemen Fikih Praktis</th>
-              <th style="width:52px;">Nilai Akhir</th>
-              <th style="width:88px;">Predikat</th>
-              <th>Capaian Kompetensi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${KEISLAMAN_FIQIH_LABELS.map((item, i) => {
-              const row = rec.fiqih[i] || { nilai: '', desc: '' };
-              const calc = calcFiqihPredAndDesc(row.nilai, i);
-              const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
-              return `
-                <tr>
-                  <td style="text-align:center;">${i + 1}</td>
-                  <td>
-                    <strong>${escapeHtml(item.label)}</strong>
-                    <span class="rk-elem-sub">${item.sub ? escapeHtml(item.sub) + '<br>' : ''}Target: ${escapeHtml(item.target)}</span>
-                  </td>
-                  <td style="text-align:center; font-weight:700;">${escapeHtml(nilaiDisp)}</td>
-                  <td style="text-align:center;">${escapeHtml(calc.pred)}</td>
-                  <td>${escapeHtml(row.desc || calc.desc || '-')}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="rk-footer">
-        <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
-        <span>Halaman 1 dari 2</span>
-      </div>
-    </div>
-
-    <!-- HALAMAN 2 RAPOR KEKHASAN KEISLAMAN -->
-    <div class="rapor-doc rk-page print-page-break">
-      <div>
-        <div class="rk-page2-header">
-          <div>Nama Peserta Didik: <strong>${escapeHtml(st.nama)}</strong></div>
-          <div>Kelas / Semester: <strong>${escapeHtml(displayClsName)} / Fase ${escapeHtml(p.fase || 'D')} &mdash; ${semText}</strong></div>
-        </div>
-
-        <div class="rk-section-title rk-first">C. Adab Islami (Lisan dan Tingkah Laku)</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:28px;">No</th>
-              <th style="width:152px;">Elemen Adab Islami</th>
-              <th style="width:52px;">Nilai Akhir</th>
-              <th style="width:88px;">Predikat</th>
-              <th>Capaian Kompetensi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
-              const row = rec.adab[i] || { nilai: '', desc: '' };
-              const calc = calcAdabPredAndDesc(row.nilai, i);
-              const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
-              return `
-                <tr>
-                  <td style="text-align:center;">${i + 1}</td>
-                  <td><strong>${escapeHtml(item.label)}</strong></td>
-                  <td style="text-align:center; font-weight:700;">${escapeHtml(nilaiDisp)}</td>
-                  <td style="text-align:center;">${escapeHtml(calc.pred)}</td>
-                  <td>${escapeHtml(row.desc || calc.desc || '-')}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-
-        <div class="rk-section-title">D. Pembiasaan Ibadah Harian (Mutaba'ah)</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:28px;">No</th>
-              <th style="width:152px;">Kegiatan Pembiasaan</th>
-              <th style="width:70px;">Nilai / Persentase (%)</th>
-              <th style="width:94px;">Predikat</th>
-              <th>Deskripsi Pelaksanaan &amp; Sikap</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${KEISLAMAN_IBADAH_LABELS.map((item, i) => {
-              const row = rec.ibadah[i] || { nilai: '', desc: '' };
-              const pred = calcIbadahPred(row.nilai);
-              const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
-              return `
-                <tr>
-                  <td style="text-align:center;">${i + 1}</td>
-                  <td><strong>${escapeHtml(item.label)}</strong></td>
-                  <td style="text-align:center; font-weight:700;">${escapeHtml(nilaiDisp)}</td>
-                  <td style="text-align:center;">${escapeHtml(pred)}</td>
-                  <td>${escapeHtml(row.desc || '-')}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-
-        <div class="rk-keterangan-box">
-          <p><strong>Keterangan Predikat Penilaian:</strong></p>
-          <p>&bull; <strong>KQT:</strong> 86&ndash;100 = Mumtaz (A) | 76&ndash;85 = Jayyid Jiddan (B) | 65&ndash;75 = Jayyid (C) | &lt; 65 = Maqbul (D).</p>
-          <p>&bull; <strong>Fikih Praktis &amp; Adab Islami:</strong> 90&ndash;100 = A (Sangat Baik) | 80&ndash;89 = B (Baik) | 70&ndash;79 = C (Cukup) | &lt; 70 = D (Perlu Bimbingan). Status <strong>[Tuntas]</strong> minimal nilai 70.</p>
-          <p>&bull; <strong>Pembiasaan Ibadah:</strong> &ge; 90% = Sangat Baik (Istiqamah) | 75&ndash;89% = Baik | 60&ndash;74% = Cukup | &lt; 60% = Kurang.</p>
-        </div>
-
-        <div class="rk-section-title">E. Catatan Wali Kelas / Guru Pembimbing</div>
-        <div class="rk-catatan-box">${escapeHtml(rec.catatan || '-')}</div>
-
-        <div class="rk-ttd-section avoid-break">
-          <div class="rk-ttd-row-top">
-            <div class="rk-ttd-col">
-              <div>Mengetahui,</div>
-              <div>Orang Tua / Wali,</div>
-              <div class="rk-ttd-space"></div>
-              <div>( ........................................ )</div>
-            </div>
-
-            <div class="rk-ttd-col">
-              <div>${escapeHtml(s.kecamatan || s.kabKota || '')}, ${formatTanggalIndo(p.tglRapor)}</div>
-              <div>Wali Kelas,</div>
-              <div class="rk-ttd-space"></div>
-              <div class="rk-ttd-name">${escapeHtml(waliNama)}</div>
-              <div>${idLabel}. ${escapeHtml(waliNip || '............................')}</div>
-            </div>
-          </div>
-
-          <div class="rk-ttd-center-wrap">
-            <div class="rk-ttd-col">
-              <div>Mengetahui,</div>
-              <div>Kepala Sekolah,</div>
-              <div class="rk-ttd-space"></div>
-              <div class="rk-ttd-name">${escapeHtml(p.namaKS)}</div>
-              <div>${idLabel}. ${escapeHtml(p.nipKS || '............................')}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rk-footer">
-        <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
-        <span>Halaman 2 dari 2</span>
-      </div>
-    </div>
-  `;
-}
-
-function renderCetakRaporKeislaman(container) {
-  const classStudents = getActiveClassStudents();
-  const st = classStudents[SELECTED_STUDENT_IDX];
-  const semToPrint = KEISLAMAN_PRINT_SEM || Number(getActiveSemesterNum());
-  const displayCls = formatKelasDisplayLabel(getActiveClassName());
-
-  container.innerHTML = `
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span class="text-xs font-bold text-emerald-800 uppercase"><i class="fa-solid fa-star-and-crescent mr-1"></i> Rapor Kekhasan Keislaman — Kelas ${escapeHtml(displayCls)}</span>
-        <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
-          <div class="px-3 py-1.5 bg-emerald-800 text-white text-xs font-extrabold min-w-[42px] text-center">${classStudents.length ? SELECTED_STUDENT_IDX + 1 : 0}</div>
-          <div class="flex flex-col border-l border-slate-300">
-            <button type="button" onclick="stepStudent(-1, 'raporkeislaman')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none border-b border-slate-300"><i class="fa-solid fa-caret-up"></i></button>
-            <button type="button" onclick="stepStudent(1, 'raporkeislaman')" class="px-2 py-0.5 hover:bg-slate-200 text-slate-700 text-[10px] leading-none"><i class="fa-solid fa-caret-down"></i></button>
-          </div>
-        </div>
-        <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('raporkeislaman');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-emerald-600">
-          ${classStudents.map((s, i) => `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)}</option>`).join('')}
-        </select>
-        <select onchange="KEISLAMAN_PRINT_SEM=Number(this.value); navigate('raporkeislaman');" class="border border-emerald-300 bg-emerald-50 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-900 outline-none">
-          <option value="1" ${semToPrint === 1 ? 'selected' : ''}>Semester 1 (Ganjil)</option>
-          <option value="2" ${semToPrint === 2 ? 'selected' : ''}>Semester 2 (Genap)</option>
-        </select>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
-          <i class="fa-solid fa-pen-to-square text-emerald-700"></i> Edit Nilai
-        </button>
-        ${canPrintRaporOrDocs() ? `
-        <button type="button" onclick="triggerCleanPrint()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow flex items-center gap-2">
-          <i class="fa-solid fa-print"></i> Cetak Rapor Keislaman (2 Hal A4)
-        </button>` : ''}
-      </div>
-    </div>
-
-    <div class="overflow-x-auto pb-8">
-      ${st ? buildRaporKeislamanHTML(st, semToPrint) : '<div class="p-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200">Belum ada data siswa.</div>'}
-    </div>
-  `;
-}
-
 /* =========================================================================
    24. MODUL I4: CETAK MASAL (MULTI-DOKUMEN SEMUA SISWA SEKALIGUS)
    ========================================================================= */
@@ -9555,11 +8093,9 @@ function renderCetakMasal(container) {
     { id: 'cover',     label: 'Cover Rapor' },
     { id: 'idsekolah', label: 'Identitas Sekolah' },
     { id: 'ketdiri',   label: 'Keterangan Diri Murid' },
-    { id: 'sem1',       label: 'Rapor Semester 1' },
-    { id: 'sem2',       label: 'Rapor Semester 2' },
-    { id: 'keislaman1', label: 'Rapor Keislaman Sem 1' },
-    { id: 'keislaman2', label: 'Rapor Keislaman Sem 2' },
-    { id: 'mutasi',     label: 'Lembar Mutasi' }
+    { id: 'sem1',      label: 'Rapor Semester 1' },
+    { id: 'sem2',      label: 'Rapor Semester 2' },
+    { id: 'mutasi',    label: 'Lembar Mutasi' }
   ];
 
   const classStudents = getActiveClassStudents();
@@ -9585,11 +8121,9 @@ function renderCetakMasal(container) {
       if (MASS_PRINT_TYPES.cover)     pagesHtml += buildCoverHTML(st);
       if (MASS_PRINT_TYPES.idsekolah) pagesHtml += buildIdentitasSekolahHTML();
       if (MASS_PRINT_TYPES.ketdiri)   pagesHtml += buildKeteranganDiriHTML(st);
-      if (MASS_PRINT_TYPES.sem1)       pagesHtml += buildRaporHTML(st, 1);
-      if (MASS_PRINT_TYPES.sem2)       pagesHtml += buildRaporHTML(st, 2);
-      if (MASS_PRINT_TYPES.keislaman1) pagesHtml += buildRaporKeislamanHTML(st, 1);
-      if (MASS_PRINT_TYPES.keislaman2) pagesHtml += buildRaporKeislamanHTML(st, 2);
-      if (MASS_PRINT_TYPES.mutasi)     pagesHtml += buildMutasiHTML(st);
+      if (MASS_PRINT_TYPES.sem1)      pagesHtml += buildRaporHTML(st, 1);
+      if (MASS_PRINT_TYPES.sem2)      pagesHtml += buildRaporHTML(st, 2);
+      if (MASS_PRINT_TYPES.mutasi)    pagesHtml += buildMutasiHTML(st);
     });
   }
 
