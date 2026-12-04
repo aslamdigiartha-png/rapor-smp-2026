@@ -10179,5 +10179,96 @@ document.addEventListener('DOMContentLoaded', async () => {
   showLoginScreen();
 });
 </script>
+<script>
+(function () {
+  const PENDING_SYNC_KEY = 'RAPOR_KMPM_SMP_PENDING_SYNC';
+  let localBackupTimer = null;
+
+  // Simpan instan ke LocalStorage setiap kali ada ketikan/perubahan input
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+    if (el.closest('#supabase-modal')) return;
+    clearTimeout(localBackupTimer);
+    localBackupTimer = setTimeout(() => {
+      try {
+        if (typeof syncActiveSemesterPointers === 'function') syncActiveSemesterPointers();
+        if (typeof STORAGE_KEY !== 'undefined' && typeof APP_STATE !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+          localStorage.setItem(PENDING_SYNC_KEY, '1');
+        }
+      } catch (_) {}
+    }, 200);
+  });
+
+  // Bungkus saveState agar selalu menandai antrean sinkronisasi lokal
+  if (typeof window.saveState === 'function') {
+    const origSaveState = window.saveState;
+    window.saveState = function (skipCloud = false) {
+      const res = origSaveState.apply(this, arguments);
+      try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (_) {}
+      return res;
+    };
+  }
+
+  // Bungkus mergeCloudWithLocal agar ID siswa terhapus tidak pernah muncul kembali
+  if (typeof window.mergeCloudWithLocal === 'function') {
+    const origMerge = window.mergeCloudWithLocal;
+    window.mergeCloudWithLocal = function (cloudRaw, localState) {
+      const merged = origMerge.apply(this, arguments);
+      const deletedSet = new Set([
+        ...(Array.isArray(cloudRaw && cloudRaw.deletedStudentIds) ? cloudRaw.deletedStudentIds.map(String) : []),
+        ...(Array.isArray(localState && localState.deletedStudentIds) ? localState.deletedStudentIds.map(String) : []),
+        ...(Array.isArray(merged && merged.deletedStudentIds) ? merged.deletedStudentIds.map(String) : []),
+        ...(typeof DELETED_STUDENT_IDS !== 'undefined' ? Array.from(DELETED_STUDENT_IDS).map(String) : [])
+      ]);
+      if (typeof DELETED_STUDENT_IDS !== 'undefined') {
+        deletedSet.forEach(id => DELETED_STUDENT_IDS.add(id));
+      }
+      if (merged) {
+        merged.deletedStudentIds = Array.from(deletedSet);
+        if (Array.isArray(merged.students)) {
+          merged.students = merged.students.filter(s => s && !deletedSet.has(String(s.id)));
+        }
+      }
+      return merged;
+    };
+  }
+
+  // Bersihkan tanda pending setelah pushToSupabase berhasil
+  if (typeof window.pushToSupabase === 'function') {
+    const origPush = window.pushToSupabase;
+    window.pushToSupabase = async function () {
+      const ok = await origPush.apply(this, arguments);
+      if (ok) {
+        try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (_) {}
+      }
+      return ok;
+    };
+  }
+
+  // Saat aplikasi di-restart/dibuka, dorong perubahan lokal tertunda sebelum pull dari Cloud
+  if (typeof window.initSupabaseClient === 'function') {
+    const origInitSupabase = window.initSupabaseClient;
+    window.initSupabaseClient = async function () {
+      const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === '1';
+      if (hasPending && typeof window.pushToSupabase === 'function') {
+        const cfg = typeof getSupabaseConfig === 'function' ? getSupabaseConfig() : null;
+        if (cfg && typeof isSupabaseConfigured === 'function' && isSupabaseConfigured(cfg) && window.supabase) {
+          try {
+            if (!window.SUPABASE_CLIENT) {
+              window.SUPABASE_CLIENT = window.supabase.createClient(cfg.url, cfg.anonKey, {
+                realtime: { params: { eventsPerSecond: 2 } }
+              });
+            }
+            await window.pushToSupabase(false);
+          } catch (_) {}
+        }
+      }
+      return await origInitSupabase.apply(this, arguments);
+    };
+  }
+})();
+</script>
 </body>
 </html>
