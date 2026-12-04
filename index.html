@@ -56,7 +56,7 @@
       background: #ffffff;
       color: #000000;
       margin: 0 auto 20px auto;
-      padding: 13mm 15mm;
+      padding: 15mm 15mm 15mm 20mm;
       box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
       font-family: Arial, Helvetica, sans-serif;
       font-size: 10pt;
@@ -75,7 +75,7 @@
       background: #ffffff;
       color: #000000;
       margin: 0 auto 24px auto;
-      padding: 12mm 14mm;
+      padding: 15mm 15mm 15mm 20mm;
       box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
       font-family: Arial, Helvetica, sans-serif;
       font-size: 9.4pt;
@@ -175,7 +175,7 @@
 
     @page {
       size: A4 portrait;
-      margin: 0mm !important;
+      margin: 15mm 15mm 15mm 20mm !important;
     }
     #clean-print-portal {
       display: none;
@@ -184,7 +184,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 0mm !important;
+        margin: 15mm 15mm 15mm 20mm !important;
       }
       body.is-printing-clean > :not(#clean-print-portal):not(#toast-container) {
         display: none !important;
@@ -221,7 +221,7 @@
         width: 100% !important;
         min-height: auto !important;
         margin: 0 !important;
-        padding: 12mm 14mm !important;
+        padding: 0 !important;
         box-shadow: none !important;
         border: none !important;
         box-sizing: border-box !important;
@@ -230,7 +230,7 @@
         width: 100% !important;
         min-height: auto !important;
         margin: 0 !important;
-        padding: 10mm 12mm !important;
+        padding: 0 !important;
         box-shadow: none !important;
         border: none !important;
         box-sizing: border-box !important;
@@ -357,6 +357,8 @@
       font-weight: 700;
       margin: 9px 0 4px 0;
       text-transform: uppercase;
+      page-break-after: avoid;
+      break-after: avoid;
     }
     .rk-section-title.rk-first {
       margin-top: 0;
@@ -365,6 +367,8 @@
       font-size: 8.8pt;
       font-weight: 700;
       margin: 6px 0 3px 0;
+      page-break-after: avoid;
+      break-after: avoid;
     }
     table.rk-table {
       width: 100%;
@@ -454,12 +458,20 @@
       color: #333333;
     }
     @media print {
+      .rk-section-title, .rk-sub-label {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      table.rk-table {
+        page-break-inside: auto;
+        break-inside: auto;
+      }
       table.rk-table thead {
         display: table-header-group !important;
       }
       table.rk-table tr {
-        page-break-inside: avoid;
-        break-inside: avoid;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
   </style>
@@ -9781,25 +9793,27 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
           </tbody>
         </table>
 
-        <div class="rk-sub-label">Rekapitulasi Progres Hafalan Juz 30</div>
-        <table class="rk-table">
-          <thead>
-            <tr>
-              <th style="width:25%;">Target Jenjang</th>
-              <th style="width:27%;">Capaian Surah Saat Ini</th>
-              <th style="width:19%;">Status Tasmi' Semester</th>
-              <th>Catatan Murajaah Rumah</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${escapeHtml(rec.hafalan.target || cfg.targetHafalan[jenjang] || '-')}</td>
-              <td>${escapeHtml(rec.hafalan.capaian || '-')}</td>
-              <td style="text-align:center;">${escapeHtml(rec.hafalan.tasmi || '-')}</td>
-              <td>${escapeHtml(rec.hafalan.murajaah || '-')}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="avoid-break">
+          <div class="rk-sub-label">Rekapitulasi Progres Hafalan Juz 30</div>
+          <table class="rk-table">
+            <thead>
+              <tr>
+                <th style="width:25%;">Target Jenjang</th>
+                <th style="width:27%;">Capaian Surah Saat Ini</th>
+                <th style="width:19%;">Status Tasmi' Semester</th>
+                <th>Catatan Murajaah Rumah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${escapeHtml(rec.hafalan.target || cfg.targetHafalan[jenjang] || '-')}</td>
+                <td>${escapeHtml(rec.hafalan.capaian || '-')}</td>
+                <td style="text-align:center;">${escapeHtml(rec.hafalan.tasmi || '-')}</td>
+                <td>${escapeHtml(rec.hafalan.murajaah || '-')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="rk-section-title">B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</div>
         <table class="rk-table">
@@ -9890,49 +9904,46 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
           </tbody>
         </table>
 
-        <div class="rk-keterangan-box">
-          <p><strong>Keterangan Predikat Penilaian:</strong></p>
-          <p>&bull; <strong>KQT:</strong> 86&ndash;100 = Mumtaz (A) | 76&ndash;85 = Jayyid Jiddan (B) | 65&ndash;75 = Jayyid (C) | &lt; 65 = Maqbul (D).</p>
-          <p>&bull; <strong>Fikih Praktis &amp; Adab Islami:</strong> 90&ndash;100 = A (Sangat Baik) | 80&ndash;89 = B (Baik) | 70&ndash;79 = C (Cukup) | &lt; 70 = D (Perlu Bimbingan). Status <strong>[Tuntas]</strong> minimal nilai 70.</p>
-          <p>&bull; <strong>Pembiasaan Ibadah:</strong> &ge; 90% = Sangat Baik (Istiqamah) | 75&ndash;89% = Baik | 60&ndash;74% = Cukup | &lt; 60% = Kurang.</p>
+        <div class="avoid-break">
+          <div class="rk-section-title">E. Catatan Wali Kelas / Guru Pembimbing</div>
+          <div class="rk-catatan-box">${escapeHtml(rec.catatan || '-')}</div>
         </div>
 
-        <div class="rk-section-title">E. Catatan Wali Kelas / Guru Pembimbing</div>
-        <div class="rk-catatan-box">${escapeHtml(rec.catatan || '-')}</div>
+        <div class="avoid-break">
+          <div class="rk-ttd-section">
+            <div class="rk-ttd-row-top">
+              <div class="rk-ttd-col">
+                <div>Mengetahui,</div>
+                <div>Orang Tua / Wali,</div>
+                <div class="rk-ttd-space"></div>
+                <div>( ........................................ )</div>
+              </div>
 
-        <div class="rk-ttd-section avoid-break">
-          <div class="rk-ttd-row-top">
-            <div class="rk-ttd-col">
-              <div>Mengetahui,</div>
-              <div>Orang Tua / Wali,</div>
-              <div class="rk-ttd-space"></div>
-              <div>( ........................................ )</div>
+              <div class="rk-ttd-col">
+                <div>${escapeHtml(String(s.kabKota || 'Garut').replace(/^(Kabupaten|Kab\.?|Kota)\s+/i, '').trim() || 'Garut')}, ${formatTanggalIndo(p.tglRapor)}</div>
+                <div>Wali Kelas,</div>
+                <div class="rk-ttd-space"></div>
+                <div class="rk-ttd-name">${escapeHtml(waliNama)}</div>
+                <div>${idLabel}. ${escapeHtml(waliNip || '............................')}</div>
+              </div>
             </div>
 
-            <div class="rk-ttd-col">
-              <div>${escapeHtml(String(s.kabKota || 'Garut').replace(/^(Kabupaten|Kab\.?|Kota)\s+/i, '').trim() || 'Garut')}, ${formatTanggalIndo(p.tglRapor)}</div>
-              <div>Wali Kelas,</div>
-              <div class="rk-ttd-space"></div>
-              <div class="rk-ttd-name">${escapeHtml(waliNama)}</div>
-              <div>${idLabel}. ${escapeHtml(waliNip || '............................')}</div>
+            <div class="rk-ttd-center-wrap">
+              <div class="rk-ttd-col">
+                <div>Mengetahui,</div>
+                <div>Kepala Sekolah,</div>
+                <div class="rk-ttd-space"></div>
+                <div class="rk-ttd-name">${escapeHtml(p.namaKS)}</div>
+                <div>${idLabel}. ${escapeHtml(p.nipKS || '............................')}</div>
+              </div>
             </div>
           </div>
 
-          <div class="rk-ttd-center-wrap">
-            <div class="rk-ttd-col">
-              <div>Mengetahui,</div>
-              <div>Kepala Sekolah,</div>
-              <div class="rk-ttd-space"></div>
-              <div class="rk-ttd-name">${escapeHtml(p.namaKS)}</div>
-              <div>${idLabel}. ${escapeHtml(p.nipKS || '............................')}</div>
-            </div>
+          <div class="rk-footer">
+            <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
+            <span>${escapeHtml(st.nama)} &mdash; Kelas ${escapeHtml(displayClsName)} (${semText})</span>
           </div>
         </div>
-      </div>
-
-      <div class="rk-footer">
-        <span>Rapor Kekhasan Keislaman | ${escapeHtml(s.nama)}</span>
-        <span>${escapeHtml(st.nama)} &mdash; Kelas ${escapeHtml(displayClsName)} (${semText})</span>
       </div>
     </div>
   `;
