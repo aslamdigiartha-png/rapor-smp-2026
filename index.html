@@ -1505,7 +1505,8 @@ const DIRTY_KEYS = new Set();
 const DELETED_STUDENT_IDS = new Set();
 const SELECTED_TP_INDICES = new Set();
 
-let APP_STATE = loadState();
+var APP_STATE = null;
+APP_STATE = loadState();
 let CURRENT_USER = null;
 let CURRENT_VIEW = 'dashboard';
 let ACTIVE_CLASS = '';
