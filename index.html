@@ -1,3 +1,7 @@
+
+RaporKMPM_Keislaman-v7.html
+
+100%
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1633,7 +1637,7 @@ let ACTIVE_KKTP_MAPEL = 'agama_islam';
 let ACTIVE_NILAI_MAPEL = 'agama_islam';
 let SELECTED_STUDENT_IDX = 0;
 let MASS_PRINT_TYPES = { cover: false, idsekolah: false, ketdiri: false, sem1: true, sem2: false, keislaman1: false, keislaman2: false, mutasi: false };
-let KEISLAMAN_ACTIVE_TAB = 'input'; // 'input' | 'rekap' | 'tp'
+let KEISLAMAN_ACTIVE_TAB = 'kelas'; // 'kelas' | 'input' | 'tp'
 let KEISLAMAN_PRINT_SEM = null; // null = follow active semester, or 1 / 2
 let ATTACH_KEISLAMAN_IN_RAPOR = false;
 let CHART_INSTANCES = [];
@@ -4251,10 +4255,10 @@ function renderDashboard(container) {
             <div class="font-bold text-slate-800 text-xs">1. Input Per Siswa</div>
             <p class="text-[11px] text-slate-500 mt-1">Input KQT, Hafalan Juz 30, Fikih Praktis, Adab Islami & Mutaba'ah Ibadah.</p>
           </button>
-          <button onclick="KEISLAMAN_ACTIVE_TAB='rekap'; navigate('keislaman');" class="bg-white hover:border-teal-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
+          <button onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="bg-white hover:border-teal-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-table"></i></div>
-            <div class="font-bold text-slate-800 text-xs">2. Rekap Kelas & Excel</div>
-            <p class="text-[11px] text-slate-500 mt-1">Lihat ringkasan nilai sekelas, isi preset jenjang & ekspor .xlsx.</p>
+            <div class="font-bold text-slate-800 text-xs">2. Input Per Kelas & Excel</div>
+            <p class="text-[11px] text-slate-500 mt-1">Input semua siswa sekelas sekaligus, Template, Export & Import .xlsx.</p>
           </button>
           <button onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="bg-white hover:border-indigo-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-sliders"></i></div>
@@ -9194,70 +9198,101 @@ function renderPenilaianKeislaman(container) {
         </div>
       `;
     }
-  } else if (KEISLAMAN_ACTIVE_TAB === 'rekap') {
+  } else if (KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') {
     tabContentHtml = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          ${renderSearchFilterBar('Cari nama siswa...')}
+          ${renderSearchFilterBar('Cari nama siswa atau NIS...')}
           <div class="flex flex-wrap items-center gap-2">
-            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToClass()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Jenjang (Siswa Kosong)
-            </button>` : ''}
-            <button type="button" onclick="exportKeislamanExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
+            <button type="button" onclick="downloadTemplateKeislamanExcel()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-file-arrow-down text-blue-600"></i> Template (.xlsx)
             </button>
+            <button type="button" onclick="exportKeislamanExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-excel"></i> Export (.xlsx)
+            </button>
+            <label class="${locked ? 'opacity-50 pointer-events-none' : 'cursor-pointer'} px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-import"></i> Import (.xlsx)
+              <input type="file" accept=".xlsx,.xls" class="hidden" ${disAttr} onchange="importKeislamanExcel(event)">
+            </label>
+            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToClass()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Kosong
+            </button>` : ''}
           </div>
+        </div>
+        <div class="text-[11px] text-slate-500">
+          <i class="fa-solid fa-keyboard text-emerald-600 mr-1"></i> Ketik nilai langsung di tabel untuk semua siswa sekaligus (gunakan <strong>Enter / Panah Atas-Bawah</strong> untuk pindah baris). Deskripsi TP terbentuk otomatis.
         </div>
         ${!locked ? renderBulkActionToolbar('keislaman', 'Nilai Keislaman', classStudents.length) : ''}
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto max-h-[65vh]">
-          <table class="excel-table w-full text-xs border-collapse">
+        <div class="overflow-x-auto max-h-[66vh]">
+          <table class="excel-table w-max min-w-full text-xs border-collapse">
             <thead>
-              <tr class="bg-emerald-900 text-white">
-                ${!locked ? `<th class="p-2 border border-emerald-950 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
-                <th class="p-2 border border-emerald-950 w-9 text-center">No</th>
-                <th class="p-2 border border-emerald-950 min-w-[165px] text-left">Nama Siswa</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Kitabah</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Tahsin</th>
-                <th class="p-2 border border-emerald-950 text-center bg-emerald-800">Tahfidz</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Thaharah</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Shalat</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Tahlil</th>
-                <th class="p-2 border border-emerald-950 text-center bg-teal-800">Janaiz</th>
-                <th class="p-2 border border-emerald-950 text-center bg-indigo-800">Avg Adab</th>
-                <th class="p-2 border border-emerald-950 text-center bg-amber-800">Avg Ibadah</th>
-                <th class="p-2 border border-emerald-950 text-left min-w-[130px]">Status Tasmi'</th>
-                <th class="p-2 border border-emerald-950 text-center w-24">Aksi</th>
+              <tr class="text-white">
+                ${!locked ? `<th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
+                <th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center">No</th>
+                <th class="p-2 bg-emerald-950 border border-emerald-900 min-w-[175px] text-left">Nama Siswa</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Kitabah</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Tahsin</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Tahfidz</th>
+                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[175px]">Capaian Surah</th>
+                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[130px]">Status Tasmi'</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Thaharah</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Shalat</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Tahlil</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Janaiz</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Ortu</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Guru</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Sebaya</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Zuhur %</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Duha %</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Tadarus %</th>
+                <th class="p-2 bg-slate-700 border border-slate-800 text-left min-w-[220px]">Catatan Pembimbing</th>
+                <th class="p-2 bg-slate-800 border border-slate-900 text-center w-24">Aksi</th>
               </tr>
             </thead>
             <tbody>
               ${classStudents.map((s, idx) => {
                 const r = getKeislamanRecord(s.id);
-                const adabNums = r.adab.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
-                const avgAdab = adabNums.length ? Math.round(adabNums.reduce((a, b) => a + b, 0) / adabNums.length) : '-';
-                const ibNums = r.ibadah.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
-                const avgIb = ibNums.length ? Math.round(ibNums.reduce((a, b) => a + b, 0) / ibNums.length) + '%' : '-';
                 const isChecked = SELECTED_ROW_IDS.has(s.id);
                 return `
                   <tr data-search="${escapeHtml((s.nama + ' ' + s.nis).toLowerCase())}" class="border-b border-slate-200 hover:bg-emerald-50/40 ${isChecked ? 'bg-rose-50/50' : ''}">
                     ${!locked ? `<td class="p-1.5 border border-slate-200 text-center"><input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${s.id}', this.checked)"></td>` : ''}
                     <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
-                    <td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(s.nama)}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[0].nilai !== '' ? r.kqt[0].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[1].nilai !== '' ? r.kqt[1].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold">${r.kqt[2].nilai !== '' ? r.kqt[2].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[0].nilai !== '' ? r.fiqih[0].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[1].nilai !== '' ? r.fiqih[1].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[2].nilai !== '' ? r.fiqih[2].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center">${r.fiqih[3].nilai !== '' ? r.fiqih[3].nilai : '-'}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold text-indigo-800">${avgAdab}</td>
-                    <td class="p-1.5 border border-slate-200 text-center font-bold text-amber-800">${avgIb}</td>
-                    <td class="p-1.5 border border-slate-200 text-[11px]">${escapeHtml(r.hafalan.tasmi || '-')}</td>
+                    <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(s.nama)}</td>
+                    ${[0, 1, 2].map(i => `
+                      <td class="p-1 border border-slate-200 text-center bg-emerald-50/30">
+                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value)" class="excel-input score-input">
+                      </td>
+                    `).join('')}
+                    <td class="p-1 border border-slate-200">
+                      <input type="text" ${disAttr} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input">
+                    </td>
+                    <td class="p-1 border border-slate-200">
+                      <input type="text" ${disAttr} data-row-idx="${idx}" data-col-key="rk_tasmi" value="${escapeHtml(r.hafalan.tasmi || '')}" placeholder="Lulus Klaster..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_tasmi')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','tasmi',this.value)" class="excel-input">
+                    </td>
+                    ${[0, 1, 2, 3].map(i => `
+                      <td class="p-1 border border-slate-200 text-center bg-teal-50/30">
+                        <input type="number" min="0" max="100" ${disAttr} placeholder="-" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml(r.fiqih[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value)" class="excel-input score-input">
+                      </td>
+                    `).join('')}
+                    ${[0, 1, 2].map(i => `
+                      <td class="p-1 border border-slate-200 text-center bg-indigo-50/30">
+                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml(r.adab[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value)" class="excel-input score-input">
+                      </td>
+                    `).join('')}
+                    ${[0, 1, 2].map(i => `
+                      <td class="p-1 border border-slate-200 text-center bg-amber-50/30">
+                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml(r.ibadah[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value)" class="excel-input score-input">
+                      </td>
+                    `).join('')}
+                    <td class="p-1 border border-slate-200">
+                      <input type="text" ${disAttr} value="${escapeHtml(r.catatan || '')}" placeholder="Catatan pembimbing..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${s.id}', this.value)" class="excel-input">
+                    </td>
                     <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
-                      <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Edit</button>
-                      ${canAccessKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
+                      <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Detail</button>
+                      ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
                     </td>
                   </tr>
                 `;
@@ -9372,8 +9407,8 @@ function renderPenilaianKeislaman(container) {
           <p class="text-xs text-slate-500 mt-0.5">Terintegrasi penuh dengan Data Siswa, Kelas, Semester, & Cloud Sync Rapor KMPM. Nilai angka otomatis membentuk Predikat & Deskripsi berbasis TP.</p>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'input' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-user-pen mr-1"></i> Input Per Siswa</button>
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='rekap'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'rekap' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table mr-1"></i> Rekap Kelas</button>
+          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${(KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table-cells mr-1"></i> Input Per Kelas (Semua Siswa)</button>
+          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'input' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-user-pen mr-1"></i> Detail Per Siswa</button>
           <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'tp' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-sliders mr-1"></i> Bank TP Keislaman</button>
         </div>
       </div>
@@ -9485,34 +9520,171 @@ function applyKeislamanPresetToClass() {
   showToast(count > 0 ? `Preset Kekhasan Keislaman diisi untuk ${count} siswa yang masih kosong!` : 'Semua siswa di kelas ini sudah memiliki data Kekhasan Keislaman.');
 }
 
-function exportKeislamanExcel() {
-  if (!canAccessKeislaman()) {
-    showToast('Akses ditolak! Ekspor Rekap Keislaman hanya untuk Admin, Guru KQT, Guru Fiqih Praktis, Wali Kelas, dan Pembina OSIS.', 'error');
+const KEISLAMAN_EXCEL_HEADERS = [
+  'No', 'NIS', 'Nama Siswa',
+  'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Hafalan', 'Status Tasmi', 'Catatan Murajaah',
+  'Fikih Thaharah', 'Fikih Shalat', 'Tawasul & Tahlil', 'Fikih Janaiz',
+  'Adab Ortu', 'Adab Guru', 'Adab Sebaya',
+  'Salat Zuhur (%)', 'Salat Duha (%)', 'Tadarus (%)', 'Catatan Pembimbing'
+];
+
+function downloadTemplateKeislamanExcel() {
+  if (!canInputKeislaman()) {
+    showToast('Akses ditolak! Unduh template khusus penginput nilai Keislaman.', 'error');
     return;
   }
   const clsName = formatKelasDisplayLabel(getActiveClassName());
-  const headers = [
-    'No', 'NIS', 'Nama Siswa',
-    'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Hafalan', 'Status Tasmi',
-    'Fikih Thaharah', 'Fikih Shalat', 'Tawasul & Tahlil', 'Fikih Janaiz',
-    'Adab Ortu', 'Adab Guru', 'Adab Sebaya',
-    'Salat Zuhur (%)', 'Salat Duha (%)', 'Tadarus (%)', 'Catatan Pembimbing'
-  ];
+  const rows = getActiveClassStudents().map((st, idx) => [
+    idx + 1, st.nis || '', st.nama || '',
+    '', '', '', '', '', '',
+    '', '', '', '',
+    '', '', '',
+    '', '', '', ''
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([KEISLAMAN_EXCEL_HEADERS, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Template Keislaman');
+  XLSX.writeFile(wb, `Template_Rapor_Keislaman_${clsName.replace(/\s+/g,'_')}_Sem${getActiveSemesterNum()}.xlsx`);
+  showToast(`Template Excel Keislaman Kelas ${clsName} berhasil diunduh!`);
+}
+
+function exportKeislamanExcel() {
+  if (!canAccessKeislaman()) {
+    showToast('Akses ditolak! Ekspor Rekap Keislaman hanya untuk Admin, Guru KQT, Guru FPAI, Wali Kelas, dan Pembina OSIS.', 'error');
+    return;
+  }
+  const clsName = formatKelasDisplayLabel(getActiveClassName());
   const rows = getActiveClassStudents().map((st, idx) => {
     const r = getKeislamanRecord(st.id);
     return [
       idx + 1, st.nis || '', st.nama || '',
-      r.kqt[0].nilai, r.kqt[1].nilai, r.kqt[2].nilai, r.hafalan.capaian, r.hafalan.tasmi,
+      r.kqt[0].nilai, r.kqt[1].nilai, r.kqt[2].nilai, r.hafalan.capaian, r.hafalan.tasmi, r.hafalan.murajaah,
       r.fiqih[0].nilai, r.fiqih[1].nilai, r.fiqih[2].nilai, r.fiqih[3].nilai,
       r.adab[0].nilai, r.adab[1].nilai, r.adab[2].nilai,
       r.ibadah[0].nilai, r.ibadah[1].nilai, r.ibadah[2].nilai, r.catatan
     ];
   });
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = XLSX.utils.aoa_to_sheet([KEISLAMAN_EXCEL_HEADERS, ...rows]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Kekhasan Keislaman');
   XLSX.writeFile(wb, `Rapor_Kekhasan_Keislaman_${clsName.replace(/\s+/g,'_')}_Sem${getActiveSemesterNum()}.xlsx`);
   showToast(`Rekap Kekhasan Keislaman Kelas ${clsName} berhasil diekspor ke Excel!`);
+}
+
+function importKeislamanExcel(event) {
+  if (!canInputKeislaman()) {
+    showToast('Akses ditolak! Import nilai Keislaman hanya untuk Admin, Guru KQT, Guru FPAI, dan Pembina OSIS.', 'error');
+    if (event && event.target) event.target.value = '';
+    return;
+  }
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      if (!rows || rows.length < 2) {
+        showToast('File Excel kosong atau tidak memiliki baris data.', 'error');
+        return;
+      }
+      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
+      const hasMurajaahCol = headerRow[8] && headerRow[8].includes('murajaah');
+      const offset = hasMurajaahCol ? 0 : -1;
+
+      const sKey = getActiveSemesterNum();
+      const cfg = getKeislamanConfig();
+      const activeList = getActiveClassStudents();
+      let importedCount = 0;
+
+      const parseCellScore = (raw) => {
+        const n = parseKeislamanNum(raw);
+        return n !== null ? Math.min(100, Math.max(0, Math.round(n))) : '';
+      };
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || (!r[1] && !r[2])) continue;
+        const nisCell = normalizeMatchText(r[1]);
+        const namaCell = normalizeMatchText(r[2]);
+        let st = null;
+        if (nisCell && nisCell !== '-') {
+          st = activeList.find(s => normalizeMatchText(s.nis) === nisCell);
+        }
+        if (!st && namaCell) {
+          st = activeList.find(s => normalizeMatchText(s.nama) === namaCell);
+        }
+        if (!st && (i - 1) < activeList.length) {
+          st = activeList[i - 1];
+        }
+        if (!st) continue;
+
+        const rec = ensureKeislamanRecord(st.id, sKey);
+        const j = getStudentJenjang(st);
+
+        // KQT (cols 3,4,5)
+        [0, 1, 2].forEach(k => {
+          const val = parseCellScore(r[3 + k]);
+          if (val !== '') {
+            rec.kqt[k].nilai = val;
+            if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j).desc;
+          }
+        });
+
+        // Hafalan (cols 6,7, optional 8)
+        if (r[6] !== undefined && String(r[6]).trim() !== '') rec.hafalan.capaian = String(r[6]).trim();
+        if (r[7] !== undefined && String(r[7]).trim() !== '') rec.hafalan.tasmi = String(r[7]).trim();
+        if (hasMurajaahCol && r[8] !== undefined && String(r[8]).trim() !== '') rec.hafalan.murajaah = String(r[8]).trim();
+
+        // Fikih (cols 9..12 + offset)
+        [0, 1, 2, 3].forEach(k => {
+          const val = parseCellScore(r[9 + offset + k]);
+          if (val !== '') {
+            rec.fiqih[k].nilai = val;
+            if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j).desc;
+          }
+        });
+
+        // Adab (cols 13..15 + offset)
+        [0, 1, 2].forEach(k => {
+          const val = parseCellScore(r[13 + offset + k]);
+          if (val !== '') {
+            rec.adab[k].nilai = val;
+            if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j).desc;
+          }
+        });
+
+        // Ibadah (cols 16..18 + offset)
+        [0, 1, 2].forEach(k => {
+          const val = parseCellScore(r[16 + offset + k]);
+          if (val !== '') {
+            rec.ibadah[k].nilai = val;
+            if (!rec.ibadah[k].desc) rec.ibadah[k].desc = KEISLAMAN_IBADAH_LABELS[k].defaultDesc;
+          }
+        });
+
+        // Catatan Pembimbing (col 19 + offset)
+        const catVal = r[19 + offset];
+        if (catVal !== undefined && String(catVal).trim() !== '') {
+          rec.catatan = String(catVal).trim();
+        }
+
+        DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
+        importedCount++;
+      }
+
+      syncActiveSemesterPointers();
+      saveState();
+      navigate('keislaman');
+      showToast(`Berhasil mengimpor nilai Kekhasan Keislaman untuk ${importedCount} siswa!`);
+    } catch (err) {
+      console.error('Import Keislaman Excel error:', err);
+      showToast('Gagal membaca file Excel Kekhasan Keislaman.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
 }
 
 function buildRaporKeislamanHTML(st, semesterNum = null) {
@@ -9973,3 +10145,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+Menampilkan RaporKMPM_Keislaman-v7.html.
