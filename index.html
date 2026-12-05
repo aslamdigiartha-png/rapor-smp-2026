@@ -10270,47 +10270,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 })();
 </script>
-  // Tangkap klik tombol "Bersihkan Log" dan catat timestamp pembersihan
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!btn) return;
-    const label = (btn.textContent || '').trim().toLowerCase();
-    const onclickAttr = (btn.getAttribute('onclick') || '').toLowerCase();
-    if (label.includes('bersihkan log') || onclickAttr.includes('clearaudit') || onclickAttr.includes('bersihkanlog')) {
-      setTimeout(() => {
-        if (typeof APP_STATE !== 'undefined' && Array.isArray(APP_STATE.auditLogs) && APP_STATE.auditLogs.length === 0) {
-          APP_STATE.auditLogsClearedAt = new Date().toISOString();
-          if (typeof DIRTY_KEYS !== 'undefined') DIRTY_KEYS.add('auditLogs');
-          if (typeof saveState === 'function') saveState(false);
-        }
-      }, 50);
-    }
-  });
-
-  // Modifikasi mergeCloudWithLocal agar membuang log sebelum timestamp pembersihan
-  if (typeof window.mergeCloudWithLocal === 'function') {
-    const prevMerge = window.mergeCloudWithLocal;
-    window.mergeCloudWithLocal = function (cloudRaw, localState) {
-      const merged = prevMerge.apply(this, arguments);
-      const cloudCleared = (cloudRaw && cloudRaw.auditLogsClearedAt) || '';
-      const localCleared = (localState && localState.auditLogsClearedAt) || '';
-      const latestCleared = cloudCleared > localCleared ? cloudCleared : localCleared;
-
-      if (merged) {
-        if (latestCleared) {
-          merged.auditLogsClearedAt = latestCleared;
-        }
-        if (typeof DIRTY_KEYS !== 'undefined' && DIRTY_KEYS.has('auditLogs') && Array.isArray(localState && localState.auditLogs) && localState.auditLogs.length === 0) {
-          merged.auditLogs = [];
-        } else if (latestCleared && Array.isArray(merged.auditLogs)) {
-          merged.auditLogs = merged.auditLogs.filter(item => {
-            const ts = String((item && item.timestamp) || '');
-            return ts > latestCleared;
-          });
-        }
-      }
-      return merged;
-    };
-  }
 </body>
 </html>
