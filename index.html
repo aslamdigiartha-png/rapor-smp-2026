@@ -909,6 +909,7 @@
 const STORAGE_KEY = 'RAPOR_KMPM_SMP_2026_11_STATE';
 const SESSION_KEY = 'RAPOR_KMPM_SMP_2026_11_SESSION';
 const SUPABASE_CONFIG_KEY = 'RAPOR_KMPM_SMP_2026_11_SUPABASE';
+const PENDING_SYNC_META_KEY = 'RAPOR_KMPM_SMP_2026_11_PENDING_META';
 const SUPABASE_TABLE = 'rapor_state';
 const SUPABASE_ROW_ID = 'main';
 
@@ -1617,7 +1618,7 @@ function getKQTTPArrayForStudent(st, semNum = null, mapelKey = null) {
   const klaster = getStudentKQTKlaster(st ? st.id : '', semNum);
   const base6 = getKQTTP6ForClusterAndJenjang(klaster, jenjang);
   const extra = (mapelKey && typeof getTPListForJenjang === 'function')
-    ? getTPListForJenjang(mapelKey, jenjang).slice(6, 10)
+    ? getTPListForJenjang(mapelKey, jenjang, semNum).slice(6, 10)
     : ['', '', '', ''];
   return [...base6, ...extra];
 }
@@ -1639,10 +1640,19 @@ function setStudentKQTKlaster(studentId, rawKlaster, refreshContext = 'auto') {
     DIRTY_KEYS.add(`student.${studentId}`);
   }
   const cfg = getKeislamanConfig();
+  const { kqtKey } = detectKeislamanSourceMapels();
+  const bSem = getSemesterBundle(sKey);
+  const kqtTpArr = (kqtKey && bSem.scores && bSem.scores[kqtKey] && bSem.scores[kqtKey][studentId] && Array.isArray(bSem.scores[kqtKey][studentId].tp))
+    ? bSem.scores[kqtKey][studentId].tp : null;
   if (cfg.autoDesc) {
     [0, 1, 2].forEach(i => {
-      const c = calcKQTPredAndDesc(rec.kqt[i].nilai, i, jenjang, klaster);
-      rec.kqt[i].desc = c.desc;
+      if (rec.kqt[i].manualDesc) return;
+      if (!rec.kqt[i].manual && kqtTpArr) {
+        const avgV = avgTwoTP(kqtTpArr, i * 2, i * 2 + 1);
+        rec.kqt[i].desc = avgV !== '' ? buildHarmonizedKQTDesc(kqtTpArr, i, jenjang, kqtKey, avgV, klaster, sKey) : calcKQTPredAndDesc('', i, jenjang, klaster, sKey).desc;
+      } else {
+        rec.kqt[i].desc = calcKQTPredAndDesc(rec.kqt[i].nilai, i, jenjang, klaster, sKey).desc;
+      }
     });
   }
   DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
@@ -1885,7 +1895,7 @@ function singleTPVal(tpArr, idx) {
   return v !== null ? Math.round(v) : '';
 }
 
-function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya') {
+function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya', semNum = null) {
   const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
   const kl = normalizeKQTKlaster(klaster);
@@ -1896,7 +1906,7 @@ function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya') {
   }
   const { kqtKey } = detectKeislamanSourceMapels();
   if (kqtKey && typeof getTPListForJenjang === 'function') {
-    const mapelTps = getTPListForJenjang(kqtKey, j);
+    const mapelTps = getTPListForJenjang(kqtKey, j, semNum);
     const joined = joinIndonesianPhrases([mapelTps[idx * 2] || '', mapelTps[idx * 2 + 1] || '']);
     if (joined) return `${joined}.`;
   }
@@ -1904,12 +1914,12 @@ function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya') {
   return fallback ? `${fallback}.` : '';
 }
 
-function getEffectiveFiqihTPText(idx, jenjang) {
+function getEffectiveFiqihTPText(idx, jenjang, semNum = null) {
   const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
   const { fpaiKey } = detectKeislamanSourceMapels();
   if (fpaiKey && typeof getTPListForJenjang === 'function') {
-    const mapelTps = getTPListForJenjang(fpaiKey, j);
+    const mapelTps = getTPListForJenjang(fpaiKey, j, semNum);
     const t = cleanTpFragment(mapelTps[idx] || '');
     if (t) return `${t}.`;
   }
@@ -1917,12 +1927,12 @@ function getEffectiveFiqihTPText(idx, jenjang) {
   return fb ? `${fb}.` : '';
 }
 
-function getEffectiveAdabTPText(idx, jenjang) {
+function getEffectiveAdabTPText(idx, jenjang, semNum = null) {
   const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
   const { fpaiKey } = detectKeislamanSourceMapels();
   if (fpaiKey && typeof getTPListForJenjang === 'function') {
-    const mapelTps = getTPListForJenjang(fpaiKey, j);
+    const mapelTps = getTPListForJenjang(fpaiKey, j, semNum);
     const t = cleanTpFragment(mapelTps[4 + idx] || '');
     if (t) return `${t}.`;
   }
@@ -1930,12 +1940,12 @@ function getEffectiveAdabTPText(idx, jenjang) {
   return fb ? `${fb}.` : '';
 }
 
-function buildHarmonizedKQTDesc(tpArr, idx, jenjang, kqtKey, avgVal, klaster = 'ulya') {
+function buildHarmonizedKQTDesc(tpArr, idx, jenjang, kqtKey, avgVal, klaster = 'ulya', semNum = null) {
   const cfg = getKeislamanConfig();
   const kl = normalizeKQTKlaster(klaster);
   const mapelTps = cfg.useKlasterKQT
     ? getKQTTP6ForClusterAndJenjang(kl, jenjang)
-    : ((kqtKey && typeof getTPListForJenjang === 'function') ? getTPListForJenjang(kqtKey, jenjang) : []);
+    : ((kqtKey && typeof getTPListForJenjang === 'function') ? getTPListForJenjang(kqtKey, jenjang, semNum) : []);
   const v1 = parseKeislamanNum(tpArr[idx * 2]);
   const v2 = parseKeislamanNum(tpArr[idx * 2 + 1]);
   const t1 = cleanTpFragment(mapelTps[idx * 2] || '');
@@ -1946,29 +1956,29 @@ function buildHarmonizedKQTDesc(tpArr, idx, jenjang, kqtKey, avgVal, klaster = '
     const ok1 = v1 >= minTuntas;
     const ok2 = v2 >= minTuntas;
     if (ok1 && !ok2) {
-      const p1 = calcKQTPredAndDesc(v1, idx, jenjang, kl).pembuka;
+      const p1 = calcKQTPredAndDesc(v1, idx, jenjang, kl, semNum).pembuka;
       return `${p1} ${t1}. Perlu peningkatan dalam ${t2}.`;
     }
     if (!ok1 && ok2) {
-      const p2 = calcKQTPredAndDesc(v2, idx, jenjang, kl).pembuka;
+      const p2 = calcKQTPredAndDesc(v2, idx, jenjang, kl, semNum).pembuka;
       return `${p2} ${t2}. Perlu peningkatan dalam ${t1}.`;
     }
   }
   if (v1 !== null && v2 === null && t1) {
-    const p1 = calcKQTPredAndDesc(v1, idx, jenjang, kl).pembuka;
+    const p1 = calcKQTPredAndDesc(v1, idx, jenjang, kl, semNum).pembuka;
     return `${p1} ${t1}.`;
   }
   if (v1 === null && v2 !== null && t2) {
-    const p2 = calcKQTPredAndDesc(v2, idx, jenjang, kl).pembuka;
+    const p2 = calcKQTPredAndDesc(v2, idx, jenjang, kl, semNum).pembuka;
     return `${p2} ${t2}.`;
   }
-  return calcKQTPredAndDesc(avgVal, idx, jenjang, kl).desc;
+  return calcKQTPredAndDesc(avgVal, idx, jenjang, kl, semNum).desc;
 }
 
-function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya') {
+function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya', semNum = null) {
   const n = parseKeislamanNum(val);
   const kl = normalizeKQTKlaster(klaster);
-  const tp = getEffectiveKQTTPText(idx, jenjang, kl);
+  const tp = getEffectiveKQTTPText(idx, jenjang, kl, semNum);
   const th = getKeislamanConfig().thresholds.kqt;
   if (n === null) {
     if (idx === 2 && kl === 'ibtida') {
@@ -1988,9 +1998,9 @@ function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya') {
   return { pred, pembuka, desc: tp ? `${pembuka} ${tp}` : '' };
 }
 
-function calcFiqihPredAndDesc(val, idx, jenjang = 'VII') {
+function calcFiqihPredAndDesc(val, idx, jenjang = 'VII', semNum = null) {
   const n = parseKeislamanNum(val);
-  const tp = cleanTpFragment(getEffectiveFiqihTPText(idx, jenjang));
+  const tp = cleanTpFragment(getEffectiveFiqihTPText(idx, jenjang, semNum));
   const th = getKeislamanConfig().thresholds.fiqihAdab;
   const meta = KEISLAMAN_FIQIH_LABELS[idx] || { target: 'Kelas VII–IX' };
   const jenjangNum = jenjang === 'IX' ? 9 : (jenjang === 'VIII' ? 8 : 7);
@@ -2018,9 +2028,9 @@ function calcFiqihPredAndDesc(val, idx, jenjang = 'VII') {
   return { pred, desc: tp ? `${status} ${getKeislamanPembukaUmum(n)} ${tp}.` : status };
 }
 
-function calcAdabPredAndDesc(val, idx, jenjang = 'VII') {
+function calcAdabPredAndDesc(val, idx, jenjang = 'VII', semNum = null) {
   const n = parseKeislamanNum(val);
-  const tp = cleanTpFragment(getEffectiveAdabTPText(idx, jenjang));
+  const tp = cleanTpFragment(getEffectiveAdabTPText(idx, jenjang, semNum));
   const th = getKeislamanConfig().thresholds.fiqihAdab;
   if (n === null) return { pred: '-', desc: '' };
   let pred = 'D (Perlu Bimbingan)';
@@ -2168,7 +2178,9 @@ function normalizeKeislamanRecord(raw, jenjang = 'VII', fallbackKlaster = 'ulya'
     const item = (Array.isArray(arr) && arr[i] && typeof arr[i] === 'object') ? arr[i] : {};
     return {
       nilai: (item.nilai !== undefined && item.nilai !== null) ? item.nilai : '',
-      desc: (item.desc !== undefined && item.desc !== null) ? String(item.desc) : ''
+      desc: (item.desc !== undefined && item.desc !== null) ? String(item.desc) : '',
+      manual: !!item.manual,
+      manualDesc: !!item.manualDesc
     };
   });
   const fixIshlah = (v) => String(v || '').replace(/\bmetode\s+ikhlas\b/gi, 'Metode Ishlah');
@@ -2223,7 +2235,8 @@ function getKeislamanRecord(studentId, semNum = null) {
   const cfg = getKeislamanConfig();
   const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
 
-  // Auto-tarik A. KQT: Kitabah = avg(TP1,TP2), Tahsin = avg(TP3,TP4), Tahfidz = avg(TP5,TP6) berbasis Klaster siswa
+  // Auto-tarik A. KQT: Kitabah = avg(TP1,TP2), Tahsin = avg(TP3,TP4), Tahfidz = avg(TP5,TP6)
+  // Hormati nilai & deskripsi manual (manual: true / manualDesc: true) agar tidak tertimpa saat cetak rapor
   if (kqtKey && bundle.scores && bundle.scores[kqtKey] && bundle.scores[kqtKey][studentId]) {
     const kqtTp = bundle.scores[kqtKey][studentId].tp || [];
     const autoKqt = [
@@ -2232,13 +2245,14 @@ function getKeislamanRecord(studentId, semNum = null) {
       avgTwoTP(kqtTp, 4, 5)
     ];
     autoKqt.forEach((v, i) => {
+      if (rec.kqt[i].manual) return;
       if (v !== '') {
         rec.kqt[i].nilai = v;
-        if (cfg.autoDesc || !rec.kqt[i].desc) {
-          rec.kqt[i].desc = buildHarmonizedKQTDesc(kqtTp, i, j, kqtKey, v, kl);
+        if (!rec.kqt[i].manualDesc && (cfg.autoDesc || !rec.kqt[i].desc)) {
+          rec.kqt[i].desc = buildHarmonizedKQTDesc(kqtTp, i, j, kqtKey, v, kl, semNum);
         }
       } else if (i === 2 && kl === 'ibtida' && parseKeislamanNum(rec.kqt[2].nilai) === null && !rec.kqt[2].desc) {
-        rec.kqt[2].desc = calcKQTPredAndDesc('', 2, j, kl).desc;
+        rec.kqt[2].desc = calcKQTPredAndDesc('', 2, j, kl, semNum).desc;
       }
     });
   }
@@ -2247,26 +2261,79 @@ function getKeislamanRecord(studentId, semNum = null) {
   if (fpaiKey && bundle.scores && bundle.scores[fpaiKey] && bundle.scores[fpaiKey][studentId]) {
     const fpaiTp = bundle.scores[fpaiKey][studentId].tp || [];
     for (let i = 0; i < 4; i++) {
+      if (rec.fiqih[i].manual) continue;
       const v = singleTPVal(fpaiTp, i);
       if (v !== '') {
         rec.fiqih[i].nilai = v;
-        if (cfg.autoDesc || !rec.fiqih[i].desc) {
-          rec.fiqih[i].desc = calcFiqihPredAndDesc(v, i, j).desc;
+        if (!rec.fiqih[i].manualDesc && (cfg.autoDesc || !rec.fiqih[i].desc)) {
+          rec.fiqih[i].desc = calcFiqihPredAndDesc(v, i, j, semNum).desc;
         }
       }
     }
     for (let i = 0; i < 3; i++) {
+      if (rec.adab[i].manual) continue;
       const v = singleTPVal(fpaiTp, 4 + i);
       if (v !== '') {
         rec.adab[i].nilai = v;
-        if (cfg.autoDesc || !rec.adab[i].desc) {
-          rec.adab[i].desc = calcAdabPredAndDesc(v, i, j).desc;
+        if (!rec.adab[i].manualDesc && (cfg.autoDesc || !rec.adab[i].desc)) {
+          rec.adab[i].desc = calcAdabPredAndDesc(v, i, j, semNum).desc;
         }
       }
     }
   }
 
+  // Sinkronkan deskripsi otomatis jika Bank TP / Rentang Predikat diubah (untuk entri yang bukan edit manual deskripsi)
+  if (cfg.autoDesc) {
+    rec.kqt.forEach((item, i) => {
+      if (item.manual && !item.manualDesc) {
+        item.desc = calcKQTPredAndDesc(item.nilai, i, j, kl, semNum).desc;
+      }
+    });
+    rec.fiqih.forEach((item, i) => {
+      if (item.manual && !item.manualDesc) {
+        item.desc = calcFiqihPredAndDesc(item.nilai, i, j, semNum).desc;
+      }
+    });
+    rec.adab.forEach((item, i) => {
+      if (item.manual && !item.manualDesc) {
+        item.desc = calcAdabPredAndDesc(item.nilai, i, j, semNum).desc;
+      }
+    });
+  }
+
   return rec;
+}
+
+function syncKeislamanScoreToSourceMapel(studentId, group, idx, cleanVal, semNum = null) {
+  const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
+  const sKey = semNum || getActiveSemesterNum();
+  const bundle = getSemesterBundle(sKey);
+  if (!bundle.scores) bundle.scores = {};
+
+  if (group === 'kqt' && kqtKey && idx >= 0 && idx < 3) {
+    if (!bundle.scores[kqtKey]) bundle.scores[kqtKey] = {};
+    if (!bundle.scores[kqtKey][studentId]) {
+      bundle.scores[kqtKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    }
+    const tpArr = bundle.scores[kqtKey][studentId].tp;
+    tpArr[idx * 2] = cleanVal;
+    tpArr[idx * 2 + 1] = cleanVal;
+    DIRTY_KEYS.add(`sem.${sKey}.score.${kqtKey}.${studentId}`);
+  } else if (group === 'fiqih' && fpaiKey && idx >= 0 && idx < 4) {
+    if (!bundle.scores[fpaiKey]) bundle.scores[fpaiKey] = {};
+    if (!bundle.scores[fpaiKey][studentId]) {
+      bundle.scores[fpaiKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    }
+    bundle.scores[fpaiKey][studentId].tp[idx] = cleanVal;
+    DIRTY_KEYS.add(`sem.${sKey}.score.${fpaiKey}.${studentId}`);
+  } else if (group === 'adab' && fpaiKey && idx >= 0 && idx < 3) {
+    if (!bundle.scores[fpaiKey]) bundle.scores[fpaiKey] = {};
+    if (!bundle.scores[fpaiKey][studentId]) {
+      bundle.scores[fpaiKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+    }
+    bundle.scores[fpaiKey][studentId].tp[4 + idx] = cleanVal;
+    DIRTY_KEYS.add(`sem.${sKey}.score.${fpaiKey}.${studentId}`);
+  }
 }
 
 function ensureKeislamanRecord(studentId, semNum = null) {
@@ -2279,6 +2346,57 @@ function ensureKeislamanRecord(studentId, semNum = null) {
   const fallbackKl = (st && st.klasterKQT) ? st.klasterKQT : 'ulya';
   bundle.keislamanNilai[studentId] = normalizeKeislamanRecord(bundle.keislamanNilai[studentId], j, fallbackKl);
   return bundle.keislamanNilai[studentId];
+}
+
+function clearKeislamanManualOverrideForMapel(mapelKey, studentId, tpIdx = null, semNum = null) {
+  const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
+  if (!mapelKey || (mapelKey !== kqtKey && mapelKey !== fpaiKey)) return;
+  const sKey = semNum || getActiveSemesterNum();
+  const bundle = getSemesterBundle(sKey);
+  if (!bundle.keislamanNilai || !bundle.keislamanNilai[studentId]) return;
+  const rec = bundle.keislamanNilai[studentId];
+  const srcTp = (bundle.scores && bundle.scores[mapelKey] && bundle.scores[mapelKey][studentId] && Array.isArray(bundle.scores[mapelKey][studentId].tp))
+    ? bundle.scores[mapelKey][studentId].tp : [];
+  let changed = false;
+  if (mapelKey === kqtKey && Array.isArray(rec.kqt)) {
+    const idxs = (tpIdx === null || tpIdx === undefined) ? [0, 1, 2] : (tpIdx < 2 ? [0] : tpIdx < 4 ? [1] : tpIdx < 6 ? [2] : []);
+    idxs.forEach(k => {
+      if (!rec.kqt[k]) return;
+      if (rec.kqt[k].manual || rec.kqt[k].manualDesc) {
+        rec.kqt[k].manual = false;
+        rec.kqt[k].manualDesc = false;
+        changed = true;
+      }
+      if (avgTwoTP(srcTp, k * 2, k * 2 + 1) === '' && (rec.kqt[k].nilai !== '' || rec.kqt[k].desc !== '')) {
+        rec.kqt[k].nilai = '';
+        rec.kqt[k].desc = '';
+        changed = true;
+      }
+    });
+  }
+  if (mapelKey === fpaiKey) {
+    const clearFiqihIdx = (idx) => {
+      const x = rec.fiqih && rec.fiqih[idx];
+      if (!x) return;
+      if (x.manual || x.manualDesc) { x.manual = false; x.manualDesc = false; changed = true; }
+      if (singleTPVal(srcTp, idx) === '' && (x.nilai !== '' || x.desc !== '')) { x.nilai = ''; x.desc = ''; changed = true; }
+    };
+    const clearAdabIdx = (idx) => {
+      const x = rec.adab && rec.adab[idx];
+      if (!x) return;
+      if (x.manual || x.manualDesc) { x.manual = false; x.manualDesc = false; changed = true; }
+      if (singleTPVal(srcTp, 4 + idx) === '' && (x.nilai !== '' || x.desc !== '')) { x.nilai = ''; x.desc = ''; changed = true; }
+    };
+    if (tpIdx === null || tpIdx === undefined) {
+      [0, 1, 2, 3].forEach(clearFiqihIdx);
+      [0, 1, 2].forEach(clearAdabIdx);
+    } else if (tpIdx >= 0 && tpIdx < 4) {
+      clearFiqihIdx(tpIdx);
+    } else if (tpIdx >= 4 && tpIdx < 7) {
+      clearAdabIdx(tpIdx - 4);
+    }
+  }
+  if (changed) DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
 }
 
 function getDefaultState() {
@@ -2549,6 +2667,8 @@ function getDefaultState() {
     },
     lockedClasses: {},
     deletedStudentIds: [],
+    auditLogs: [],
+    auditLogsClearedAt: '',
     classes: getDefaultClasses(),
     users: getDefaultUsers()
   };
@@ -2559,6 +2679,26 @@ let LAST_SAVED_TIME = '';
 let TABLE_SEARCH_QUERY = '';
 const DIRTY_KEYS = new Set();
 const DELETED_STUDENT_IDS = new Set();
+
+function persistPendingSyncMeta() {
+  try {
+    localStorage.setItem(PENDING_SYNC_META_KEY, JSON.stringify({
+      dirty: Array.from(DIRTY_KEYS),
+      deleted: Array.from(DELETED_STUDENT_IDS)
+    }));
+  } catch (e) {}
+}
+
+function restorePendingSyncMeta() {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_META_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.dirty)) parsed.dirty.forEach(k => DIRTY_KEYS.add(String(k)));
+    if (parsed && Array.isArray(parsed.deleted)) parsed.deleted.forEach(id => DELETED_STUDENT_IDS.add(String(id)));
+  } catch (e) {}
+}
+restorePendingSyncMeta();
 const SELECTED_TP_INDICES = new Set();
 
 var APP_STATE = null;
@@ -2663,6 +2803,7 @@ function switchActiveSemester(newSemLabel) {
   collectVisibleInputsIntoState();
   syncActiveSemesterPointers();
   APP_STATE.periodik.semester = newSemLabel;
+  KEISLAMAN_PRINT_SEM = null;
   syncActiveSemesterPointers();
   DIRTY_KEYS.add('periodik');
   SELECTED_ROW_IDS.clear();
@@ -3010,7 +3151,12 @@ function normalizeState(parsed) {
     semesterData: normalizedSemesterData,
     lockedClasses: (parsed.lockedClasses && typeof parsed.lockedClasses === 'object') ? parsed.lockedClasses : {},
     deletedStudentIds: deletedIdsList,
-    auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs.slice(0, MAX_AUDIT_LOGS) : [],
+    auditLogs: (() => {
+      const clearedAt = String(parsed.auditLogsClearedAt || '');
+      const rawLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+      return (clearedAt ? rawLogs.filter(lg => lg && String(lg.timestamp || '') > clearedAt) : rawLogs).slice(0, MAX_AUDIT_LOGS);
+    })(),
+    auditLogsClearedAt: String(parsed.auditLogsClearedAt || ''),
     archiveHistory: Array.isArray(parsed.archiveHistory) ? parsed.archiveHistory : [],
     classes: normalizedClasses,
     users: normalizedUsers
@@ -3134,45 +3280,115 @@ function collectVisibleInputsIntoState() {
     if (!b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]) b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL] = Array(10).fill('');
     const textareas = document.querySelectorAll('textarea[data-tp-idx]');
     if (textareas.length > 0) {
+      let tpChanged = false;
       textareas.forEach(ta => {
         const idx = Number(ta.getAttribute('data-tp-idx'));
         if (!isNaN(idx) && idx >= 0 && idx < 10) {
-          b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL][idx] = ta.value.trim();
+          const nextV = ta.value.trim();
+          const prevV = String(b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL][idx] || '').trim();
+          if (prevV !== nextV) {
+            b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL][idx] = nextV;
+            tpChanged = true;
+          }
         }
       });
-      APP_STATE.tp[ACTIVE_TP_MAPEL] = [...b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]];
-      DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${ACTIVE_TP_MAPEL}`);
+      if (tpChanged) {
+        APP_STATE.tp[ACTIVE_TP_MAPEL] = [...b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]];
+        DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${ACTIVE_TP_MAPEL}`);
+      }
     }
   } else if (CURRENT_VIEW === 'kktp') {
     const kktpInputs = document.querySelectorAll('[data-kktp-idx]');
     if (kktpInputs.length > 0) {
-      const targetList = getKKTPForMapel(ACTIVE_KKTP_MAPEL);
+      const isDefaultKktp = ACTIVE_KKTP_MAPEL === 'default';
+      const targetList = isDefaultKktp ? APP_STATE.kktp : getKKTPForMapel(ACTIVE_KKTP_MAPEL);
+      let kktpChanged = false;
       kktpInputs.forEach(inp => {
         const idx = Number(inp.getAttribute('data-kktp-idx'));
         const field = inp.getAttribute('data-kktp-field');
         if (!isNaN(idx) && targetList[idx] && field) {
-          targetList[idx][field] = field === 'predikat' ? inp.value.trim() : Number(inp.value);
+          const nextV = field === 'predikat' ? inp.value.trim() : Math.min(100, Math.max(0, Number(inp.value)));
+          if (String(targetList[idx][field]) !== String(nextV)) {
+            targetList[idx][field] = nextV;
+            kktpChanged = true;
+          }
         }
       });
-      DIRTY_KEYS.add(`kktp.${ACTIVE_KKTP_MAPEL}`);
+      if (kktpChanged) DIRTY_KEYS.add(isDefaultKktp ? 'kktp' : `kktp.${ACTIVE_KKTP_MAPEL}`);
     }
   } else if (CURRENT_VIEW === 'nilai') {
     const scoreInputs = document.querySelectorAll('input[data-nilai-sid]');
     if (scoreInputs.length > 0) {
       if (!b.scores[ACTIVE_NILAI_MAPEL]) b.scores[ACTIVE_NILAI_MAPEL] = {};
       scoreInputs.forEach(inp => {
+        if (inp.disabled) return;
         const sid = inp.getAttribute('data-nilai-sid');
         const field = inp.getAttribute('data-nilai-field');
         const tpIdx = Number(inp.getAttribute('data-nilai-tpidx'));
         if (!sid || !field) return;
-        if (!b.scores[ACTIVE_NILAI_MAPEL][sid]) {
-          b.scores[ACTIVE_NILAI_MAPEL][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
-        }
         const rawV = inp.value;
         const cleanVal = rawV === '' ? '' : Math.min(100, Math.max(0, Number(rawV)));
-        if (field === 'tp') b.scores[ACTIVE_NILAI_MAPEL][sid].tp[tpIdx] = cleanVal;
-        else b.scores[ACTIVE_NILAI_MAPEL][sid][field] = cleanVal;
-        DIRTY_KEYS.add(`sem.${sKey}.score.${ACTIVE_NILAI_MAPEL}.${sid}`);
+        const existingRec = b.scores[ACTIVE_NILAI_MAPEL][sid];
+        const prevVal = existingRec
+          ? (field === 'tp' ? ((existingRec.tp && existingRec.tp[tpIdx] !== undefined) ? existingRec.tp[tpIdx] : '') : (existingRec[field] !== undefined ? existingRec[field] : ''))
+          : '';
+        if (String(prevVal) !== String(cleanVal)) {
+          if (!b.scores[ACTIVE_NILAI_MAPEL][sid]) {
+            b.scores[ACTIVE_NILAI_MAPEL][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+          }
+          const recObj = b.scores[ACTIVE_NILAI_MAPEL][sid];
+          if (field === 'tp') recObj.tp[tpIdx] = cleanVal;
+          else recObj[field] = cleanVal;
+          if (field === 'tp') clearKeislamanManualOverrideForMapel(ACTIVE_NILAI_MAPEL, sid, tpIdx, sKey);
+          recordScoreAuditLog({
+            studentId: sid,
+            mapelKey: ACTIVE_NILAI_MAPEL,
+            fieldLabel: getScoreFieldLabel(field, tpIdx),
+            oldVal: prevVal,
+            newVal: cleanVal,
+            source: 'Input Tabel Nilai'
+          });
+          DIRTY_KEYS.add(`sem.${sKey}.score.${ACTIVE_NILAI_MAPEL}.${sid}`);
+        }
+      });
+    }
+  } else if (CURRENT_VIEW === 'keislaman') {
+    const keisInputs = document.querySelectorAll('input[data-keis-sid]');
+    if (keisInputs.length > 0) {
+      const cfg = getKeislamanConfig();
+      keisInputs.forEach(inp => {
+        if (inp.disabled) return;
+        const sid = inp.getAttribute('data-keis-sid');
+        const group = inp.getAttribute('data-keis-group');
+        const idx = Number(inp.getAttribute('data-keis-idx'));
+        if (!sid || !group || isNaN(idx)) return;
+        // Bandingkan dengan nilai efektif yang ditampilkan (termasuk auto-tarik Menu 4), agar kunjungan baca-saja TIDAK menimpa TP1/TP2 Menu 4!
+        const effectiveRec = getKeislamanRecord(sid, sKey);
+        const displayedVal = (effectiveRec[group] && effectiveRec[group][idx] && effectiveRec[group][idx].nilai !== undefined) ? effectiveRec[group][idx].nilai : '';
+        const rawV = inp.value;
+        const cleanVal = rawV === '' ? '' : Math.min(100, Math.max(0, Number(rawV)));
+        if (String(displayedVal) !== String(cleanVal)) {
+          const rec = ensureKeislamanRecord(sid, sKey);
+          const st = (APP_STATE.students || []).find(s => s.id === sid);
+          const jenjang = getStudentJenjang(st);
+          rec[group][idx].nilai = cleanVal;
+          rec[group][idx].manual = true;
+          syncKeislamanScoreToSourceMapel(sid, group, idx, cleanVal, sKey);
+          if (group !== 'ibadah' && cfg.autoDesc && !rec[group][idx].manualDesc) {
+            if (group === 'kqt') rec[group][idx].desc = calcKQTPredAndDesc(cleanVal, idx, jenjang, normalizeKQTKlaster(rec.klaster), sKey).desc;
+            else if (group === 'fiqih') rec[group][idx].desc = calcFiqihPredAndDesc(cleanVal, idx, jenjang, sKey).desc;
+            else if (group === 'adab') rec[group][idx].desc = calcAdabPredAndDesc(cleanVal, idx, jenjang, sKey).desc;
+          }
+          recordScoreAuditLog({
+            studentId: sid,
+            mapelKey: 'keislaman',
+            fieldLabel: getKeislamanFieldLabel(group, idx),
+            oldVal: displayedVal,
+            newVal: cleanVal,
+            source: 'Input Kekhasan Keislaman'
+          });
+          DIRTY_KEYS.add(`sem.${sKey}.keislaman.${sid}`);
+        }
       });
     }
   } else if (CURRENT_VIEW === 'kehadiran') {
@@ -3183,11 +3399,16 @@ function collectVisibleInputsIntoState() {
         const sid = el.getAttribute('data-hadir-sid');
         const field = el.getAttribute('data-hadir-field');
         if (!sid || !field) return;
-        if (!b.kehadiran[sid]) {
-          b.kehadiran[sid] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+        const nextV = (field === 'sakit' || field === 'izin' || field === 'alpha') ? Math.max(0, Number(el.value || 0)) : el.value;
+        const curH = b.kehadiran[sid] || { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+        const prevV = (field === 'sakit' || field === 'izin' || field === 'alpha') ? Number(curH[field] || 0) : String(curH[field] ?? (field === 'keputusan' ? defKep : ''));
+        if (String(prevV) !== String(nextV)) {
+          if (!b.kehadiran[sid]) {
+            b.kehadiran[sid] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+          }
+          b.kehadiran[sid][field] = nextV;
+          DIRTY_KEYS.add(`sem.${sKey}.kehadiran.${sid}`);
         }
-        b.kehadiran[sid][field] = (field === 'sakit' || field === 'izin' || field === 'alpha') ? Number(el.value || 0) : el.value;
-        DIRTY_KEYS.add(`sem.${sKey}.kehadiran.${sid}`);
       });
     }
   } else if (CURRENT_VIEW === 'ekskul') {
@@ -3197,9 +3418,14 @@ function collectVisibleInputsIntoState() {
         const slot = Number(el.getAttribute('data-ekskul-tp-slot'));
         const tidx = Number(el.getAttribute('data-ekskul-tp-idx'));
         if (!isNaN(slot) && !isNaN(tidx)) {
-          if (!Array.isArray(b.ekskulTP[slot])) b.ekskulTP[slot] = ['', '', ''];
-          b.ekskulTP[slot][tidx] = el.value.trim();
-          DIRTY_KEYS.add(`sem.${sKey}.ekskulTP.${slot}`);
+          const nextV = el.value.trim();
+          const prevV = (Array.isArray(b.ekskulTP[slot]) && b.ekskulTP[slot][tidx] !== undefined) ? String(b.ekskulTP[slot][tidx]).trim() : '';
+          if (prevV !== nextV) {
+            if (!Array.isArray(b.ekskulTP[slot])) b.ekskulTP[slot] = ['', '', ''];
+            b.ekskulTP[slot][tidx] = nextV;
+            syncEkskulDescriptionsForSlot(slot, sKey);
+            DIRTY_KEYS.add(`sem.${sKey}.ekskulTP.${slot}`);
+          }
         }
       });
     }
@@ -3209,9 +3435,15 @@ function collectVisibleInputsIntoState() {
         const sid = el.getAttribute('data-ekskul-sid');
         const idx = Number(el.getAttribute('data-ekskul-idx'));
         if (!sid || isNaN(idx)) return;
-        if (!b.ekskulNilai[sid]) b.ekskulNilai[sid] = ['', '', '', '', ''];
-        b.ekskulNilai[sid][idx] = el.value.trim();
-        DIRTY_KEYS.add(`sem.${sKey}.ekskul.${sid}`);
+        const nextV = el.value.trim();
+        const prevV = (b.ekskulNilai[sid] && b.ekskulNilai[sid][idx] !== undefined) ? String(b.ekskulNilai[sid][idx]).trim() : '';
+        if (prevV !== nextV) {
+          const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
+          if (!b.ekskulNilai[sid]) b.ekskulNilai[sid] = Array(ekLen).fill('');
+          while (b.ekskulNilai[sid].length <= idx) b.ekskulNilai[sid].push('');
+          b.ekskulNilai[sid][idx] = nextV;
+          DIRTY_KEYS.add(`sem.${sKey}.ekskul.${sid}`);
+        }
       });
     }
   }
@@ -3222,6 +3454,7 @@ function saveState(skipCloud = false) {
   try {
     syncActiveSemesterPointers();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+    persistPendingSyncMeta();
     HAS_UNSAVED_CHANGES = false;
     LAST_SAVED_TIME = getCurrentTimeLabel();
     const ind = document.getElementById('save-indicator');
@@ -3245,6 +3478,7 @@ async function explicitSaveData(sectionLabel = 'Data') {
   try {
     syncActiveSemesterPointers();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+    persistPendingSyncMeta();
     const verifyRaw = localStorage.getItem(STORAGE_KEY);
     if (!verifyRaw) throw new Error('Verifikasi penyimpanan lokal gagal.');
 
@@ -3632,13 +3866,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
         : Array(10).fill('');
       if (tpDirty) {
         merged.tpByJenjang[j][m.key] = [...lArr];
-      } else {
-        const cArr = Array.isArray(merged.tpByJenjang[j][m.key]) ? merged.tpByJenjang[j][m.key] : Array(10).fill('');
-        merged.tpByJenjang[j][m.key] = Array.from({ length: 10 }, (_, idx) => {
-          const cv = cArr[idx] !== undefined ? String(cArr[idx]) : '';
-          const lv = lArr[idx] !== undefined ? String(lArr[idx]) : '';
-          return cv !== '' ? cv : lv;
-        });
       }
     });
   });
@@ -3650,17 +3877,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
       const scoreDirty = DIRTY_KEYS.has(`sem.${sKey}.score.${m.key}.${sid}`);
       if (scoreDirty || !merged.scores[m.key][sid]) {
         merged.scores[m.key][sid] = cloneObj(lMap[sid]);
-      } else {
-        const cRec = merged.scores[m.key][sid];
-        const lRec = lMap[sid];
-        const cTp = Array.isArray(cRec.tp) ? cRec.tp : Array(10).fill('');
-        const lTp = Array.isArray(lRec.tp) ? lRec.tp : Array(10).fill('');
-        merged.scores[m.key][sid] = {
-          tp: Array.from({ length: 10 }, (_, idx) => (cTp[idx] !== '' && cTp[idx] !== undefined && cTp[idx] !== null) ? cTp[idx] : (lTp[idx] ?? '')),
-          absensi: (cRec.absensi !== '' && cRec.absensi !== undefined && cRec.absensi !== null) ? cRec.absensi : (lRec.absensi ?? ''),
-          asts: (cRec.asts !== '' && cRec.asts !== undefined && cRec.asts !== null) ? cRec.asts : (lRec.asts ?? ''),
-          asas: (cRec.asas !== '' && cRec.asas !== undefined && cRec.asas !== null) ? cRec.asas : (lRec.asas ?? '')
-        };
       }
     });
   });
@@ -3692,13 +3908,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     Object.keys(localSem.kokurikulerNilai).forEach(sid => {
       if (DIRTY_KEYS.has(`sem.${sKey}.koku.${sid}`) || !merged.kokurikulerNilai[sid]) {
         merged.kokurikulerNilai[sid] = cloneObj(localSem.kokurikulerNilai[sid]);
-      } else {
-        const cK = merged.kokurikulerNilai[sid];
-        const lK = localSem.kokurikulerNilai[sid];
-        if (!cK.capaian && lK.capaian) cK.capaian = lK.capaian;
-        ['d1', 'd2', 'd3'].forEach(dk => {
-          cK[dk] = [0, 1, 2, 3].map(i => (cK[dk] && cK[dk][i]) ? cK[dk][i] : (lK[dk] ? lK[dk][i] : ''));
-        });
       }
     });
   }
@@ -3707,14 +3916,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     Object.keys(localSem.kehadiran).forEach(sid => {
       if (DIRTY_KEYS.has(`sem.${sKey}.kehadiran.${sid}`) || !merged.kehadiran[sid]) {
         merged.kehadiran[sid] = cloneObj(localSem.kehadiran[sid]);
-      } else {
-        const cH = merged.kehadiran[sid];
-        const lH = localSem.kehadiran[sid];
-        if (!cH.catatan && lH.catatan) cH.catatan = lH.catatan;
-        if (!cH.sakit && lH.sakit) cH.sakit = lH.sakit;
-        if (!cH.izin && lH.izin) cH.izin = lH.izin;
-        if (!cH.alpha && lH.alpha) cH.alpha = lH.alpha;
-        if (!cH.keputusan && lH.keputusan) cH.keputusan = lH.keputusan;
       }
     });
   }
@@ -3724,9 +3925,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     const lTpSlot = (localSem.ekskulTP && Array.isArray(localSem.ekskulTP[slot])) ? localSem.ekskulTP[slot] : ['', '', ''];
     if (DIRTY_KEYS.has(`sem.${sKey}.ekskulTP.${slot}`)) {
       merged.ekskulTP[slot] = [...lTpSlot];
-    } else {
-      const cTpSlot = Array.isArray(merged.ekskulTP[slot]) ? merged.ekskulTP[slot] : ['', '', ''];
-      merged.ekskulTP[slot] = [0, 1, 2].map(ti => (cTpSlot[ti] && cTpSlot[ti].trim()) ? cTpSlot[ti] : (lTpSlot[ti] || ''));
     }
   }
 
@@ -3734,10 +3932,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     Object.keys(localSem.ekskulPredikat).forEach(sid => {
       if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`) || !merged.ekskulPredikat[sid]) {
         merged.ekskulPredikat[sid] = cloneObj(localSem.ekskulPredikat[sid]);
-      } else {
-        const cP = Array.isArray(merged.ekskulPredikat[sid]) ? merged.ekskulPredikat[sid] : ['', '', '', '', ''];
-        const lP = Array.isArray(localSem.ekskulPredikat[sid]) ? localSem.ekskulPredikat[sid] : ['', '', '', '', ''];
-        merged.ekskulPredikat[sid] = [0, 1, 2, 3, 4].map(i => (cP[i] && cP[i].trim()) ? cP[i] : (lP[i] || ''));
       }
     });
   }
@@ -3746,10 +3940,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     Object.keys(localSem.ekskulNilai).forEach(sid => {
       if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`) || !merged.ekskulNilai[sid]) {
         merged.ekskulNilai[sid] = cloneObj(localSem.ekskulNilai[sid]);
-      } else {
-        const cE = Array.isArray(merged.ekskulNilai[sid]) ? merged.ekskulNilai[sid] : ['', '', '', '', ''];
-        const lE = Array.isArray(localSem.ekskulNilai[sid]) ? localSem.ekskulNilai[sid] : ['', '', '', '', ''];
-        merged.ekskulNilai[sid] = [0, 1, 2, 3, 4].map(i => (cE[i] && cE[i].trim()) ? cE[i] : (lE[i] || ''));
       }
     });
   }
@@ -3781,14 +3971,25 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   if (DIRTY_KEYS.has('classes')) merged.classes = cloneObj(local.classes);
   if (DIRTY_KEYS.has('users')) merged.users = cloneObj(local.users);
   if (DIRTY_KEYS.has('lockedClasses')) merged.lockedClasses = cloneObj(local.lockedClasses);
+  if (DIRTY_KEYS.has('archiveHistory')) merged.archiveHistory = cloneObj(local.archiveHistory);
   {
-    const logMap = new Map();
-    [...(Array.isArray(cloud.auditLogs) ? cloud.auditLogs : []), ...(Array.isArray(local.auditLogs) ? local.auditLogs : [])].forEach(item => {
-      if (item && item.id) logMap.set(item.id, item);
-    });
-    merged.auditLogs = Array.from(logMap.values())
-      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
-      .slice(0, MAX_AUDIT_LOGS);
+    const cClear = String(cloud.auditLogsClearedAt || '');
+    const lClear = String(local.auditLogsClearedAt || '');
+    const latestClearedAt = (lClear && (!cClear || lClear >= cClear)) ? lClear : cClear;
+    merged.auditLogsClearedAt = latestClearedAt;
+    if (DIRTY_KEYS.has('auditLogs_clear')) {
+      merged.auditLogs = [];
+    } else {
+      const logMap = new Map();
+      [...(Array.isArray(cloud.auditLogs) ? cloud.auditLogs : []), ...(Array.isArray(local.auditLogs) ? local.auditLogs : [])].forEach(item => {
+        if (!item || !item.id) return;
+        if (latestClearedAt && String(item.timestamp || '') <= latestClearedAt) return;
+        logMap.set(item.id, item);
+      });
+      merged.auditLogs = Array.from(logMap.values())
+        .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+        .slice(0, MAX_AUDIT_LOGS);
+    }
   }
 
   if (DIRTY_KEYS.has('kktp')) merged.kktp = cloneObj(local.kktp);
@@ -4087,6 +4288,7 @@ async function pushToSupabaseModular(showNotif = false) {
       ekskulNames: APP_STATE.ekskulNames,
       keislamanConfig: APP_STATE.keislamanConfig,
       lockedClasses: APP_STATE.lockedClasses,
+      auditLogsClearedAt: APP_STATE.auditLogsClearedAt || '',
       archiveHistory: APP_STATE.archiveHistory,
       classes: APP_STATE.classes
     };
@@ -4129,7 +4331,9 @@ async function pushToSupabaseModular(showNotif = false) {
       timestamp: lg.timestamp || nowIso,
       data: lg
     }));
-    if (recentLogs.length > 0) {
+    if (DIRTY_KEYS.has('auditLogs_clear') || (APP_STATE.auditLogsClearedAt && recentLogs.length === 0)) {
+      ops.push(SUPABASE_CLIENT.from('rapor_audit_logs').delete().neq('id', ''));
+    } else if (recentLogs.length > 0) {
       ops.push(SUPABASE_CLIENT.from('rapor_audit_logs').upsert(recentLogs));
     }
 
@@ -4161,6 +4365,7 @@ async function pushToSupabaseModular(showNotif = false) {
 
     DIRTY_KEYS.clear();
     DELETED_STUDENT_IDS.clear();
+    persistPendingSyncMeta();
     SUPABASE_CONNECTED = true;
     updateCloudStatusUI('connected', 'Cloud Modular');
     if (showNotif) showToast('Seluruh data berhasil disinkronkan ke 6 Tabel Produksi Aman Supabase!');
@@ -4249,6 +4454,7 @@ async function pushToSupabase(showNotif = false) {
     }
     DIRTY_KEYS.clear();
     DELETED_STUDENT_IDS.clear();
+    persistPendingSyncMeta();
     SUPABASE_CONNECTED = true;
     updateCloudStatusUI('connected', 'Tersinkron');
     if (showNotif) showToast('Seluruh data berhasil disimpan ke Supabase Cloud!');
@@ -4270,6 +4476,7 @@ async function pushToSupabase(showNotif = false) {
 function scheduleSupabaseSync() {
   clearTimeout(SUPABASE_SYNC_TIMER);
   SUPABASE_SYNC_TIMER = setTimeout(() => {
+    SUPABASE_SYNC_TIMER = null;
     pushToSupabase(false);
   }, 500);
 }
@@ -4291,6 +4498,12 @@ async function manualSyncSupabase() {
 let LAST_AUTO_REFRESH_MS = 0;
 async function autoRefreshCloudOnContextChange(viewId) {
   if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT || IS_PUSHING_CLOUD) return;
+  if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES || SUPABASE_SYNC_TIMER) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    SUPABASE_SYNC_TIMER = null;
+    try { await pushToSupabase(false); } catch (e) {}
+    return;
+  }
   const now = Date.now();
   if (now - LAST_AUTO_REFRESH_MS < 2500) return;
   LAST_AUTO_REFRESH_MS = now;
@@ -4531,6 +4744,7 @@ function doResetData() {
   APP_STATE = getDefaultState();
   DIRTY_KEYS.clear();
   DELETED_STUDENT_IDS.clear();
+  persistPendingSyncMeta();
   saveState();
   SELECTED_STUDENT_IDX = 0;
   closeModal();
@@ -4591,30 +4805,22 @@ function validateKKTPRules(rules) {
   return issues;
 }
 
-function getTPStageListForJenjang(mapelKey, jenjang = null) {
+function getTPStageListForJenjang(mapelKey, jenjang = null, semNum = null) {
   const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
   const j = jenjang || getActiveClassObj().jenjang || 'VII';
-  const b = getSemesterBundle();
+  const b = getSemesterBundle(semNum);
   if (b.tpPmStageByJenjang && b.tpPmStageByJenjang[j] && Array.isArray(b.tpPmStageByJenjang[j][actualKey])) {
     return b.tpPmStageByJenjang[j][actualKey];
   }
   return Array(10).fill('');
 }
 
-function getTPListForJenjang(mapelKey, jenjang = null) {
+function getTPListForJenjang(mapelKey, jenjang = null, semNum = null) {
   const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
   const j = jenjang || getActiveClassObj().jenjang || 'VII';
-  const b = getSemesterBundle();
+  const b = getSemesterBundle(semNum);
   if (b.tpByJenjang && b.tpByJenjang[j] && Array.isArray(b.tpByJenjang[j][actualKey])) {
-    const arrJ = b.tpByJenjang[j][actualKey];
-    if (arrJ.some(t => t && t.trim() !== '')) return arrJ;
-  }
-  if (APP_STATE.tpByJenjang && APP_STATE.tpByJenjang[j] && Array.isArray(APP_STATE.tpByJenjang[j][actualKey])) {
-    const arrJ = APP_STATE.tpByJenjang[j][actualKey];
-    if (arrJ.some(t => t && t.trim() !== '')) return arrJ;
-  }
-  if (APP_STATE.tp && Array.isArray(APP_STATE.tp[actualKey])) {
-    return APP_STATE.tp[actualKey];
+    return b.tpByJenjang[j][actualKey];
   }
   return Array(10).fill('');
 }
@@ -4625,6 +4831,7 @@ function getStudentAgamaMapelKey() {
 
 function getMapelDisplayName(mapelKey) {
   const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
+  if (mapelKey === 'keislaman') return 'Kekhasan Keislaman';
   if (mapelKey === 'agama' || mapelKey === 'agama_islam') return 'Pendidikan Agama Islam dan Budi Pekerti';
   if (mapelKey === 'seni1') return cfg.seni1Name || 'Seni Rupa';
   if (mapelKey === 'seni2') return cfg.seni2Name || 'Seni Musik';
@@ -4751,7 +4958,7 @@ function calcMapelStudent(mapelKey, st, semNum = null) {
     const useKlasterForThis = !!(kCfg.useKlasterKQT && isKQTMapelKey(actualKey));
     const tps = useKlasterForThis
       ? getKQTTPArrayForStudent(st, semNum, actualKey)
-      : getTPListForJenjang(actualKey, clsObj.jenjang);
+      : getTPListForJenjang(actualKey, clsObj.jenjang, semNum);
     const minTuntas = getKKTPMinTuntas(actualKey);
     const getTpText = (idx) => cleanTpFragment(tps[idx] || `tujuan pembelajaran ${idx + 1}`);
 
@@ -4888,10 +5095,10 @@ function getKokurikulerDesc(studentId, semNum = null) {
   return { pembuka, dimDescs };
 }
 
-function buildEkskulAutoDescription(slotIdx, predikat) {
+function buildEkskulAutoDescription(slotIdx, predikat, semNum = null) {
   const pred = String(predikat || '').trim();
   if (!pred) return '';
-  const b = getSemesterBundle();
+  const b = getSemesterBundle(semNum);
   const tpList = (b.ekskulTP && Array.isArray(b.ekskulTP[slotIdx]))
     ? b.ekskulTP[slotIdx].map(t => lowerFirstChar(String(t || '').trim())).filter(Boolean)
     : [];
@@ -4915,6 +5122,9 @@ function buildEkskulAutoDescription(slotIdx, predikat) {
     return `Menunjukkan penguasaan yang baik dalam ${joinedTP}.`;
   }
   if (pred === 'Cukup') {
+    if (tpList.length === 1) {
+      return `Cukup baik dalam ${tpList[0]}, perlu peningkatan konsistensi dan latihan secara rutin.`;
+    }
     return `Cukup baik dalam ${tpList[0]}, perlu peningkatan dalam ${tpList[tpList.length - 1]}.`;
   }
   return `Perlu peningkatan dan pendampingan dalam ${joinedTP}.`;
@@ -5059,6 +5269,8 @@ function setActiveClass(kelasNama) {
   if (CURRENT_USER && CURRENT_USER.role === 'walikelas') return;
   const allowed = getAllowedClasses();
   if (!allowed.some(c => c.nama === kelasNama)) return;
+  collectVisibleInputsIntoState();
+  if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES) saveState();
   ACTIVE_CLASS = kelasNama;
   SELECTED_STUDENT_IDX = 0;
   SELECTED_ROW_IDS.clear();
@@ -5131,9 +5343,12 @@ function calcProgressStats() {
   });
   const pctSiswa = students.length > 0 ? Math.round((siswaFilled / students.length) * 100) : 0;
 
+  const kCfg = getKeislamanConfig();
   let tpFilled = 0;
   mapels.forEach(m => {
-    const arr = getTPListForJenjang(m.key, jenjang);
+    const arr = (kCfg.useKlasterKQT && isKQTMapelKey(m.key))
+      ? getKQTTP6ForClusterAndJenjang('ulya', jenjang)
+      : getTPListForJenjang(m.key, jenjang);
     if (arr.some(t => t && t.trim() !== '')) tpFilled++;
   });
   const pctTP = mapels.length > 0 ? Math.round((tpFilled / mapels.length) * 100) : 0;
@@ -5173,7 +5388,16 @@ function calcAllRankings() {
 
   const sorted = [...rows].sort((a, b) => (b.total - a.total) || (b.avg - a.avg));
   sorted.forEach((r, idx) => {
-    r.rank = r.count > 0 ? (idx + 1) : '-';
+    if (r.count <= 0) {
+      r.rank = '-';
+      return;
+    }
+    const prev = idx > 0 ? sorted[idx - 1] : null;
+    if (prev && prev.count > 0 && prev.total === r.total && prev.count === r.count) {
+      r.rank = prev.rank;
+    } else {
+      r.rank = idx + 1;
+    }
   });
 
   return { rows, sorted };
@@ -5482,6 +5706,15 @@ function navigate(viewId, skipAutoPull = false) {
   }
 
   if (CURRENT_VIEW !== viewId) {
+    collectVisibleInputsIntoState();
+    if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES) {
+      saveState(true);
+      if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+        clearTimeout(SUPABASE_SYNC_TIMER);
+        SUPABASE_SYNC_TIMER = null;
+        pushToSupabase(false);
+      }
+    }
     TABLE_SEARCH_QUERY = '';
     SELECTED_ROW_IDS.clear();
     SELECTED_TP_INDICES.clear();
@@ -5618,7 +5851,7 @@ function renderMapelCompletionMonitor(clsName, classStudents) {
     return h && h.catatan && h.catatan.trim() !== '';
   }).length;
   const filledKeislaman = classStudents.filter(st => {
-    return isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id]);
+    return isKeislamanRecordFilled(getKeislamanRecord(st.id));
   }).length;
 
   const cards = mapels.map(m => {
@@ -5754,7 +5987,9 @@ function renderDashboard(container) {
               ${allowedMapels.map(m => {
                 const mapelClasses = getTeacherClassesForMapel(CURRENT_USER, m.key);
                 const targetCls = mapelClasses.some(c => c.nama === activeCls.nama) ? activeCls : (mapelClasses[0] || activeCls);
-                const tpCount = getTPListForJenjang(m.key, targetCls.jenjang).filter(t => t && t.trim()).length;
+                const tpCount = (getKeislamanConfig().useKlasterKQT && isKQTMapelKey(m.key))
+                  ? getKQTTP6ForClusterAndJenjang('ulya', targetCls.jenjang).filter(t => t && t.trim()).length
+                  : getTPListForJenjang(m.key, targetCls.jenjang).filter(t => t && t.trim()).length;
                 const targetStudents = (APP_STATE.students || []).filter(st => st.kelas === targetCls.nama);
                 const filledCount = targetStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
                 const pct = targetStudents.length ? Math.round((filledCount / targetStudents.length) * 100) : 0;
@@ -5793,7 +6028,7 @@ function renderDashboard(container) {
     const activeCls = getActiveClassObj();
     const displayActiveCls = formatKelasDisplayLabel(activeCls.nama);
     const classStudents = getActiveClassStudents();
-    const filledCls = classStudents.filter(st => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id])).length;
+    const filledCls = classStudents.filter(st => isKeislamanRecordFilled(getKeislamanRecord(st.id))).length;
     const pctCls = classStudents.length ? Math.round((filledCls / classStudents.length) * 100) : 0;
     const portalTitleMap = {
       guru_kqt: 'Portal Guru KQT (Kecakapan Al-Qur\'an Terpadu)',
@@ -5828,7 +6063,7 @@ function renderDashboard(container) {
             ${allowedClasses.map(c => {
               const isCur = c.nama === activeCls.nama;
               const rombelStudents = APP_STATE.students.filter(st => st.kelas === c.nama);
-              const rombelFilled = rombelStudents.filter(st => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[st.id])).length;
+              const rombelFilled = rombelStudents.filter(st => isKeislamanRecordFilled(getKeislamanRecord(st.id))).length;
               return `<button onclick="setActiveClass('${escapeHtml(c.nama)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isCur ? 'bg-emerald-700 text-white border-emerald-700 shadow' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'}">
                 Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] opacity-85">(${rombelFilled}/${rombelStudents.length})</span>
               </button>`;
@@ -5867,9 +6102,9 @@ function renderDashboard(container) {
   }
 
   if (role === 'koordinator') {
-    const koku = APP_STATE.kokurikulerConfig;
     const allowedClasses = getAllowedClasses();
     const activeCls = getActiveClassObj();
+    const koku = getKokurikulerConfigForJenjang(activeCls.jenjang);
     const classStudents = getActiveClassStudents();
     const filledKoku = classStudents.filter(st => {
       const v = APP_STATE.kokurikulerNilai[st.id];
@@ -6502,17 +6737,32 @@ function updateMapelCfg(key, val) { APP_STATE.mapelConfig[key] = val; DIRTY_KEYS
 
 function updateActiveClassWali(key, val) {
   const clsName = getActiveClassName();
+  const cleanVal = String(val || '').trim();
   const cls = getClassesList().find(c => c.nama === clsName);
   if (cls) {
-    cls[key] = val;
+    cls[key] = cleanVal;
     DIRTY_KEYS.add('classes');
   }
-  if (key === 'waliNama') { APP_STATE.periodik.namaWali = val; DIRTY_KEYS.add('periodik'); }
-  if (key === 'waliNip') {
-    APP_STATE.periodik.nipWali = val;
+  if (key === 'waliNama') {
+    APP_STATE.periodik.namaWali = cleanVal;
     DIRTY_KEYS.add('periodik');
     (APP_STATE.users || []).forEach(u => {
-      if (u.role === 'walikelas' && u.kelas === clsName) u.niy = val;
+      if (u.role === 'walikelas' && u.kelas === clsName) {
+        u.nama = cleanVal;
+        if (CURRENT_USER && CURRENT_USER.id === u.id) CURRENT_USER.nama = cleanVal;
+      }
+    });
+    DIRTY_KEYS.add('users');
+    updateAuthUI();
+  }
+  if (key === 'waliNip') {
+    APP_STATE.periodik.nipWali = cleanVal;
+    DIRTY_KEYS.add('periodik');
+    (APP_STATE.users || []).forEach(u => {
+      if (u.role === 'walikelas' && u.kelas === clsName) {
+        u.niy = cleanVal;
+        if (CURRENT_USER && CURRENT_USER.id === u.id) CURRENT_USER.niy = cleanVal;
+      }
     });
     DIRTY_KEYS.add('users');
   }
@@ -6609,7 +6859,12 @@ function saveClassModal(id, isEdit) {
       if (oldNama !== nama) {
         APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = nama; });
         APP_STATE.users.forEach(u => {
-          if (u.kelas === oldNama) { u.kelas = nama; u.niy = waliNip; }
+          if (u.role === 'walikelas' && u.kelas === oldNama) {
+            u.kelas = nama;
+            if (waliNama) u.nama = waliNama;
+            u.niy = waliNip;
+            if (CURRENT_USER && CURRENT_USER.id === u.id) { CURRENT_USER.kelas = nama; if (waliNama) CURRENT_USER.nama = waliNama; CURRENT_USER.niy = waliNip; }
+          }
           if (Array.isArray(u.classes)) u.classes = u.classes.map(cn => cn === oldNama ? nama : cn);
           if (u.assignments && typeof u.assignments === 'object') {
             Object.keys(u.assignments).forEach(mk => {
@@ -6622,7 +6877,11 @@ function saveClassModal(id, isEdit) {
         if (ACTIVE_CLASS === oldNama) ACTIVE_CLASS = nama;
       } else {
         APP_STATE.users.forEach(u => {
-          if (u.role === 'walikelas' && u.kelas === nama && waliNip) u.niy = waliNip;
+          if (u.role === 'walikelas' && u.kelas === nama) {
+            if (waliNama) u.nama = waliNama;
+            u.niy = waliNip;
+            if (CURRENT_USER && CURRENT_USER.id === u.id) { if (waliNama) CURRENT_USER.nama = waliNama; CURRENT_USER.niy = waliNip; }
+          }
         });
       }
     }
@@ -7259,12 +7518,12 @@ async function saveUserModal(id, isEdit) {
     const clsObj = getClassesList().find(c => c.nama === kelas);
     if (clsObj) {
       clsObj.waliNama = nama;
-      if (niy) clsObj.waliNip = niy;
+      clsObj.waliNip = niy;
       DIRTY_KEYS.add('classes');
     }
     if (APP_STATE.periodik.kelas === kelas) {
       APP_STATE.periodik.namaWali = nama;
-      if (niy) APP_STATE.periodik.nipWali = niy;
+      APP_STATE.periodik.nipWali = niy;
       DIRTY_KEYS.add('periodik');
     }
   }
@@ -7454,6 +7713,7 @@ async function executeBulkAction(targetType, scope) {
         });
       }
       b.scores[ACTIVE_NILAI_MAPEL][sid] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+      clearKeislamanManualOverrideForMapel(ACTIVE_NILAI_MAPEL, sid, null, sKey);
       DIRTY_KEYS.add(`sem.${sKey}.score.${ACTIVE_NILAI_MAPEL}.${sid}`);
     });
   } else if (targetType === 'kokurikuler') {
@@ -7469,10 +7729,13 @@ async function executeBulkAction(targetType, scope) {
     });
   } else if (targetType === 'ekskul') {
     const allowedSlots = getAllowedEkskulIndices();
+    const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
     targetIds.forEach(sid => {
-      if (!b.ekskulNilai[sid]) b.ekskulNilai[sid] = ['', '', '', '', ''];
-      if (!b.ekskulPredikat[sid]) b.ekskulPredikat[sid] = ['', '', '', '', ''];
+      if (!b.ekskulNilai[sid]) b.ekskulNilai[sid] = Array(ekLen).fill('');
+      if (!b.ekskulPredikat[sid]) b.ekskulPredikat[sid] = Array(ekLen).fill('');
       allowedSlots.forEach(slotIdx => {
+        while (b.ekskulNilai[sid].length <= slotIdx) b.ekskulNilai[sid].push('');
+        while (b.ekskulPredikat[sid].length <= slotIdx) b.ekskulPredikat[sid].push('');
         b.ekskulNilai[sid][slotIdx] = '';
         b.ekskulPredikat[sid][slotIdx] = '';
       });
@@ -7482,7 +7745,11 @@ async function executeBulkAction(targetType, scope) {
     if (!b.keislamanNilai || typeof b.keislamanNilai !== 'object') b.keislamanNilai = {};
     targetIds.forEach(sid => {
       const st = APP_STATE.students.find(s => s.id === sid);
-      b.keislamanNilai[sid] = createEmptyKeislamanRecord(getStudentJenjang(st));
+      const emptyRec = createEmptyKeislamanRecord(getStudentJenjang(st));
+      emptyRec.kqt.forEach(x => { x.manual = true; });
+      emptyRec.fiqih.forEach(x => { x.manual = true; });
+      emptyRec.adab.forEach(x => { x.manual = true; });
+      b.keislamanNilai[sid] = emptyRec;
       DIRTY_KEYS.add(`sem.${sKey}.keislaman.${sid}`);
     });
   }
@@ -7652,10 +7919,37 @@ function renderDataSiswa(container) {
   `;
 }
 
+function syncStudentJenjangDefaults(st, oldKelas, newKelas) {
+  if (!st || !oldKelas || !newKelas || oldKelas === newKelas) return;
+  const all = getClassesList();
+  const oldJ = (all.find(c => c.nama === oldKelas) || {}).jenjang || 'VII';
+  const newJ = (all.find(c => c.nama === newKelas) || {}).jenjang || 'VII';
+  if (oldJ === newJ) return;
+  const oldDefKep = getDefaultKeputusanByJenjang(oldJ);
+  const newDefKep = getDefaultKeputusanByJenjang(newJ);
+  ['1', '2'].forEach(sk => {
+    const b = getSemesterBundle(sk);
+    if (b.kehadiran && b.kehadiran[st.id] && (!b.kehadiran[st.id].keputusan || b.kehadiran[st.id].keputusan === oldDefKep)) {
+      b.kehadiran[st.id].keputusan = newDefKep;
+      DIRTY_KEYS.add(`sem.${sk}.kehadiran.${st.id}`);
+    }
+    if (b.keislamanNilai && b.keislamanNilai[st.id] && b.keislamanNilai[st.id].hafalan) {
+      const kl = normalizeKQTKlaster(b.keislamanNilai[st.id].klaster);
+      const oldDefTgt = getTargetHafalanForKlaster(kl, oldJ);
+      if (!b.keislamanNilai[st.id].hafalan.target || b.keislamanNilai[st.id].hafalan.target === oldDefTgt) {
+        b.keislamanNilai[st.id].hafalan.target = getTargetHafalanForKlaster(kl, newJ);
+        DIRTY_KEYS.add(`sem.${sk}.keislaman.${st.id}`);
+      }
+    }
+  });
+}
+
 function updateSiswaField(id, key, val) {
   const st = APP_STATE.students.find(s => s.id === id);
   if (!st) return;
+  const oldKelas = st.kelas;
   st[key] = val;
+  if (key === 'kelas') syncStudentJenjangDefaults(st, oldKelas, val);
   DIRTY_KEYS.add(`student.${id}`);
   saveState();
 }
@@ -7734,7 +8028,11 @@ function saveStudentModal(id, isEdit) {
   }
   if (isEdit) {
     const idx = APP_STATE.students.findIndex(s => s.id === id);
-    if (idx !== -1) APP_STATE.students[idx] = obj;
+    if (idx !== -1) {
+      const oldKelas = APP_STATE.students[idx].kelas;
+      APP_STATE.students[idx] = obj;
+      syncStudentJenjangDefaults(obj, oldKelas, obj.kelas);
+    }
   } else {
     if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
       showToast('Akses ditolak! Menambah data siswa baru hanya untuk Admin.', 'error');
@@ -8396,6 +8694,11 @@ function updateBobotNilai(key, val) {
     return;
   }
   if (!APP_STATE.bobotNilai) APP_STATE.bobotNilai = getDefaultBobotNilai();
+  if (key === 'bobotTP') {
+    val = Math.min(100, Math.max(1, Number(val) || 70));
+  } else if (key === 'bobotASTS' || key === 'bobotASAS') {
+    val = Math.min(100, Math.max(0, Number(val) || 0));
+  }
   APP_STATE.bobotNilai[key] = val;
   DIRTY_KEYS.add('bobotNilai');
   saveState();
@@ -8404,7 +8707,7 @@ function updateBobotNilai(key, val) {
 }
 
 function updateKKTP(idx, key, val) {
-  const cleanVal = key === 'predikat' ? val.trim() : (key === 'tuntas' ? !!val : Number(val));
+  const cleanVal = key === 'predikat' ? val.trim() : (key === 'tuntas' ? !!val : Math.min(100, Math.max(0, Number(val) || 0)));
   if (ACTIVE_KKTP_MAPEL === 'default') {
     if (!APP_STATE.kktp[idx]) return;
     APP_STATE.kktp[idx][key] = cleanVal;
@@ -8415,8 +8718,8 @@ function updateKKTP(idx, key, val) {
     list[idx][key] = cleanVal;
     DIRTY_KEYS.add(`kktp.${ACTIVE_KKTP_MAPEL}`);
   }
-  refreshKKTPSimulation();
   saveState();
+  navigate('kktp');
 }
 
 function applyDefaultKKTPToAllMapels() {
@@ -8643,8 +8946,12 @@ function previewNilaiLive(mapelKey, studentId, field, tpIdx, val) {
     b.scores[mapelKey][studentId] = { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
   }
   const cleanVal = val === '' ? '' : Math.min(100, Math.max(0, Number(val)));
-  if (field === 'tp') b.scores[mapelKey][studentId].tp[tpIdx] = cleanVal;
-  else b.scores[mapelKey][studentId][field] = cleanVal;
+  if (field === 'tp') {
+    b.scores[mapelKey][studentId].tp[tpIdx] = cleanVal;
+    clearKeislamanManualOverrideForMapel(mapelKey, studentId, tpIdx, sKey);
+  } else {
+    b.scores[mapelKey][studentId][field] = cleanVal;
+  }
   DIRTY_KEYS.add(`sem.${sKey}.score.${mapelKey}.${studentId}`);
   markUnsaved();
 
@@ -8807,14 +9114,30 @@ function importNilaiMapelExcel(event, mapelKey) {
       const hasKlasterCol = headerRow[3] && headerRow[3].includes('klaster');
       const colShift = hasKlasterCol ? 1 : 0;
       const hasAbsensiCol = headerRow[13 + colShift] === 'absensi';
+      const activeList = getActiveClassStudents();
+      const clampScore = (v) => {
+        if (v === undefined || v === null || String(v).trim() === '') return '';
+        const n = Number(String(v).replace(',', '.').trim());
+        return isNaN(n) ? '' : Math.min(100, Math.max(0, Math.round(n)));
+      };
       let count = 0;
+      let skippedNames = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        if (!r || !r[2]) continue;
-        const nama = String(r[2]).trim().toLowerCase();
-        const activeList = getActiveClassStudents();
-        const st = activeList.find(s => s.nama.trim().toLowerCase() === nama) || activeList[i - 1];
-        if (!st) continue;
+        if (!r || (!r[1] && !r[2])) continue;
+        const nisCell = normalizeMatchText(r[1]);
+        const namaCell = normalizeMatchText(r[2]);
+        let st = null;
+        if (nisCell && nisCell !== '-') {
+          st = activeList.find(s => normalizeMatchText(s.nis) === nisCell);
+        }
+        if (!st && namaCell) {
+          st = activeList.find(s => normalizeMatchText(s.nama) === namaCell);
+        }
+        if (!st) {
+          if (namaCell || nisCell) skippedNames.push(String(r[2] || r[1]).trim());
+          continue;
+        }
         if (hasKlasterCol && r[3] !== undefined && String(r[3]).trim() !== '') {
           const kl = normalizeKQTKlaster(r[3]);
           const kRec = ensureKeislamanRecord(st.id, sKey);
@@ -8826,14 +9149,13 @@ function importNilaiMapelExcel(event, mapelKey) {
         }
         const tpArr = [];
         for (let t = 0; t < 10; t++) {
-          const v = r[3 + colShift + t];
-          tpArr.push(v !== undefined && v !== '' && !isNaN(Number(v)) ? Number(v) : '');
+          tpArr.push(clampScore(r[3 + colShift + t]));
         }
-        const absensi = hasAbsensiCol && r[13 + colShift] !== undefined && r[13 + colShift] !== '' && !isNaN(Number(r[13 + colShift])) ? Number(r[13 + colShift]) : '';
+        const absensi = hasAbsensiCol ? clampScore(r[13 + colShift]) : '';
         const astsIdx = (hasAbsensiCol ? 14 : 13) + colShift;
         const asasIdx = (hasAbsensiCol ? 15 : 14) + colShift;
-        const asts = r[astsIdx] !== undefined && r[astsIdx] !== '' && !isNaN(Number(r[astsIdx])) ? Number(r[astsIdx]) : '';
-        const asas = r[asasIdx] !== undefined && r[asasIdx] !== '' && !isNaN(Number(r[asasIdx])) ? Number(r[asasIdx]) : '';
+        const asts = clampScore(r[astsIdx]);
+        const asas = clampScore(r[asasIdx]);
         const prevRec = b.scores[mapelKey][st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
         for (let t = 0; t < 10; t++) {
           const ov = (prevRec.tp && prevRec.tp[t] !== undefined) ? prevRec.tp[t] : '';
@@ -8851,12 +9173,17 @@ function importNilaiMapelExcel(event, mapelKey) {
           recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASAS', oldVal: prevRec.asas ?? '', newVal: asas, source: 'Import Excel' });
         }
         b.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
+        clearKeislamanManualOverrideForMapel(mapelKey, st.id, null, sKey);
         DIRTY_KEYS.add(`sem.${sKey}.score.${mapelKey}.${st.id}`);
         count++;
       }
       saveState();
       navigate('nilai');
-      showToast(`Berhasil mengimpor nilai untuk ${count} siswa!`);
+      if (skippedNames.length > 0) {
+        showToast(`Impor selesai: ${count} siswa cocok. ${skippedNames.length} baris dilewati karena NIS/Nama tidak ada di kelas ini (cegah salah kelas).`, count > 0 ? 'info' : 'error');
+      } else {
+        showToast(`Berhasil mengimpor nilai untuk ${count} siswa!`);
+      }
     } catch (err) {
       showToast('Gagal mengimpor file nilai Excel.', 'error');
     }
@@ -9363,12 +9690,31 @@ function renderEkskul(container) {
   `;
 }
 
+function syncEkskulDescriptionsForSlot(slotIdx, semNum = null) {
+  const sKey = semNum || getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
+  Object.keys(b.ekskulPredikat || {}).forEach(sid => {
+    const predArr = b.ekskulPredikat[sid];
+    if (!Array.isArray(predArr)) return;
+    const pred = (predArr[slotIdx] || '').trim();
+    if (!pred) return;
+    if (!Array.isArray(b.ekskulNilai[sid])) b.ekskulNilai[sid] = Array(ekLen).fill('');
+    while (b.ekskulNilai[sid].length <= slotIdx) b.ekskulNilai[sid].push('');
+    b.ekskulNilai[sid][slotIdx] = buildEkskulAutoDescription(slotIdx, pred, sKey);
+    DIRTY_KEYS.add(`sem.${sKey}.ekskul.${sid}`);
+    const ta = document.getElementById(`ekskul_ta_${sid}_${slotIdx}`);
+    if (ta) ta.value = b.ekskulNilai[sid][slotIdx];
+  });
+}
+
 function updateEkskulTP(slotIdx, tpIdx, val) {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!Array.isArray(b.ekskulTP[slotIdx])) b.ekskulTP[slotIdx] = ['', '', ''];
   b.ekskulTP[slotIdx][tpIdx] = val.trim();
   DIRTY_KEYS.add(`sem.${sKey}.ekskulTP.${slotIdx}`);
+  syncEkskulDescriptionsForSlot(slotIdx, sKey);
   syncActiveSemesterPointers();
   saveState();
 }
@@ -9376,15 +9722,18 @@ function updateEkskulTP(slotIdx, tpIdx, val) {
 function applyEkskulPredikat(studentId, slotIdx, predikatVal) {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  if (!b.ekskulNilai[studentId]) b.ekskulNilai[studentId] = ['', '', '', '', ''];
-  if (!b.ekskulPredikat[studentId]) b.ekskulPredikat[studentId] = ['', '', '', '', ''];
+  const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
+  if (!b.ekskulNilai[studentId]) b.ekskulNilai[studentId] = Array(ekLen).fill('');
+  if (!b.ekskulPredikat[studentId]) b.ekskulPredikat[studentId] = Array(ekLen).fill('');
+  while (b.ekskulNilai[studentId].length <= slotIdx) b.ekskulNilai[studentId].push('');
+  while (b.ekskulPredikat[studentId].length <= slotIdx) b.ekskulPredikat[studentId].push('');
 
   if (predikatVal === 'CLEAR') {
     b.ekskulPredikat[studentId][slotIdx] = '';
     b.ekskulNilai[studentId][slotIdx] = '';
   } else if (predikatVal) {
     b.ekskulPredikat[studentId][slotIdx] = predikatVal;
-    b.ekskulNilai[studentId][slotIdx] = buildEkskulAutoDescription(slotIdx, predikatVal);
+    b.ekskulNilai[studentId][slotIdx] = buildEkskulAutoDescription(slotIdx, predikatVal, sKey);
   }
   DIRTY_KEYS.add(`sem.${sKey}.ekskul.${studentId}`);
   syncActiveSemesterPointers();
@@ -9397,16 +9746,18 @@ function applyEkskulPredikat(studentId, slotIdx, predikatVal) {
 function regenerateAllEkskulFromTP() {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
+  const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
   const visibleSlots = getAllowedEkskulIndices();
   let updated = 0;
 
   getActiveClassStudents().forEach(st => {
     const predArr = b.ekskulPredikat[st.id] || [];
-    const nilaiArr = b.ekskulNilai[st.id] || ['', '', '', '', ''];
+    const nilaiArr = Array.isArray(b.ekskulNilai[st.id]) ? b.ekskulNilai[st.id] : Array(ekLen).fill('');
     visibleSlots.forEach(slotIdx => {
       const pred = (predArr[slotIdx] || '').trim();
       if (pred) {
-        nilaiArr[slotIdx] = buildEkskulAutoDescription(slotIdx, pred);
+        while (nilaiArr.length <= slotIdx) nilaiArr.push('');
+        nilaiArr[slotIdx] = buildEkskulAutoDescription(slotIdx, pred, sKey);
         b.ekskulNilai[st.id] = nilaiArr;
         DIRTY_KEYS.add(`sem.${sKey}.ekskul.${st.id}`);
         updated++;
@@ -9420,7 +9771,14 @@ function regenerateAllEkskulFromTP() {
   showToast(updated > 0 ? `Deskripsi diperbarui dari TP untuk ${updated} entri ekstrakurikuler!` : 'Pilih predikat pada siswa terlebih dahulu untuk membentuk deskripsi dari TP.');
 }
 
-function updateEkskulName(idx, val) { APP_STATE.ekskulNames[idx] = val.trim(); DIRTY_KEYS.add('ekskulNames'); saveState(); navigate('ekskul'); }
+function updateEkskulName(idx, val) {
+  APP_STATE.ekskulNames[idx] = val.trim();
+  ['1', '2'].forEach(sk => syncEkskulDescriptionsForSlot(idx, sk));
+  DIRTY_KEYS.add('ekskulNames');
+  syncActiveSemesterPointers();
+  saveState();
+  navigate('ekskul');
+}
 
 function addEkskulSlot() {
   if (!CURRENT_USER || CURRENT_USER.role !== 'admin') return;
@@ -9429,6 +9787,7 @@ function addEkskulSlot() {
   ['1', '2'].forEach(sk => {
     const b = getSemesterBundle(sk);
     b.ekskulTP.push(['', '', '']);
+    DIRTY_KEYS.add(`sem.${sk}.ekskulTP.${b.ekskulTP.length - 1}`);
   });
   DIRTY_KEYS.add('ekskulNames');
   saveState();
@@ -9447,13 +9806,27 @@ function removeEkskulSlot(slotIdx) {
   ['1', '2'].forEach(sk => {
     const b = getSemesterBundle(sk);
     if (Array.isArray(b.ekskulTP) && b.ekskulTP.length > slotIdx) b.ekskulTP.splice(slotIdx, 1);
+    for (let si = 0; si <= b.ekskulTP.length; si++) DIRTY_KEYS.add(`sem.${sk}.ekskulTP.${si}`);
     Object.keys(b.ekskulNilai || {}).forEach(sid => {
-      if (Array.isArray(b.ekskulNilai[sid]) && b.ekskulNilai[sid].length > slotIdx) b.ekskulNilai[sid].splice(slotIdx, 1);
+      if (Array.isArray(b.ekskulNilai[sid]) && b.ekskulNilai[sid].length > slotIdx) {
+        b.ekskulNilai[sid].splice(slotIdx, 1);
+        DIRTY_KEYS.add(`sem.${sk}.ekskul.${sid}`);
+      }
     });
     Object.keys(b.ekskulPredikat || {}).forEach(sid => {
-      if (Array.isArray(b.ekskulPredikat[sid]) && b.ekskulPredikat[sid].length > slotIdx) b.ekskulPredikat[sid].splice(slotIdx, 1);
+      if (Array.isArray(b.ekskulPredikat[sid]) && b.ekskulPredikat[sid].length > slotIdx) {
+        b.ekskulPredikat[sid].splice(slotIdx, 1);
+        DIRTY_KEYS.add(`sem.${sk}.ekskul.${sid}`);
+      }
     });
   });
+  // Perbarui indeks slot pada akun Pembina Ekstrakurikuler agar tidak bergeser salah
+  (APP_STATE.users || []).forEach(u => {
+    if (u.role === 'pembina_ekskul' && Array.isArray(u.ekskuls)) {
+      u.ekskuls = u.ekskuls.filter(i => i !== slotIdx).map(i => i > slotIdx ? i - 1 : i);
+    }
+  });
+  DIRTY_KEYS.add('users');
   DIRTY_KEYS.add('ekskulNames');
   syncActiveSemesterPointers();
   saveState();
@@ -9463,7 +9836,9 @@ function removeEkskulSlot(slotIdx) {
 function updateEkskulNilai(studentId, idx, val) {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  if (!b.ekskulNilai[studentId]) b.ekskulNilai[studentId] = ['', '', '', '', ''];
+  const ekLen = Math.max(5, (APP_STATE.ekskulNames || []).length);
+  if (!b.ekskulNilai[studentId]) b.ekskulNilai[studentId] = Array(ekLen).fill('');
+  while (b.ekskulNilai[studentId].length <= idx) b.ekskulNilai[studentId].push('');
   b.ekskulNilai[studentId][idx] = val.trim();
   DIRTY_KEYS.add(`sem.${sKey}.ekskul.${studentId}`);
   saveState();
@@ -9537,6 +9912,7 @@ function renderAuditLog(container) {
           <select onchange="AUDIT_FILTER_MAPEL=this.value; navigate('auditlog');" class="border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50 font-semibold text-slate-700 outline-none focus:border-blue-500">
             <option value="ALL" ${AUDIT_FILTER_MAPEL === 'ALL' ? 'selected' : ''}>Semua Mata Pelajaran</option>
             ${allowedMapels.map(m => `<option value="${m.key}" ${AUDIT_FILTER_MAPEL === m.key ? 'selected' : ''}>${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
+            <option value="keislaman" ${AUDIT_FILTER_MAPEL === 'keislaman' ? 'selected' : ''}>Kekhasan Keislaman (KQT, Fikih, Adab, Ibadah)</option>
           </select>
           ${!isWali ? `
             <select onchange="AUDIT_FILTER_KELAS=this.value; navigate('auditlog');" class="border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50 font-semibold text-slate-700 outline-none focus:border-blue-500">
@@ -9565,8 +9941,10 @@ function renderAuditLog(container) {
               </tr>
             </thead>
             <tbody>
-              ${filteredLogs.length ? filteredLogs.map((lg, idx) => `
-                <tr class="border-b border-slate-200 hover:bg-slate-50">
+              ${filteredLogs.length ? filteredLogs.map((lg, idx) => {
+                const searchHay = `${lg.studentName || ''} ${lg.studentNis || ''} ${lg.actorName || ''} ${lg.actorUsername || ''} ${lg.mapelName || ''} ${lg.fieldLabel || ''} ${lg.source || ''} ${lg.kelas || ''}`.toLowerCase();
+                return `
+                <tr data-search="${escapeHtml(searchHay)}" class="border-b border-slate-200 hover:bg-slate-50">
                   <td class="p-2 border border-slate-200 text-center font-bold">${idx + 1}</td>
                   <td class="p-2 border border-slate-200 whitespace-nowrap font-mono text-[11px] text-slate-600">${escapeHtml(formatAuditTimestamp(lg.timestamp))}</td>
                   <td class="p-2 border border-slate-200">
@@ -9587,7 +9965,7 @@ function renderAuditLog(container) {
                   <td class="p-2 border border-slate-200 text-center font-mono font-extrabold text-emerald-700 bg-emerald-50/50">${escapeHtml(lg.newVal)}</td>
                   <td class="p-2 border border-slate-200 text-[11px] text-slate-500">${escapeHtml(lg.source || '-')}</td>
                 </tr>
-              `).join('') : `
+              `; }).join('') : `
                 <tr>
                   <td colspan="10" class="p-8 text-center text-slate-400 italic">
                     Belum ada riwayat perubahan nilai yang tercatat pada filter ini.
@@ -9632,10 +10010,37 @@ function confirmClearAuditLogs() {
   }
   openModal(
     'Bersihkan Riwayat Aktivitas (Audit Log)',
-    `<p class="text-xs">Yakin ingin menghapus seluruh catatan <strong>Audit Log Perubahan Nilai</strong>? Sebaiknya unduh <strong>Ekspor Audit Log (.xlsx)</strong> terlebih dahulu sebagai arsip pengawasan.</p>`,
+    `<p class="text-xs">Yakin ingin menghapus seluruh catatan <strong>Audit Log Perubahan Nilai</strong> secara permanen (baik di browser maupun Cloud)? Sebaiknya unduh <strong>Ekspor Audit Log (.xlsx)</strong> terlebih dahulu sebagai arsip pengawasan.</p>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
-     <button onclick="APP_STATE.auditLogs=[]; DIRTY_KEYS.add('auditLogs'); saveState(); closeModal(); navigate('auditlog'); showToast('Audit Log berhasil dibersihkan.','info');" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Bersihkan Log</button>`
+     <button onclick="doClearAuditLogs()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Bersihkan Permanen</button>`
   );
+}
+
+async function doClearAuditLogs() {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Hanya Admin yang dapat membersihkan Audit Log.', 'error');
+    return;
+  }
+  APP_STATE.auditLogs = [];
+  APP_STATE.auditLogsClearedAt = new Date().toISOString();
+  DIRTY_KEYS.add('auditLogs');
+  DIRTY_KEYS.add('auditLogs_clear');
+  clearTimeout(SUPABASE_SYNC_TIMER);
+  SUPABASE_SYNC_TIMER = null;
+  saveState(true);
+  closeModal();
+  navigate('auditlog', true);
+
+  if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
+    const ok = await pushToSupabase(false);
+    if (ok) {
+      showToast('Audit Log berhasil dibersihkan secara permanen di browser & Cloud!', 'info');
+    } else {
+      showToast('Audit Log dibersihkan di browser, sinkron Cloud akan dicoba ulang.', 'info');
+    }
+  } else {
+    showToast('Audit Log berhasil dibersihkan secara permanen.', 'info');
+  }
 }
 
 
@@ -9867,6 +10272,8 @@ function exportRekapExcel() {
 }
 
 function stepStudent(delta, viewId) {
+  collectVisibleInputsIntoState();
+  if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES) saveState();
   const total = getActiveClassStudents().length;
   if (!total) return;
   SELECTED_STUDENT_IDX = (SELECTED_STUDENT_IDX + delta + total) % total;
@@ -10371,6 +10778,17 @@ function renderCetakRapor(container, semesterNum) {
         <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Menu Khusus Rapor Keislaman
       </button>
     </div>
+    ${String(semesterNum) !== getActiveSemesterNum() ? `
+      <div class="no-print bg-indigo-50 border border-indigo-300 rounded-2xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
+        <div>
+          <i class="fa-solid fa-circle-info text-indigo-600 mr-1.5"></i>
+          <strong>Info Semester:</strong> Anda sedang membuka <strong>Cetak Rapor Semester ${semesterNum}</strong>, sedangkan Semester Aktif penginputan nilai saat ini adalah <strong>Semester ${getActiveSemesterNum()}</strong>.
+        </div>
+        <button type="button" onclick="navigate('${getActiveSemesterNum() === '2' ? 'rapor2' : 'rapor1'}')" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] shrink-0">
+          Buka Cetak Rapor Semester ${getActiveSemesterNum()}
+        </button>
+      </div>
+    ` : ''}
     ${buildPrePrintWarningsHTML(st, semesterNum)}
     <div class="overflow-x-auto pb-8">
       ${st
@@ -10455,7 +10873,7 @@ function buildKeteranganDiriHTML(st, extraClass = '') {
           Pas Foto<br>3 x 4
         </div>
         <div style="text-align:left; min-width:220px;">
-          <div>${escapeHtml(s.kabKota)}, ${formatTanggalIndo(p.tglMasuk)}</div>
+          <div>${escapeHtml(formatKotaTitimangsa(s.kabKota))}, ${formatTanggalIndo(p.tglMasuk)}</div>
           <div>Kepala Sekolah,</div>
           ${renderSignatureSpaceHTML(p.ttdKSDataUrl)}
           <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaKS)}</div>
@@ -10606,7 +11024,7 @@ function buildMutasiHTML(st) {
                 <div>5. Tahun Pelajaran : ............................................</div>
               </td>
               <td style="vertical-align:top; padding:8px 10px; font-size:9pt;">
-                <div>${escapeHtml(s.kabKota)}, ..............................</div>
+                <div>${escapeHtml(formatKotaTitimangsa(s.kabKota))}, ..............................</div>
                 <div>Kepala Sekolah,</div>
                 <div style="height:65px;"></div>
                 <div>..................................................</div>
@@ -10902,10 +11320,13 @@ function renderBukuInduk(container) {
               ${mapels.map((m, i) => {
                 const c1 = calcMapelStudent(m.key, st, '1');
                 const c2 = calcMapelStudent(m.key, st, '2');
+                const mTitle = (m.key === 'agama_islam' && st.agama && st.agama !== 'Islam')
+                  ? `Pendidikan Agama ${st.agama} dan Budi Pekerti`
+                  : m.name;
                 return `
                   <tr>
                     <td style="text-align:center;">${i + 1}</td>
-                    <td>${escapeHtml(m.name)}</td>
+                    <td>${escapeHtml(mTitle)}</td>
                     <td style="text-align:center; font-weight:700;">${c1.nr !== null ? c1.nr : '-'}</td>
                     <td style="text-align:center;">${c1.nr !== null ? escapeHtml(getPredikat(c1.nr, m.key)) : '-'}</td>
                     <td style="text-align:center; font-weight:700;">${c2.nr !== null ? c2.nr : '-'}</td>
@@ -10920,7 +11341,7 @@ function renderBukuInduk(container) {
             <div style="text-align:center; min-width:210px;">
               <div>${escapeHtml(formatKotaTitimangsa(s.kabKota))}, ${formatTanggalIndo(getTanggalRaporBySem(getActiveSemesterNum()))}</div>
               <div>Kepala Sekolah,</div>
-              <div style="height:52px;"></div>
+              ${renderSignatureSpaceHTML(p.ttdKSDataUrl)}
               <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.namaKS)}</div>
               <div>${idLabel}. ${escapeHtml(p.nipKS)}</div>
             </div>
@@ -11044,6 +11465,7 @@ function renderPenerimaanRapor(container) {
   const displayCls = formatKelasDisplayLabel(clsName);
   const waliUser = (APP_STATE.users || []).find(u => u.role === 'walikelas' && u.kelas === clsName);
   const wali = getActiveWaliInfo();
+  const clsObj = getActiveClassObj();
   const waliNama = (waliUser && waliUser.nama) ? waliUser.nama : wali.nama;
   const waliNip = (waliUser && waliUser.niy) ? waliUser.niy : wali.nip;
 
@@ -11098,7 +11520,7 @@ function renderPenerimaanRapor(container) {
           <div style="text-align:center; min-width:210px;">
             <div>${escapeHtml(formatKotaTitimangsa(s.kabKota))}, ${formatTanggalIndo(getTanggalRaporBySem(getActiveSemesterNum()))}</div>
             <div>Wali Kelas,</div>
-            <div style="height:56px;"></div>
+            ${renderSignatureSpaceHTML(clsObj.waliTtdDataUrl)}
             <div style="font-weight:700; text-decoration:underline;">${escapeHtml(waliNama)}</div>
             <div>${idLabel}. ${escapeHtml(waliNip)}</div>
           </div>
@@ -11242,7 +11664,7 @@ function renderPenilaianKeislaman(container) {
     SELECTED_STUDENT_IDX = Math.max(0, classStudents.length - 1);
   }
   const st = classStudents[SELECTED_STUDENT_IDX] || null;
-  const filledCount = classStudents.filter(s => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[s.id])).length;
+  const filledCount = classStudents.filter(s => isKeislamanRecordFilled(getKeislamanRecord(s.id))).length;
 
   const lockTag = (allowed) => allowed
     ? `<span class="px-2 py-0.5 rounded bg-white/20 text-white text-[10px] font-bold"><i class="fa-solid fa-pen mr-1"></i>Dapat Diedit</span>`
@@ -11271,7 +11693,7 @@ function renderPenilaianKeislaman(container) {
             </div>
             <select onchange="SELECTED_STUDENT_IDX=Number(this.value); navigate('keislaman');" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white outline-none focus:border-emerald-600">
               ${classStudents.map((s, i) => {
-                const ok = isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[s.id]);
+                const ok = isKeislamanRecordFilled(getKeislamanRecord(s.id));
                 const kShort = getKQTKlasterMeta(getStudentKQTKlaster(s.id)).short;
                 return `<option value="${i}" ${i === SELECTED_STUDENT_IDX ? 'selected' : ''}>${i + 1}. ${escapeHtml(s.nama)} [${kShort}] ${ok ? '✓' : ''}</option>`;
               }).join('')}
@@ -11292,10 +11714,13 @@ function renderPenilaianKeislaman(container) {
             <button type="button" onclick="openSyahadahModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-award"></i> Syahadah Tasmi'
             </button>
+            ${(!locked && (perms.kqt || perms.fiqihAdab) && (rec.kqt.some(x => x.manual) || rec.fiqih.some(x => x.manual) || rec.adab.some(x => x.manual))) ? `<button type="button" onclick="resetStudentKeislamanToMapelSync('${st.id}')" title="Kembalikan nilai manual ke tarikan otomatis dari Mapel KQT/FPAI" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-rotate"></i> Tarik Ulang Mapel
+            </button>` : ''}
             ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset
             </button>` : ''}
-            ${canPrintKeislaman() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            ${canPrintKeislaman() ? `<button type="button" onclick="KEISLAMAN_PRINT_SEM=Number(getActiveSemesterNum()); navigate('raporkeislaman');" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-print"></i> Cetak Rapor
             </button>` : ''}
           </div>
@@ -11332,7 +11757,7 @@ function renderPenilaianKeislaman(container) {
                           <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
                           <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                           <td class="p-1.5 border border-slate-200 text-center">
-                            <input type="number" min="0" max="100" ${disKqt} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value)" class="score-input">
+                            <input type="number" min="0" max="100" ${disKqt} data-keis-sid="${st.id}" data-keis-group="kqt" data-keis-idx="${i}" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value,true)" onchange="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value,false)" class="score-input">
                           </td>
                           <td id="rk_pred_kqt_${i}" class="p-2 border border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/50">${escapeHtml(calc.pred)}</td>
                           <td class="p-1.5 border border-slate-200">
@@ -11409,7 +11834,7 @@ function renderPenilaianKeislaman(container) {
                           <div class="text-[10px] text-slate-500">${item.sub ? escapeHtml(item.sub) + ' • ' : ''}Target: ${escapeHtml(item.target)}</div>
                         </td>
                         <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value)" class="score-input">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-keis-sid="${st.id}" data-keis-group="fiqih" data-keis-idx="${i}" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value,true)" onchange="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value,false)" class="score-input">
                         </td>
                         <td id="rk_pred_fiqih_${i}" class="p-2 border border-slate-200 text-center font-bold text-teal-800 bg-teal-50/50">${escapeHtml(calc.pred)}</td>
                         <td class="p-1.5 border border-slate-200">
@@ -11452,7 +11877,7 @@ function renderPenilaianKeislaman(container) {
                         <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
                         <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                         <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disFiqihAdab} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value)" class="score-input">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} data-keis-sid="${st.id}" data-keis-group="adab" data-keis-idx="${i}" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value,true)" onchange="handleKeislamanScoreChange('${st.id}','adab',${i},this.value,false)" class="score-input">
                         </td>
                         <td id="rk_pred_adab_${i}" class="p-2 border border-slate-200 text-center font-bold text-indigo-800 bg-indigo-50/50">${escapeHtml(calc.pred)}</td>
                         <td class="p-1.5 border border-slate-200">
@@ -11495,7 +11920,7 @@ function renderPenilaianKeislaman(container) {
                         <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
                         <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                         <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disIbadah} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value)" class="score-input">
+                          <input type="number" min="0" max="100" ${disIbadah} data-keis-sid="${st.id}" data-keis-group="ibadah" data-keis-idx="${i}" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value,true)" onchange="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value,false)" class="score-input">
                         </td>
                         <td id="rk_pred_ibadah_${i}" class="p-2 border border-slate-200 text-center font-bold text-amber-900 bg-amber-50/50">${escapeHtml(pred)}</td>
                         <td class="p-1.5 border border-slate-200">
@@ -11602,7 +12027,7 @@ function renderPenilaianKeislaman(container) {
                     </td>
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-emerald-50/30">
-                        <input type="number" min="0" max="100" ${disKqt} data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disKqt} data-keis-sid="${s.id}" data-keis-group="kqt" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value,false)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     <td class="p-1 border border-slate-200">
@@ -11616,17 +12041,17 @@ function renderPenilaianKeislaman(container) {
                     </td>
                     ${[0, 1, 2, 3].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-teal-50/30">
-                        <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml(r.fiqih[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-keis-sid="${s.id}" data-keis-group="fiqih" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml(r.fiqih[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value,false)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-indigo-50/30">
-                        <input type="number" min="0" max="100" ${disFiqihAdab} data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml(r.adab[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disFiqihAdab} data-keis-sid="${s.id}" data-keis-group="adab" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml(r.adab[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value,false)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-amber-50/30">
-                        <input type="number" min="0" max="100" ${disIbadah} data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml(r.ibadah[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disIbadah} data-keis-sid="${s.id}" data-keis-group="ibadah" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml(r.ibadah[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value,false)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     <td class="p-1 border border-slate-200">
@@ -11636,7 +12061,7 @@ function renderPenilaianKeislaman(container) {
                       <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" title="Detail Siswa" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Detail</button>
                       <button type="button" onclick="openWhatsAppKeislamanModal('${s.id}')" title="Kirim Progres & Pengingat Murajaah via WhatsApp" class="px-1.5 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i></button>
                       <button type="button" onclick="openSyahadahModal('${s.id}')" title="Cetak Syahadah Tasmi' (A4 Landscape)" class="px-1.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold"><i class="fa-solid fa-award"></i></button>
-                      ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" title="Cetak Rapor Keislaman" class="px-1.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold"><i class="fa-solid fa-print"></i></button>` : ''}
+                      ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_PRINT_SEM=Number(getActiveSemesterNum()); navigate('raporkeislaman');" title="Cetak Rapor Keislaman" class="px-1.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold"><i class="fa-solid fa-print"></i></button>` : ''}
                     </td>
                   </tr>
                 `;
@@ -12351,7 +12776,7 @@ function buildSyahadahHTML(st, opts = {}) {
   const predikatText = opts.predikat || (() => {
     const kqtNums = rec.kqt.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
     const avg = kqtNums.length ? Math.round(kqtNums.reduce((a, b) => a + b, 0) / kqtNums.length) : 90;
-    return calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster).pred;
+    return calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster, semKey).pred;
   })();
   const pembimbingNama = opts.pembimbing || (() => {
     const u = (APP_STATE.users || []).find(x => x.role === 'guru_kqt');
@@ -12427,7 +12852,7 @@ function openSyahadahModal(studentId, semNum = null) {
   const klMeta = getKQTKlasterMeta(rec.klaster);
   const kqtNums = rec.kqt.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
   const avg = kqtNums.length ? Math.round(kqtNums.reduce((a, b) => a + b, 0) / kqtNums.length) : 90;
-  const defaultPred = calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster).pred;
+  const defaultPred = calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster, semKey).pred;
   const kqtUser = (APP_STATE.users || []).find(u => u.role === 'guru_kqt');
   const defNomor = `SYH-KQT/${new Date().getFullYear()}/${formatKelasDisplayLabel(st.kelas)}/${st.nis || '001'}`;
   const defJudul = rec.hafalan.tasmi || `Tasmi' & Evaluasi ${klMeta.label}`;
@@ -12585,16 +13010,35 @@ function sendWhatsAppKeislaman(studentId) {
   showToast('Membuka WhatsApp untuk mengirim laporan progres...');
 }
 
-function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
+const KEISLAMAN_EDIT_BASELINE = {};
+
+function getKeislamanFieldLabel(group, idx) {
+  if (group === 'kqt') return `KQT — ${(KEISLAMAN_KQT_LABELS[idx] && KEISLAMAN_KQT_LABELS[idx].label) || ('Item ' + (idx + 1))}`;
+  if (group === 'fiqih') return `Fikih — ${(KEISLAMAN_FIQIH_LABELS[idx] && KEISLAMAN_FIQIH_LABELS[idx].label) || ('Item ' + (idx + 1))}`;
+  if (group === 'adab') return `Adab — ${(KEISLAMAN_ADAB_LABELS[idx] && KEISLAMAN_ADAB_LABELS[idx].label) || ('Item ' + (idx + 1))}`;
+  if (group === 'ibadah') return `Ibadah — ${(KEISLAMAN_IBADAH_LABELS[idx] && KEISLAMAN_IBADAH_LABELS[idx].label) || ('Item ' + (idx + 1))}`;
+  return `${group}[${idx}]`;
+}
+
+function handleKeislamanScoreChange(studentId, group, idx, rawVal, isLiveInput = false) {
   const perms = getKeislamanSectionPerms();
   if ((group === 'kqt' && !perms.kqt) || ((group === 'fiqih' || group === 'adab') && !perms.fiqihAdab) || (group === 'ibadah' && !perms.ibadah)) {
     showToast('Kolom ini terkunci sesuai hak akses role Anda.', 'error');
     return;
   }
   const sKey = getActiveSemesterNum();
+  const baseKey = `${sKey}:${studentId}:${group}:${idx}`;
+  const currentViewRec = getKeislamanRecord(studentId, sKey);
+  if (!Object.prototype.hasOwnProperty.call(KEISLAMAN_EDIT_BASELINE, baseKey)) {
+    KEISLAMAN_EDIT_BASELINE[baseKey] = (currentViewRec[group] && currentViewRec[group][idx] && currentViewRec[group][idx].nilai !== undefined)
+      ? currentViewRec[group][idx].nilai : '';
+  }
+
   const rec = ensureKeislamanRecord(studentId, sKey);
   const cleanVal = rawVal === '' ? '' : Math.min(100, Math.max(0, Number(rawVal)));
   rec[group][idx].nilai = cleanVal;
+  rec[group][idx].manual = true;
+  syncKeislamanScoreToSourceMapel(studentId, group, idx, cleanVal, sKey);
 
   const st = APP_STATE.students.find(s => s.id === studentId);
   const jenjang = getStudentJenjang(st);
@@ -12626,12 +13070,29 @@ function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
 
   if (group !== 'ibadah' && cfg.autoDesc) {
     rec[group][idx].desc = autoDesc;
+    rec[group][idx].manualDesc = false;
     const descEl = document.getElementById(`rk_desc_${group}_${idx}`);
     if (descEl) descEl.value = autoDesc;
   }
 
   DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
   syncActiveSemesterPointers();
+
+  if (isLiveInput) {
+    markUnsaved();
+    return;
+  }
+
+  const oldVal = KEISLAMAN_EDIT_BASELINE[baseKey];
+  recordScoreAuditLog({
+    studentId,
+    mapelKey: 'keislaman',
+    fieldLabel: getKeislamanFieldLabel(group, idx),
+    oldVal,
+    newVal: cleanVal,
+    source: 'Input Manual Kekhasan Keislaman'
+  });
+  KEISLAMAN_EDIT_BASELINE[baseKey] = cleanVal;
   saveState();
 }
 
@@ -12644,9 +13105,28 @@ function updateKeislamanDesc(studentId, group, idx, val) {
   const sKey = getActiveSemesterNum();
   const rec = ensureKeislamanRecord(studentId, sKey);
   rec[group][idx].desc = val.trim();
+  rec[group][idx].manualDesc = true;
   DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
   syncActiveSemesterPointers();
   saveState();
+}
+
+function resetStudentKeislamanToMapelSync(studentId) {
+  const sKey = getActiveSemesterNum();
+  const rec = ensureKeislamanRecord(studentId, sKey);
+  const perms = getKeislamanSectionPerms();
+  if (perms.kqt) {
+    rec.kqt.forEach(item => { item.manual = false; item.manualDesc = false; });
+  }
+  if (perms.fiqihAdab) {
+    rec.fiqih.forEach(item => { item.manual = false; item.manualDesc = false; });
+    rec.adab.forEach(item => { item.manual = false; item.manualDesc = false; });
+  }
+  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
+  syncActiveSemesterPointers();
+  saveState();
+  navigate('keislaman', true);
+  showToast('Nilai siswa kembali disinkronkan otomatis dari Mapel KQT & FPAI!');
 }
 
 function updateKeislamanHafalan(studentId, field, val) {
@@ -12687,7 +13167,11 @@ function applyKeislamanPresetToStudent(studentId) {
   const st = APP_STATE.students.find(s => s.id === studentId);
   const jenjang = getStudentJenjang(st);
   const klaster = getStudentKQTKlaster(studentId, sKey);
-  b.keislamanNilai[studentId] = createPresetKeislamanRecord(jenjang, klaster);
+  const pRec = createPresetKeislamanRecord(jenjang, klaster);
+  pRec.kqt.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(studentId, 'kqt', i, x.nilai, sKey); });
+  pRec.fiqih.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(studentId, 'fiqih', i, x.nilai, sKey); });
+  pRec.adab.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(studentId, 'adab', i, x.nilai, sKey); });
+  b.keislamanNilai[studentId] = pRec;
   DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
   syncActiveSemesterPointers();
   saveState();
@@ -12704,9 +13188,13 @@ function applyKeislamanPresetToClass() {
   const b = getSemesterBundle(sKey);
   let count = 0;
   getActiveClassStudents().forEach(st => {
-    if (!isKeislamanRecordFilled(b.keislamanNilai && b.keislamanNilai[st.id])) {
+    if (!isKeislamanRecordFilled(getKeislamanRecord(st.id, sKey))) {
       const kl = getStudentKQTKlaster(st.id, sKey);
-      b.keislamanNilai[st.id] = createPresetKeislamanRecord(getStudentJenjang(st), kl);
+      const pRec = createPresetKeislamanRecord(getStudentJenjang(st), kl);
+      pRec.kqt.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(st.id, 'kqt', i, x.nilai, sKey); });
+      pRec.fiqih.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(st.id, 'fiqih', i, x.nilai, sKey); });
+      pRec.adab.forEach((x, i) => { x.manual = true; if (x.nilai !== '') syncKeislamanScoreToSourceMapel(st.id, 'adab', i, x.nilai, sKey); });
+      b.keislamanNilai[st.id] = pRec;
       DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
       count++;
     }
@@ -12797,6 +13285,7 @@ function importKeislamanExcel(event) {
       const cfg = getKeislamanConfig();
       const activeList = getActiveClassStudents();
       let importedCount = 0;
+      let skippedCount = 0;
 
       const parseCellScore = (raw) => {
         const n = parseKeislamanNum(raw);
@@ -12815,10 +13304,10 @@ function importKeislamanExcel(event) {
         if (!st && namaCell) {
           st = activeList.find(s => normalizeMatchText(s.nama) === namaCell);
         }
-        if (!st && (i - 1) < activeList.length) {
-          st = activeList[i - 1];
+        if (!st) {
+          skippedCount++;
+          continue;
         }
-        if (!st) continue;
 
         const rec = ensureKeislamanRecord(st.id, sKey);
         const j = getStudentJenjang(st);
@@ -12835,7 +13324,9 @@ function importKeislamanExcel(event) {
             const val = parseCellScore(r[3 + kShift + k]);
             if (val !== '') {
               rec.kqt[k].nilai = val;
-              if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl).desc;
+              rec.kqt[k].manual = true;
+              syncKeislamanScoreToSourceMapel(st.id, 'kqt', k, val, sKey);
+              if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl, sKey).desc;
             }
           });
           if (r[6 + kShift] !== undefined && String(r[6 + kShift]).trim() !== '') rec.hafalan.capaian = String(r[6 + kShift]).trim();
@@ -12848,14 +13339,18 @@ function importKeislamanExcel(event) {
             const val = parseCellScore(r[9 + offset + k]);
             if (val !== '') {
               rec.fiqih[k].nilai = val;
-              if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j).desc;
+              rec.fiqih[k].manual = true;
+              syncKeislamanScoreToSourceMapel(st.id, 'fiqih', k, val, sKey);
+              if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j, sKey).desc;
             }
           });
           [0, 1, 2].forEach(k => {
             const val = parseCellScore(r[13 + offset + k]);
             if (val !== '') {
               rec.adab[k].nilai = val;
-              if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j).desc;
+              rec.adab[k].manual = true;
+              syncKeislamanScoreToSourceMapel(st.id, 'adab', k, val, sKey);
+              if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j, sKey).desc;
             }
           });
         }
@@ -12884,7 +13379,11 @@ function importKeislamanExcel(event) {
       syncActiveSemesterPointers();
       saveState();
       navigate('keislaman');
-      showToast(`Berhasil mengimpor kolom sesuai hak akses Anda (${perms.label}) untuk ${importedCount} siswa!`);
+      if (skippedCount > 0) {
+        showToast(`Impor selesai: ${importedCount} siswa cocok (${perms.label}). ${skippedCount} baris dilewati karena NIS/Nama tidak ditemukan di kelas aktif.`, importedCount > 0 ? 'info' : 'error');
+      } else {
+        showToast(`Berhasil mengimpor kolom sesuai hak akses Anda (${perms.label}) untuk ${importedCount} siswa!`);
+      }
     } catch (err) {
       console.error('Import Keislaman Excel error:', err);
       showToast('Gagal membaca file Excel Kekhasan Keislaman.', 'error');
@@ -12987,7 +13486,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 <tbody>
                   ${KEISLAMAN_KQT_LABELS.map((item, i) => {
                     const row = rec.kqt[i] || { nilai: '', desc: '' };
-                    const calc = calcKQTPredAndDesc(row.nilai, i, jenjang, klaster);
+                    const calc = calcKQTPredAndDesc(row.nilai, i, jenjang, klaster, semKey);
                     const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
                     return `
                       <tr>
@@ -13038,7 +13537,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 <tbody>
                   ${KEISLAMAN_FIQIH_LABELS.map((item, i) => {
                     const row = rec.fiqih[i] || { nilai: '', desc: '' };
-                    const calc = calcFiqihPredAndDesc(row.nilai, i, jenjang);
+                    const calc = calcFiqihPredAndDesc(row.nilai, i, jenjang, semKey);
                     const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
                     return `
                       <tr>
@@ -13070,7 +13569,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 <tbody>
                   ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
                     const row = rec.adab[i] || { nilai: '', desc: '' };
-                    const calc = calcAdabPredAndDesc(row.nilai, i, jenjang);
+                    const calc = calcAdabPredAndDesc(row.nilai, i, jenjang, semKey);
                     const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
                     return `
                       <tr>
@@ -13358,7 +13857,19 @@ function renderCetakMasal(container) {
             `;
           }).join('')}
         </div>
-        <div class="flex items-center gap-1.5 text-[11px]">
+        <div class="flex flex-wrap items-center gap-3 text-[11px]">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-indigo-800">
+            <input type="checkbox" ${SHOW_DIGITAL_TTD ? 'checked' : ''} onchange="SHOW_DIGITAL_TTD=this.checked; navigate('cetakmasal');" class="rounded accent-indigo-700">
+            <span>TTD Digital</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+            <input type="checkbox" ${SHOW_QR_VERIF ? 'checked' : ''} onchange="SHOW_QR_VERIF=this.checked; navigate('cetakmasal');" class="rounded accent-slate-700">
+            <span>QR Validasi</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+            <input type="checkbox" ${SHOW_KS_TTD_SEM1 ? 'checked' : ''} onchange="SHOW_KS_TTD_SEM1=this.checked; navigate('cetakmasal');" class="rounded accent-blue-700">
+            <span>TTD Kepsek Sem 1</span>
+          </label>
           <button type="button" onclick="setAllMassPrintTypes(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih Semua</button>
           <button type="button" onclick="setAllMassPrintTypes(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Kosongkan</button>
         </div>
