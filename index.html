@@ -1353,8 +1353,8 @@ function getDefaultKeislamanThresholds() {
 }
 
 const KQT_KLASTER_LIST = [
-  { key: 'ibtida', label: 'Klaster Ibtida', short: 'Ibtida', sub: 'metode Ishlah Juz 1', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { key: 'wustho', label: 'Klaster Wustho', short: 'Wustho', sub: 'metode Ishlah Juz 2', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300' },
+  { key: 'ibtida', label: 'Klaster Ibtida', short: 'Ibtida', sub: 'Metode Ishlah Juz 1', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
+  { key: 'wustho', label: 'Klaster Wustho', short: 'Wustho', sub: 'Metode Ishlah Juz 2', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300' },
   { key: 'ulya',   label: 'Klaster Ulya',   short: 'Ulya',   sub: 'Tahfidz & Murajaah Juz 30', badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300' }
 ];
 
@@ -1388,7 +1388,7 @@ function getDefaultTPKQTKlaster() {
     },
     ibtida: {
       tahsin: [
-        "mengenal dan melafalkan huruf hijaiyah tunggal berharakat sesuai makharijul huruf pada metode Ishlah Juz 1",
+        "mengenal dan melafalkan huruf hijaiyah tunggal berharakat sesuai makharijul huruf pada Metode Ishlah Juz 1",
         "membaca rangkaian huruf hijaiyah bersambung secara tepat dengan makharijul huruf yang benar"
       ],
       tahfidz: [
@@ -1398,7 +1398,7 @@ function getDefaultTPKQTKlaster() {
     },
     wustho: {
       tahsin: [
-        "membaca kalimah pendek dan panjang secara lancar dengan tempo stabil pada metode Ishlah Juz 2",
+        "membaca kalimah pendek dan panjang secara lancar dengan tempo stabil pada Metode Ishlah Juz 2",
         "menerapkan hukum tajwid dasar meliputi Nun Mati dan Tanwin, Mim Mati, serta Mad Asli dalam bacaan"
       ],
       tahfidz: [
@@ -1443,8 +1443,8 @@ function getDefaultTPKQTKlaster() {
 
 function getDefaultTargetHafalanKlaster() {
   return {
-    ibtida: "Fokus metode Ishlah Juz 1 (Opsional: Talaqqi Surah Al-Fatihah s.d. Al-Ikhlas)",
-    wustho: "metode Ishlah Juz 2 & Hafalan Surah At-Takatsur s.d. An-Nas (13 Surah)",
+    ibtida: "Fokus Metode Ishlah Juz 1 (Opsional: Talaqqi Surah Al-Fatihah s.d. Al-Ikhlas)",
+    wustho: "Metode Ishlah Juz 2 & Hafalan Surah At-Takatsur s.d. An-Nas (13 Surah)",
     ulya: {
       VII:  "Surah An-Nas s.d. Surah Al-A'la (28 Surah Pendek)",
       VIII: "Surah At-Tariq s.d. Surah 'Abasa (7 Surah Sedang–Panjang)",
@@ -1555,6 +1555,18 @@ function getKeislamanConfig() {
   cfg.thresholds.kqt = { ...defTh.kqt, ...(cfg.thresholds.kqt || {}) };
   cfg.thresholds.fiqihAdab = { ...defTh.fiqihAdab, ...(cfg.thresholds.fiqihAdab || {}) };
   cfg.thresholds.ibadah = { ...defTh.ibadah, ...(cfg.thresholds.ibadah || {}) };
+  // Migrasi otomatis istilah lama "Metode Ikhlas" -> "Metode Ishlah" pada data tersimpan (tidak menyentuh Surah Al-Ikhlas)
+  const fixIshlahTerm = (t) => typeof t === 'string' ? t.replace(/\bmetode\s+ikhlas\b/gi, 'Metode Ishlah') : t;
+  ['ibtida', 'wustho'].forEach(kl => {
+    if (cfg.tpKQTKlaster && cfg.tpKQTKlaster[kl]) {
+      if (Array.isArray(cfg.tpKQTKlaster[kl].tahsin)) cfg.tpKQTKlaster[kl].tahsin = cfg.tpKQTKlaster[kl].tahsin.map(fixIshlahTerm);
+      if (Array.isArray(cfg.tpKQTKlaster[kl].tahfidz)) cfg.tpKQTKlaster[kl].tahfidz = cfg.tpKQTKlaster[kl].tahfidz.map(fixIshlahTerm);
+    }
+  });
+  if (cfg.targetHafalanKlaster) {
+    if (typeof cfg.targetHafalanKlaster.ibtida === 'string') cfg.targetHafalanKlaster.ibtida = fixIshlahTerm(cfg.targetHafalanKlaster.ibtida);
+    if (typeof cfg.targetHafalanKlaster.wustho === 'string') cfg.targetHafalanKlaster.wustho = fixIshlahTerm(cfg.targetHafalanKlaster.wustho);
+  }
   return cfg;
 }
 
@@ -1963,7 +1975,7 @@ function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya') {
       return {
         pred: '-',
         pembuka: '',
-        desc: "Saat ini difokuskan pada penguatan fondasi membaca Al-Qur'an (Klaster Ibtida — metode Ishlah Juz 1)."
+        desc: "Saat ini difokuskan pada penguatan fondasi membaca Al-Qur'an (Klaster Ibtida — Metode Ishlah Juz 1)."
       };
     }
     return { pred: '-', pembuka: '', desc: '' };
@@ -2079,9 +2091,9 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
     });
     rec.hafalan = {
       target: getTargetHafalanForKlaster('ibtida', j),
-      capaian: "metode Ishlah Juz 1 (Pengenalan & Penyambungan Huruf)",
+      capaian: "Metode Ishlah Juz 1 (Pengenalan & Penyambungan Huruf)",
       tasmi: 'Tahap Pembinaan Juz 1',
-      murajaah: 'Mohon pendampingan latihan membaca metode Ishlah Juz 1 minimal 15 menit/hari di rumah.'
+      murajaah: 'Mohon pendampingan latihan membaca Metode Ishlah Juz 1 minimal 15 menit/hari di rumah.'
     };
   } else if (kl === 'wustho') {
     const kqtVals = [86, 84, 85];
@@ -2093,7 +2105,7 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
       target: getTargetHafalanForKlaster('wustho', j),
       capaian: "Surah At-Takatsur s.d. Surah An-Nas (13 Surah Pendek)",
       tasmi: 'Lulus Target Wustho',
-      murajaah: 'Konsisten latihan bacaan metode Ishlah Juz 2 dan murajaah surah pendek setiap hari.'
+      murajaah: 'Konsisten latihan bacaan Metode Ishlah Juz 2 dan murajaah surah pendek setiap hari.'
     };
   } else {
     const kqtVals = j === 'IX' ? [90, 88, 92] : (j === 'VIII' ? [88, 84, 90] : [86, 84, 88]);
@@ -2141,9 +2153,9 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
   });
 
   rec.catatan = kl === 'ibtida'
-    ? "Alhamdulillah, Ananda menunjukkan semangat belajar yang baik pada Klaster Ibtida (metode Ishlah Juz 1), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk rutin mendampingi latihan membaca huruf bersambung minimal 15 menit setiap hari."
+    ? "Alhamdulillah, Ananda menunjukkan semangat belajar yang baik pada Klaster Ibtida (Metode Ishlah Juz 1), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk rutin mendampingi latihan membaca huruf bersambung minimal 15 menit setiap hari."
     : kl === 'wustho'
-      ? "Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada Klaster Wustho (metode Ishlah Juz 2 & hafalan surah pendek), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon dukungan Orang Tua/Wali untuk terus membiasakan latihan tajwid dasar dan murajaah di rumah."
+      ? "Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada Klaster Wustho (Metode Ishlah Juz 2 & hafalan surah pendek), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon dukungan Orang Tua/Wali untuk terus membiasakan latihan tajwid dasar dan murajaah di rumah."
       : "Alhamdulillah, Ananda menunjukkan perkembangan yang sangat baik pada pembelajaran Kecakapan Al-Qur'an Terpadu (KQT — Klaster Ulya), Fikih Praktis, Adab Islami, serta kedisiplinan dalam pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk terus mendampingi murajaah hafalan Juz 30 minimal 15 menit setiap hari.";
   return rec;
 }
@@ -2159,22 +2171,24 @@ function normalizeKeislamanRecord(raw, jenjang = 'VII', fallbackKlaster = 'ulya'
       desc: (item.desc !== undefined && item.desc !== null) ? String(item.desc) : ''
     };
   });
+  const fixIshlah = (v) => String(v || '').replace(/\bmetode\s+ikhlas\b/gi, 'Metode Ishlah');
   const h = (raw.hafalan && typeof raw.hafalan === 'object') ? raw.hafalan : {};
+  const kqtArr = normArr(raw.kqt, 3).map(item => ({ ...item, desc: fixIshlah(item.desc) }));
   return {
     klaster: kl,
-    kqt: normArr(raw.kqt, 3),
+    kqt: kqtArr,
     hafalan: {
-      target: (h.target !== undefined && String(h.target).trim() !== '') ? String(h.target) : base.hafalan.target,
-      capaian: h.capaian !== undefined ? String(h.capaian) : '',
-      tasmi: h.tasmi !== undefined ? String(h.tasmi) : '',
-      murajaah: h.murajaah !== undefined ? String(h.murajaah) : '',
+      target: (h.target !== undefined && String(h.target).trim() !== '') ? fixIshlah(h.target) : base.hafalan.target,
+      capaian: h.capaian !== undefined ? fixIshlah(h.capaian) : '',
+      tasmi: h.tasmi !== undefined ? fixIshlah(h.tasmi) : '',
+      murajaah: h.murajaah !== undefined ? fixIshlah(h.murajaah) : '',
       surahList: Array.isArray(h.surahList) ? h.surahList.map(Number).filter(n => !isNaN(n) && n >= 0 && n < 37) : [],
-      ikhlasProgress: h.ikhlasProgress !== undefined ? String(h.ikhlasProgress) : ''
+      ikhlasProgress: h.ikhlasProgress !== undefined ? fixIshlah(h.ikhlasProgress) : ''
     },
     fiqih: normArr(raw.fiqih, 4),
     adab: normArr(raw.adab, 3),
     ibadah: normArr(raw.ibadah, 3),
-    catatan: raw.catatan !== undefined ? String(raw.catatan) : ''
+    catatan: raw.catatan !== undefined ? fixIshlah(raw.catatan) : ''
   };
 }
 
@@ -11338,7 +11352,7 @@ function renderPenilaianKeislaman(container) {
                     ${surahCount > 0 ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${surahCount}/37 Surah Tercentang</span>` : ''}
                   </div>
                   ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
-                    <i class="fa-solid fa-square-check"></i> Checklist 37 Surah Juz 30 &amp; Ikhlas
+                    <i class="fa-solid fa-square-check"></i> Checklist 37 Surah Juz 30 &amp; Ishlah
                   </button>` : ''}
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -11552,7 +11566,7 @@ function renderPenilaianKeislaman(container) {
                 <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Kitabah</th>
                 <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahsin</th>
                 <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahfidz</th>
-                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[205px]">Capaian Surah / Ikhlas</th>
+                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[205px]">Capaian Surah / Ishlah</th>
                 <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[135px]">Status Tasmi'</th>
                 <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Thaharah ${!perms.fiqihAdab ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
                 <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Shalat</th>
@@ -11593,8 +11607,8 @@ function renderPenilaianKeislaman(container) {
                     `).join('')}
                     <td class="p-1 border border-slate-200">
                       <div class="flex items-center gap-1">
-                        <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah / Ikhlas..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input flex-1">
-                        ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${s.id}')" title="Checklist 37 Surah Juz 30 & metode Ishlah" class="px-1.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0"><i class="fa-solid fa-list-check"></i></button>` : ''}
+                        <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah / Ishlah..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input flex-1">
+                        ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${s.id}')" title="Checklist 37 Surah Juz 30 & Metode Ishlah" class="px-1.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0"><i class="fa-solid fa-list-check"></i></button>` : ''}
                       </div>
                     </td>
                     <td class="p-1 border border-slate-200">
@@ -11718,11 +11732,11 @@ function renderPenilaianKeislaman(container) {
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div>
-              <label class="block text-[11px] font-bold text-amber-800 mb-1">Target Klaster Ibtida (metode Ishlah Juz 1)</label>
+              <label class="block text-[11px] font-bold text-amber-800 mb-1">Target Klaster Ibtida (Metode Ishlah Juz 1)</label>
               <input type="text" value="${escapeHtml(cfg.targetHafalanKlaster.ibtida || '')}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.targetHafalanKlaster.ibtida=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-amber-300 bg-amber-50/30 rounded-lg px-2.5 py-1.5">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-sky-800 mb-1">Target Klaster Wustho (metode Ishlah Juz 2)</label>
+              <label class="block text-[11px] font-bold text-sky-800 mb-1">Target Klaster Wustho (Metode Ishlah Juz 2)</label>
               <input type="text" value="${escapeHtml(cfg.targetHafalanKlaster.wustho || '')}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.targetHafalanKlaster.wustho=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-sky-300 bg-sky-50/30 rounded-lg px-2.5 py-1.5">
             </div>
           </div>
@@ -11759,7 +11773,7 @@ function renderPenilaianKeislaman(container) {
         <!-- 2. Bank TP Klaster Ibtida & Klaster Wustho (TP3-TP6) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-2.5">
-            <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-seedling text-amber-600 mr-1.5"></i>2a. Klaster Ibtida (metode Ishlah Juz 1) — Berlaku Semua Jenjang</div>
+            <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-seedling text-amber-600 mr-1.5"></i>2a. Klaster Ibtida (Metode Ishlah Juz 1) — Berlaku Semua Jenjang</div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP3 (Tahsin 1 — Pengenalan Huruf)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahsin[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahsin[0] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP4 (Tahsin 2 — Menyambung Huruf &amp; Makhraj)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahsin[1]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahsin[1] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP5 (Tahfidz 1 — Opsional Talaqqi Surah Sangat Pendek)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahfidz[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahfidz[0] || '')}</textarea></div>
@@ -11767,7 +11781,7 @@ function renderPenilaianKeislaman(container) {
           </div>
 
           <div class="bg-white rounded-2xl shadow-sm border border-sky-200 p-4 space-y-2.5">
-            <div class="font-bold text-sky-900 text-sm"><i class="fa-solid fa-book-open-reader text-sky-600 mr-1.5"></i>2b. Klaster Wustho (metode Ishlah Juz 2) — Berlaku Semua Jenjang</div>
+            <div class="font-bold text-sky-900 text-sm"><i class="fa-solid fa-book-open-reader text-sky-600 mr-1.5"></i>2b. Klaster Wustho (Metode Ishlah Juz 2) — Berlaku Semua Jenjang</div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP3 (Tahsin 1 — Kalimah Pendek &amp; Panjang)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahsin[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahsin[0] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP4 (Tahsin 2 — Tajwid Dasar: Nun Mati, Mim Mati, Mad Asli)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahsin[1]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahsin[1] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP5 (Tahfidz 1 — Surah At-Takatsur s.d. An-Nas)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahfidz[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahfidz[0] || '')}</textarea></div>
@@ -11853,11 +11867,11 @@ function renderPenilaianKeislaman(container) {
   }
 }
 
-/* === FITUR 1: CHECKLIST CEPAT 37 SURAH JUZ 30 & PROGRES metode Ishlah === */
+/* === FITUR 1: CHECKLIST CEPAT 37 SURAH JUZ 30 & PROGRES METODE ISHLAH === */
 function openJuz30ChecklistModal(studentId) {
   const perms = getKeislamanSectionPerms();
   if (!perms.kqt) {
-    showToast('Checklist Surah & metode Ishlah hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
+    showToast('Checklist Surah & Metode Ishlah hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
     return;
   }
   const st = (APP_STATE.students || []).find(s => s.id === studentId);
@@ -11879,14 +11893,14 @@ function openJuz30ChecklistModal(studentId) {
       </div>
 
       <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-        <div class="font-bold text-amber-950"><i class="fa-solid fa-book-open mr-1"></i> Progres metode Ishlah (Khusus Klaster Ibtida &amp; Wustho — Opsional)</div>
+        <div class="font-bold text-amber-950"><i class="fa-solid fa-book-open mr-1"></i> Progres Metode Ishlah (Khusus Klaster Ibtida &amp; Wustho — Opsional)</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="juz30_ikhlas_juz" onchange="updateJuz30ChecklistPreview()" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 font-semibold text-slate-800">
-            <option value="" ${!ikhlasVal ? 'selected' : ''}>-- Tanpa Label metode Ishlah (Khusus Ulya) --</option>
-            <option value="metode Ishlah Juz 1" ${ikhlasVal.includes('Juz 1') ? 'selected' : ''}>metode Ishlah Juz 1 (Ibtida)</option>
-            <option value="metode Ishlah Juz 2" ${ikhlasVal.includes('Juz 2') ? 'selected' : ''}>metode Ishlah Juz 2 (Wustho)</option>
+            <option value="" ${!ikhlasVal ? 'selected' : ''}>-- Tanpa Label Metode Ishlah (Khusus Ulya) --</option>
+            <option value="Metode Ishlah Juz 1" ${ikhlasVal.includes('Juz 1') ? 'selected' : ''}>Metode Ishlah Juz 1 (Ibtida)</option>
+            <option value="Metode Ishlah Juz 2" ${ikhlasVal.includes('Juz 2') ? 'selected' : ''}>Metode Ishlah Juz 2 (Wustho)</option>
           </select>
-          <input id="juz30_ikhlas_hal" type="text" value="${escapeHtml(ikhlasVal.replace(/^metode Ishlah Juz [12]\s*(—|-)?\s*/i, ''))}" oninput="updateJuz30ChecklistPreview()" placeholder="Halaman / Materi, misal: Hal. 24 (Menyambung Huruf)" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5">
+          <input id="juz30_ikhlas_hal" type="text" value="${escapeHtml(ikhlasVal.replace(/^Metode (?:Ishlah|Ikhlas) Juz [12]\s*(—|-)?\s*/i, ''))}" oninput="updateJuz30ChecklistPreview()" placeholder="Halaman / Materi, misal: Hal. 24 (Menyambung Huruf)" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5">
         </div>
       </div>
 
@@ -11926,7 +11940,7 @@ function openJuz30ChecklistModal(studentId) {
   `;
 
   openModal(
-    `Checklist 37 Surah Juz 30 & metode Ishlah — ${st.nama}`,
+    `Checklist 37 Surah Juz 30 & Metode Ishlah — ${st.nama}`,
     bodyHtml,
     `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
      <button type="button" onclick="saveJuz30ChecklistModal('${st.id}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Simpan Capaian</button>`
@@ -11957,7 +11971,7 @@ function updateJuz30ChecklistPreview() {
   const prevCap = document.getElementById('juz30_prev_capaian');
   const prevTas = document.getElementById('juz30_prev_tasmi');
   if (badge) badge.textContent = `${res.count} / 37 Surah`;
-  if (prevCap) prevCap.textContent = res.capaian || '(Belum ada surah atau progres Ikhlas dipilih)';
+  if (prevCap) prevCap.textContent = res.capaian || '(Belum ada surah atau progres Ishlah dipilih)';
   if (prevTas) prevTas.textContent = res.suggestedTasmi || '-';
 }
 
@@ -11980,7 +11994,7 @@ function saveJuz30ChecklistModal(studentId) {
   saveState();
   closeModal();
   navigate('keislaman');
-  showToast(`Capaian hafalan & progres Ikhlas diperbarui (${res.count} surah)!`);
+  showToast(`Capaian hafalan & progres Ishlah diperbarui (${res.count} surah)!`);
 }
 
 /* === FITUR 2: TARIK PROGRES SEMESTER 1 -> SEMESTER 2 === */
@@ -12003,7 +12017,7 @@ function openPullKeislamanSem1Modal() {
           </label>
           <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
             <input id="pull_s1_hafalan" type="checkbox" checked class="rounded accent-emerald-700">
-            <span><strong>Capaian Surah (Checklist 37 Surah), Progres Ikhlas &amp; Status Tasmi'</strong></span>
+            <span><strong>Capaian Surah (Checklist 37 Surah), Progres Ishlah &amp; Status Tasmi'</strong></span>
           </label>
         ` : ''}
         ${perms.fiqihAdab ? `
@@ -12307,7 +12321,7 @@ function renderEvaluasiKlasterChart() {
 
 function exportEvaluasiKlasterExcel() {
   const ev = computeEvaluasiKlasterData();
-  const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Jenjang', 'Klaster Sem 1', 'Klaster Sem 2', 'Status Progres', 'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Surah / Ikhlas', 'Status Tasmi'];
+  const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Jenjang', 'Klaster Sem 1', 'Klaster Sem 2', 'Status Progres', 'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Surah / Ishlah', 'Status Tasmi'];
   const rows = ev.detailRows.map((d, i) => [
     i + 1, d.student.nis || '', d.student.nama || '', formatKelasDisplayLabel(d.student.kelas), d.jenjang,
     getKQTKlasterMeta(d.kl1).short, getKQTKlasterMeta(d.kl2).short,
@@ -12510,7 +12524,7 @@ function openWhatsAppKeislamanModal(studentId, semNum = null) {
   const kqtLines = [
     `• Kitabah: ${rec.kqt[0].nilai !== '' ? rec.kqt[0].nilai : '-'}`,
     `• Tahsin & Tajwid: ${rec.kqt[1].nilai !== '' ? rec.kqt[1].nilai : '-'}`,
-    `• Tahfidz: ${rec.kqt[2].nilai !== '' ? rec.kqt[2].nilai : (rec.klaster === 'ibtida' ? 'Fokus Ikhlas Juz 1' : '-')}`
+    `• Tahfidz: ${rec.kqt[2].nilai !== '' ? rec.kqt[2].nilai : (rec.klaster === 'ibtida' ? 'Fokus Ishlah Juz 1' : '-')}`
   ].join('\n');
 
   const msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\nYth. Bapak/Ibu Orang Tua/Wali dari Ananda *${st.nama}* (Kelas ${formatKelasDisplayLabel(st.kelas)}).\n\nBerikut kami sampaikan laporan progres *Kecakapan Al-Qur'an Terpadu (KQT)* Semester ${semText} TP ${p.tahunPelajaran || '-'}:\n\n*Klaster:* ${klMeta.label} (${klMeta.sub})\n*Capaian Saat Ini:* ${rec.hafalan.capaian || '-'}\n*Status Tasmi' / Evaluasi:* ${rec.hafalan.tasmi || '-'}\n*Nilai KQT:*\n${kqtLines}\n\n*Arahan Murajaah di Rumah:*\n${rec.hafalan.murajaah || rec.catatan || 'Mohon pendampingan latihan membaca dan murajaah Al-Qur\'an minimal 15 menit setiap hari di rumah.'}\n\nJazakumullahu khairan katsiran atas sinergi dan dukungan Bapak/Ibu.\nWassalamu'alaikum Warahmatullahi Wabarakatuh.\n\n_${s.nama || 'Sekolah'}_`;
