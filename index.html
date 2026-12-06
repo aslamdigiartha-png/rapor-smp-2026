@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>APLIKASI RAPOR KMPM SMP - Versi SMP-2026-13.2 Pro (PPA 2025, PM & Cloud Aman)</title>
+  <title>APLIKASI RAPOR KMPM SMP - Versi SMP-2026-13.3 Pro (PPA 2025, PM & Cloud Aman)</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome CDN -->
@@ -383,7 +383,7 @@
     table.rk-table td {
       border: 1px solid #000000;
       padding: 3.8px 5.5px;
-      vertical-align: top;
+      vertical-align: middle;
       color: #000000;
     }
     table.rk-table th {
@@ -606,6 +606,11 @@
       border: 1px solid #1f2937;
       padding: 4px 6px;
       text-align: justify;
+      vertical-align: middle;
+    }
+    .rk-table td.rk-elem {
+      text-align: left;
+      vertical-align: middle;
     }
     .rk-table td.rk-center {
       text-align: center;
@@ -678,6 +683,56 @@
       display: block;
     }
 
+    /* === SYAHADAH / SERTIFIKAT TASMI' (A4 LANDSCAPE EMERALD & GOLD — V13.3 PRO) === */
+    .syahadah-sheet {
+      width: 277mm;
+      min-height: 190mm;
+      background: #ffffff;
+      color: #0f172a;
+      margin: 0 auto;
+      padding: 6mm;
+      box-sizing: border-box;
+      font-family: Georgia, "Times New Roman", serif;
+      position: relative;
+      border: 4px solid #064e3b;
+      box-shadow: 0 12px 30px -8px rgba(6, 78, 59, 0.25);
+    }
+    .syahadah-inner {
+      border: 2px solid #b45309;
+      outline: 1px solid #065f46;
+      outline-offset: -5px;
+      padding: 9mm 14mm 8mm 14mm;
+      min-height: 176mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at top center, #ecfdf5 0%, #ffffff 42%, #fffbeb 100%);
+    }
+    .syahadah-corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 3px solid #b45309;
+    }
+    .syahadah-corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+    .syahadah-corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+    .syahadah-corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+    .syahadah-corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+    @media print {
+      .syahadah-sheet {
+        width: 100% !important;
+        min-height: 186mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .syahadah-inner {
+        min-height: 172mm !important;
+      }
+    }
+
   </style>
 </head>
 <body class="antialiased">
@@ -690,7 +745,7 @@
         <i class="fa-solid fa-graduation-cap"></i>
       </div>
       <h1 class="text-lg font-extrabold tracking-tight">APLIKASI RAPOR KMPM SMP</h1>
-      <p id="login-school-name" class="text-xs text-blue-100 mt-0.5">Versi SMP-2026-13.2 Pro • Kurikulum Merdeka, Pembelajaran Mendalam & Cloud Aman</p>
+      <p id="login-school-name" class="text-xs text-blue-100 mt-0.5">Versi SMP-2026-13.3 Pro • Kurikulum Merdeka, Pembelajaran Mendalam & Cloud Aman</p>
       <div class="mt-2.5 flex items-center justify-center gap-2">
         <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-blue-100 border border-white/20">
           <i class="fa-solid fa-cloud"></i> Mode Lokal
@@ -1298,8 +1353,8 @@ function getDefaultKeislamanThresholds() {
 }
 
 const KQT_KLASTER_LIST = [
-  { key: 'ibtida', label: 'Klaster Ibtida', short: 'Ibtida', sub: 'Metode Ishlah Juz 1', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { key: 'wustho', label: 'Klaster Wustho', short: 'Wustho', sub: 'Metode Ishlah Juz 2', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300' },
+  { key: 'ibtida', label: 'Klaster Ibtida', short: 'Ibtida', sub: 'Metode Ikhlas Juz 1', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
+  { key: 'wustho', label: 'Klaster Wustho', short: 'Wustho', sub: 'Metode Ikhlas Juz 2', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300' },
   { key: 'ulya',   label: 'Klaster Ulya',   short: 'Ulya',   sub: 'Tahfidz & Murajaah Juz 30', badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300' }
 ];
 
@@ -1333,7 +1388,7 @@ function getDefaultTPKQTKlaster() {
     },
     ibtida: {
       tahsin: [
-        "mengenal dan melafalkan huruf hijaiyah tunggal berharakat sesuai makharijul huruf pada Metode Ishlah Juz 1",
+        "mengenal dan melafalkan huruf hijaiyah tunggal berharakat sesuai makharijul huruf pada Metode Ikhlas Juz 1",
         "membaca rangkaian huruf hijaiyah bersambung secara tepat dengan makharijul huruf yang benar"
       ],
       tahfidz: [
@@ -1343,7 +1398,7 @@ function getDefaultTPKQTKlaster() {
     },
     wustho: {
       tahsin: [
-        "membaca kalimah pendek dan panjang secara lancar dengan tempo stabil pada Metode Ishlah Juz 2",
+        "membaca kalimah pendek dan panjang secara lancar dengan tempo stabil pada Metode Ikhlas Juz 2",
         "menerapkan hukum tajwid dasar meliputi Nun Mati dan Tanwin, Mim Mati, serta Mad Asli dalam bacaan"
       ],
       tahfidz: [
@@ -1388,8 +1443,8 @@ function getDefaultTPKQTKlaster() {
 
 function getDefaultTargetHafalanKlaster() {
   return {
-    ibtida: "Fokus Metode Ishlah Juz 1 (Opsional: Talaqqi Surah Al-Fatihah s.d. Al-Ikhlas)",
-    wustho: "Metode Ishlah Juz 2 & Hafalan Surah At-Takatsur s.d. An-Nas (13 Surah)",
+    ibtida: "Fokus Metode Ikhlas Juz 1 (Opsional: Talaqqi Surah Al-Fatihah s.d. Al-Ikhlas)",
+    wustho: "Metode Ikhlas Juz 2 & Hafalan Surah At-Takatsur s.d. An-Nas (13 Surah)",
     ulya: {
       VII:  "Surah An-Nas s.d. Surah Al-A'la (28 Surah Pendek)",
       VIII: "Surah At-Tariq s.d. Surah 'Abasa (7 Surah Sedang–Panjang)",
@@ -1556,6 +1611,10 @@ function getKQTTPArrayForStudent(st, semNum = null, mapelKey = null) {
 }
 
 function setStudentKQTKlaster(studentId, rawKlaster, refreshContext = 'auto') {
+  if (CURRENT_VIEW === 'keislaman' && !getKeislamanSectionPerms().kqt) {
+    showToast('Klaster KQT hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
+    return;
+  }
   const klaster = normalizeKQTKlaster(rawKlaster);
   const sKey = getActiveSemesterNum();
   const st = (APP_STATE.students || []).find(s => s.id === studentId);
@@ -1631,6 +1690,122 @@ function resetTPKQTKlasterToDefault() {
   saveState();
   navigate('keislaman');
   showToast('Bank TP Klaster KQT (Ibtida, Wustho, Ulya) & Kitabah dikembalikan ke standar PPA 2025!');
+}
+
+/* === DAFTAR 37 SURAH JUZ 30 (URUT DARI AN-NAS s.d. AN-NABA') === */
+const JUZ_30_SURAHS = [
+  { qs: 114, name: 'An-Nas',         ayat: 6,  tier: 'ibtida' },
+  { qs: 113, name: 'Al-Falaq',       ayat: 5,  tier: 'ibtida' },
+  { qs: 112, name: 'Al-Ikhlas',      ayat: 4,  tier: 'ibtida' },
+  { qs: 111, name: 'Al-Lahab',       ayat: 5,  tier: 'wustho' },
+  { qs: 110, name: 'An-Nasr',        ayat: 3,  tier: 'wustho' },
+  { qs: 109, name: 'Al-Kafirun',     ayat: 6,  tier: 'wustho' },
+  { qs: 108, name: 'Al-Kautsar',     ayat: 3,  tier: 'wustho' },
+  { qs: 107, name: "Al-Ma'un",       ayat: 7,  tier: 'wustho' },
+  { qs: 106, name: 'Quraisy',        ayat: 4,  tier: 'wustho' },
+  { qs: 105, name: 'Al-Fil',         ayat: 5,  tier: 'wustho' },
+  { qs: 104, name: 'Al-Humazah',     ayat: 9,  tier: 'wustho' },
+  { qs: 103, name: 'Al-Asr',         ayat: 3,  tier: 'wustho' },
+  { qs: 102, name: 'At-Takatsur',    ayat: 8,  tier: 'wustho' },
+  { qs: 101, name: "Al-Qari'ah",     ayat: 11, tier: 'ulya7' },
+  { qs: 100, name: "Al-'Adiyat",     ayat: 11, tier: 'ulya7' },
+  { qs: 99,  name: 'Az-Zalzalah',    ayat: 8,  tier: 'ulya7' },
+  { qs: 98,  name: 'Al-Bayyinah',    ayat: 8,  tier: 'ulya7' },
+  { qs: 97,  name: 'Al-Qadr',        ayat: 5,  tier: 'ulya7' },
+  { qs: 96,  name: "Al-'Alaq",       ayat: 19, tier: 'ulya7' },
+  { qs: 95,  name: 'At-Tin',         ayat: 8,  tier: 'ulya7' },
+  { qs: 94,  name: 'Al-Insyirah',    ayat: 8,  tier: 'ulya7' },
+  { qs: 93,  name: 'Ad-Dhuha',       ayat: 11, tier: 'ulya7' },
+  { qs: 92,  name: 'Al-Lail',        ayat: 21, tier: 'ulya7' },
+  { qs: 91,  name: 'Asy-Syams',      ayat: 15, tier: 'ulya7' },
+  { qs: 90,  name: 'Al-Balad',       ayat: 20, tier: 'ulya7' },
+  { qs: 89,  name: 'Al-Fajr',        ayat: 30, tier: 'ulya7' },
+  { qs: 88,  name: 'Al-Ghasyiyah',   ayat: 26, tier: 'ulya7' },
+  { qs: 87,  name: "Al-A'la",        ayat: 19, tier: 'ulya7' },
+  { qs: 86,  name: 'At-Tariq',       ayat: 17, tier: 'ulya8' },
+  { qs: 85,  name: 'Al-Buruj',       ayat: 22, tier: 'ulya8' },
+  { qs: 84,  name: 'Al-Insyiqaq',    ayat: 25, tier: 'ulya8' },
+  { qs: 83,  name: 'Al-Mutaffifin',  ayat: 36, tier: 'ulya8' },
+  { qs: 82,  name: 'Al-Infithar',    ayat: 19, tier: 'ulya8' },
+  { qs: 81,  name: 'At-Takwir',      ayat: 29, tier: 'ulya9' },
+  { qs: 80,  name: "'Abasa",         ayat: 42, tier: 'ulya8' },
+  { qs: 79,  name: "An-Nazi'at",     ayat: 46, tier: 'ulya9' },
+  { qs: 78,  name: "An-Naba'",       ayat: 40, tier: 'ulya9' }
+];
+
+function getKeislamanSectionPerms(user = CURRENT_USER) {
+  if (!user) return { kqt: false, fiqihAdab: false, ibadah: false, catatan: false, bankTp: false, label: 'Tamu' };
+  const role = user.role;
+  if (role === 'admin') {
+    return { kqt: true, fiqihAdab: true, ibadah: true, catatan: true, bankTp: true, label: 'Admin (Akses Penuh Semua Bagian)' };
+  }
+  if (role === 'guru_kqt') {
+    return { kqt: true, fiqihAdab: false, ibadah: false, catatan: false, bankTp: true, label: 'Guru KQT (Khusus Bagian A: Klaster, KQT & Hafalan)' };
+  }
+  if (role === 'guru_fiqih') {
+    return { kqt: false, fiqihAdab: true, ibadah: false, catatan: false, bankTp: true, label: 'Guru FPAI (Khusus Bagian B & C: Fikih Praktis & Adab)' };
+  }
+  if (role === 'pembina_osis') {
+    return { kqt: false, fiqihAdab: false, ibadah: true, catatan: false, bankTp: false, label: "Pembina OSIS (Khusus Bagian D: Mutaba'ah Ibadah)" };
+  }
+  if (role === 'walikelas') {
+    return { kqt: false, fiqihAdab: false, ibadah: false, catatan: true, bankTp: false, label: 'Wali Kelas (Khusus Bagian E: Catatan, WA Ortu & Cetak)' };
+  }
+  if (role === 'guru' && isAutoKeislamanGuru(user)) {
+    const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
+    const mList = Array.isArray(user.mapels) ? user.mapels : [];
+    const txt = `${user.username || ''} ${user.nama || ''}`.toLowerCase();
+    let kqt = (kqtKey && mList.includes(kqtKey)) || /(kqt|qur'?an|quran|tahfidz|tahsin|kitabah)/.test(txt);
+    let fiqihAdab = (fpaiKey && mList.includes(fpaiKey)) || /(fpai|fiqih|fikih|adab)/.test(txt);
+    let ibadah = /(osis|ibadah)/.test(txt);
+    if (!kqt && !fiqihAdab && !ibadah) { kqt = true; fiqihAdab = true; }
+    const parts = [];
+    if (kqt) parts.push('KQT');
+    if (fiqihAdab) parts.push('Fikih & Adab');
+    if (ibadah) parts.push('Ibadah');
+    return { kqt, fiqihAdab, ibadah, catatan: false, bankTp: (kqt || fiqihAdab), label: `Guru Merangkap (${parts.join(' & ')})` };
+  }
+  return { kqt: false, fiqihAdab: false, ibadah: false, catatan: false, bankTp: false, label: 'Hanya Baca' };
+}
+
+function summarizeJuz30Checklist(indices, ikhlasText = '') {
+  const uniq = Array.from(new Set((Array.isArray(indices) ? indices : []).map(Number).filter(n => !isNaN(n) && n >= 0 && n < JUZ_30_SURAHS.length))).sort((a, b) => a - b);
+  const cnt = uniq.length;
+  const ikh = String(ikhlasText || '').trim();
+  let surahSummary = '';
+  let suggestedTasmi = '';
+
+  if (cnt === JUZ_30_SURAHS.length) {
+    surahSummary = "Khatam Juz 30 (An-Nas s.d. An-Naba' — 37 Surah)";
+    suggestedTasmi = 'Lulus Syahadah Mutqin Juz 30';
+  } else if (cnt > 0) {
+    // Cek apakah berurutan dari An-Nas (index 0)
+    let contiguousEnd = -1;
+    for (let i = 0; i < uniq.length; i++) {
+      if (uniq[i] === i) contiguousEnd = i;
+      else break;
+    }
+    if (contiguousEnd === cnt - 1 && cnt >= 2) {
+      surahSummary = `Surah ${JUZ_30_SURAHS[0].name} s.d. Surah ${JUZ_30_SURAHS[contiguousEnd].name} (${cnt} Surah)`;
+    } else if (cnt === 1) {
+      surahSummary = `Surah ${JUZ_30_SURAHS[uniq[0]].name} (1 Surah)`;
+    } else {
+      const highest = JUZ_30_SURAHS[uniq[uniq.length - 1]].name;
+      surahSummary = `${cnt} Surah Juz 30 (hingga Surah ${highest})`;
+    }
+    if (cnt >= 35) suggestedTasmi = 'Lulus Klaster Ulya VIII';
+    else if (cnt >= 28) suggestedTasmi = 'Lulus Klaster Ulya VII';
+    else if (cnt >= 13) suggestedTasmi = 'Lulus Target Wustho';
+    else suggestedTasmi = `Progres ${cnt} Surah Pendek`;
+  }
+
+  let capaian = surahSummary;
+  if (ikh && surahSummary) capaian = `${ikh} • ${surahSummary}`;
+  else if (ikh) {
+    capaian = ikh;
+    if (!suggestedTasmi) suggestedTasmi = ikh.toLowerCase().includes('juz 2') ? 'Tahap Pembinaan Juz 2' : 'Tahap Pembinaan Juz 1';
+  }
+  return { count: cnt, capaian, suggestedTasmi, sortedIndices: uniq };
 }
 
 function parseKeislamanNum(val) {
@@ -1788,7 +1963,7 @@ function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya') {
       return {
         pred: '-',
         pembuka: '',
-        desc: "Saat ini difokuskan pada penguatan fondasi membaca Al-Qur'an (Klaster Ibtida — Metode Ishlah Juz 1)."
+        desc: "Saat ini difokuskan pada penguatan fondasi membaca Al-Qur'an (Klaster Ibtida — Metode Ikhlas Juz 1)."
       };
     }
     return { pred: '-', pembuka: '', desc: '' };
@@ -1867,7 +2042,9 @@ function createEmptyKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
       target: getTargetHafalanForKlaster(kl, j),
       capaian: '',
       tasmi: '',
-      murajaah: ''
+      murajaah: '',
+      surahList: [],
+      ikhlasProgress: ''
     },
     fiqih: [
       { nilai: '', desc: '' },
@@ -1902,9 +2079,9 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
     });
     rec.hafalan = {
       target: getTargetHafalanForKlaster('ibtida', j),
-      capaian: "Metode Ishlah Juz 1 (Pengenalan & Penyambungan Huruf)",
+      capaian: "Metode Ikhlas Juz 1 (Pengenalan & Penyambungan Huruf)",
       tasmi: 'Tahap Pembinaan Juz 1',
-      murajaah: 'Mohon pendampingan latihan membaca Metode Ishlah Juz 1 minimal 15 menit/hari di rumah.'
+      murajaah: 'Mohon pendampingan latihan membaca Metode Ikhlas Juz 1 minimal 15 menit/hari di rumah.'
     };
   } else if (kl === 'wustho') {
     const kqtVals = [86, 84, 85];
@@ -1916,7 +2093,7 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
       target: getTargetHafalanForKlaster('wustho', j),
       capaian: "Surah At-Takatsur s.d. Surah An-Nas (13 Surah Pendek)",
       tasmi: 'Lulus Target Wustho',
-      murajaah: 'Konsisten latihan bacaan Metode Ishlah Juz 2 dan murajaah surah pendek setiap hari.'
+      murajaah: 'Konsisten latihan bacaan Metode Ikhlas Juz 2 dan murajaah surah pendek setiap hari.'
     };
   } else {
     const kqtVals = j === 'IX' ? [90, 88, 92] : (j === 'VIII' ? [88, 84, 90] : [86, 84, 88]);
@@ -1964,9 +2141,9 @@ function createPresetKeislamanRecord(jenjang = 'VII', klaster = 'ulya') {
   });
 
   rec.catatan = kl === 'ibtida'
-    ? "Alhamdulillah, Ananda menunjukkan semangat belajar yang baik pada Klaster Ibtida (Metode Ishlah Juz 1), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk rutin mendampingi latihan membaca huruf bersambung minimal 15 menit setiap hari."
+    ? "Alhamdulillah, Ananda menunjukkan semangat belajar yang baik pada Klaster Ibtida (Metode Ikhlas Juz 1), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk rutin mendampingi latihan membaca huruf bersambung minimal 15 menit setiap hari."
     : kl === 'wustho'
-      ? "Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada Klaster Wustho (Metode Ishlah Juz 2 & hafalan surah pendek), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon dukungan Orang Tua/Wali untuk terus membiasakan latihan tajwid dasar dan murajaah di rumah."
+      ? "Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada Klaster Wustho (Metode Ikhlas Juz 2 & hafalan surah pendek), Fikih Praktis, Adab Islami, serta pembiasaan ibadah harian. Mohon dukungan Orang Tua/Wali untuk terus membiasakan latihan tajwid dasar dan murajaah di rumah."
       : "Alhamdulillah, Ananda menunjukkan perkembangan yang sangat baik pada pembelajaran Kecakapan Al-Qur'an Terpadu (KQT — Klaster Ulya), Fikih Praktis, Adab Islami, serta kedisiplinan dalam pembiasaan ibadah harian. Mohon sinergi Orang Tua/Wali di rumah untuk terus mendampingi murajaah hafalan Juz 30 minimal 15 menit setiap hari.";
   return rec;
 }
@@ -1990,7 +2167,9 @@ function normalizeKeislamanRecord(raw, jenjang = 'VII', fallbackKlaster = 'ulya'
       target: (h.target !== undefined && String(h.target).trim() !== '') ? String(h.target) : base.hafalan.target,
       capaian: h.capaian !== undefined ? String(h.capaian) : '',
       tasmi: h.tasmi !== undefined ? String(h.tasmi) : '',
-      murajaah: h.murajaah !== undefined ? String(h.murajaah) : ''
+      murajaah: h.murajaah !== undefined ? String(h.murajaah) : '',
+      surahList: Array.isArray(h.surahList) ? h.surahList.map(Number).filter(n => !isNaN(n) && n >= 0 && n < 37) : [],
+      ikhlasProgress: h.ikhlasProgress !== undefined ? String(h.ikhlasProgress) : ''
     },
     fiqih: normArr(raw.fiqih, 4),
     adab: normArr(raw.adab, 3),
@@ -3692,11 +3871,11 @@ function applyIncomingCloudData(rawCloudData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
   updateTopbarSubtitle();
   const schEl = document.getElementById('login-school-name');
-  if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-13.2 Pro`;
+  if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-13.3 Pro`;
 }
 function formatShortSchoolName(rawName, kecamatan = '') {
   let name = String(rawName || '').trim();
-  if (!name) return 'SMP-2026-13.2 Pro';
+  if (!name) return 'SMP-2026-13.3 Pro';
   const kec = String(kecamatan || '').trim();
   if (kec && name.toLowerCase().endsWith(kec.toLowerCase())) {
     const trimmed = name.slice(0, name.length - kec.length).trim().replace(/[-,]+$/, '').trim();
@@ -3732,7 +3911,7 @@ function updateSidebarBrandUI() {
     }
   }
   if (badgeEl) {
-    const fullName = String(s.nama || '').trim() || 'SMP-2026-13.2 Pro';
+    const fullName = String(s.nama || '').trim() || 'SMP-2026-13.3 Pro';
     badgeEl.textContent = formatShortSchoolName(fullName, s.kecamatan);
     badgeEl.title = fullName;
   }
@@ -5029,8 +5208,7 @@ function isAutoKeislamanGuru(user = CURRENT_USER) {
 
 function canInputKeislaman(user = CURRENT_USER) {
   if (!user) return false;
-  if (user.role === 'admin') return true;
-  if (user.role === 'walikelas') return false;
+  if (user.role === 'admin' || user.role === 'walikelas') return true;
   return isAutoKeislamanGuru(user);
 }
 
@@ -5062,7 +5240,7 @@ function getAllowedNavIds() {
   }
   if (role === 'walikelas') {
     return [
-      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'auditlog',
+      'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'keislaman', 'auditlog',
       'rekap', 'rapor1', 'rapor2', 'raporkeislaman', 'identitas', 'ketdiri', 'mutasi',
       'cover', 'label', 'bukuinduk', 'leger', 'penerimaan', 'grafik', 'cetakmasal'
     ];
@@ -5105,7 +5283,7 @@ function toggleLoginPassword() {
 function showLoginScreen() {
   const scr = document.getElementById('login-screen');
   const schEl = document.getElementById('login-school-name');
-  if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-13.2 Pro`;
+  if (schEl) schEl.textContent = `${APP_STATE.sekolah.nama} • Versi SMP-2026-13.3 Pro`;
   if (scr) scr.classList.remove('hidden');
 }
 
@@ -6535,6 +6713,50 @@ function renderUserManagement(container) {
 
   container.innerHTML = `
     <div class="space-y-5 max-w-6xl">
+      ${(() => {
+        const hashedCnt = users.filter(u => String(u.password || '').startsWith('sha256$')).length;
+        const plainCnt = users.length - hashedCnt;
+        const sbCfg = getSupabaseConfig();
+        const isMod = sbCfg.mode === 'modular';
+        const allReady = plainCnt === 0 && SUPABASE_CONNECTED && isMod;
+        return `
+          <div class="rounded-2xl border p-4 text-xs ${allReady ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50/90 border-amber-300 text-amber-950'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-sm flex items-center gap-2">
+                <i class="fa-solid ${allReady ? 'fa-shield-check text-emerald-700' : 'fa-rocket text-amber-600'}"></i>
+                Checklist Kesiapan Go-Live Multi-Guru Serentak
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${allReady ? 'bg-emerald-700 text-white' : 'bg-amber-200 text-amber-950'}">
+                ${allReady ? 'Siap Produksi Penuh' : 'Disarankan Aktifkan Sebelum Go-Live'}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div class="p-2.5 rounded-xl bg-white/90 border ${plainCnt === 0 ? 'border-emerald-200' : 'border-amber-200'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-800">1. Enkripsi Password SHA-256</div>
+                  <div class="text-[11px] text-slate-500">${hashedCnt}/${users.length} akun terenkripsi${plainCnt > 0 ? ` (${plainCnt} masih teks polos)` : ''}</div>
+                </div>
+                ${plainCnt > 0 ? `<button type="button" onclick="encryptAllUserPasswords()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shrink-0">Enkripsi</button>` : `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>`}
+              </div>
+              <div class="p-2.5 rounded-xl bg-white/90 border ${isMod ? 'border-emerald-200' : 'border-amber-200'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-800">2. Arsitektur 6 Tabel Modular</div>
+                  <div class="text-[11px] text-slate-500">Aktif: <strong>${isMod ? 'Mode 2 (Produksi 6 Tabel)' : 'Mode 1 (Standar 1 Tabel)'}</strong></div>
+                </div>
+                ${!isMod ? `<button type="button" onclick="openSupabaseConfigModal()" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-bold shrink-0">Atur Mode 2</button>` : `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>`}
+              </div>
+              <div class="p-2.5 rounded-xl bg-white/90 border ${SUPABASE_CONNECTED ? 'border-emerald-200' : 'border-rose-200'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-800">3. Koneksi Database Cloud</div>
+                  <div class="text-[11px] text-slate-500">${SUPABASE_CONNECTED ? 'Terhubung Supabase Real-Time' : 'Masih Mode Lokal Browser'}</div>
+                </div>
+                ${!SUPABASE_CONNECTED ? `<button type="button" onclick="openSupabaseConfigModal()" class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[10px] font-bold shrink-0">Hubungkan</button>` : `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>`}
+              </div>
+            </div>
+          </div>
+        `;
+      })()}
+
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Manajemen Akun Login (Admin, Guru Mapel, Guru KQT, Guru Fiqih Praktis, Wali Kelas, Pembina OSIS, Koord. & Ekskul)</h3>
@@ -9703,6 +9925,45 @@ function triggerCleanPrint() {
   setTimeout(restore, 1200);
 }
 
+function triggerPrintCustomHTML(htmlContent, isLandscape = false) {
+  let host = document.getElementById('clean-print-portal');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'clean-print-portal';
+    document.body.appendChild(host);
+  }
+  host.classList.remove('is-mass-rk');
+  host.innerHTML = htmlContent;
+
+  let orientStyle = document.getElementById('dynamic-print-orient');
+  if (orientStyle) orientStyle.remove();
+  if (isLandscape) {
+    orientStyle = document.createElement('style');
+    orientStyle.id = 'dynamic-print-orient';
+    orientStyle.textContent = '@page { size: A4 landscape !important; margin: 8mm !important; }';
+    document.head.appendChild(orientStyle);
+  }
+
+  const prevTitle = document.title;
+  document.title = ' ';
+  document.body.classList.add('is-printing-clean');
+
+  let cleaned = false;
+  const restore = () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.title = prevTitle;
+    const osEl = document.getElementById('dynamic-print-orient');
+    if (osEl) osEl.remove();
+    cleanupIsolatedPrintContainer();
+    window.removeEventListener('afterprint', restore);
+  };
+
+  window.addEventListener('afterprint', restore);
+  window.print();
+  setTimeout(restore, 1500);
+}
+
 function renderPrintToolbar(viewId, titleLabel) {
   const classStudents = getActiveClassStudents();
   const total = classStudents.length;
@@ -10943,22 +11204,35 @@ function renderGrafikPrestasi(container) {
    ========================================================================= */
 function renderPenilaianKeislaman(container) {
   if (!canInputKeislaman()) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses penginputan ditolak. Penginputan nilai Rapor Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru Fiqih Praktis & Adab Islami (FPAI), dan Pembina OSIS</strong>. Wali Kelas hanya memiliki akses cetak pada menu <strong>11b. Rapor Kekhasan Keislaman</strong>.</div>`;
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-rose-700 border border-rose-200 max-w-xl mx-auto">Akses ditolak. Menu Kekhasan Keislaman hanya dapat diakses oleh <strong>Admin, Guru KQT, Guru FPAI, Pembina OSIS, dan Wali Kelas</strong>.</div>`;
     return;
   }
   const activeCls = getActiveClassObj();
   const displayCls = formatKelasDisplayLabel(activeCls.nama);
   const classStudents = getActiveClassStudents();
   const locked = isClassLocked(activeCls.nama);
-  const disAttr = locked ? 'disabled' : '';
+  const perms = getKeislamanSectionPerms();
+  const disKqt = (locked || !perms.kqt) ? 'disabled' : '';
+  const disFiqihAdab = (locked || !perms.fiqihAdab) ? 'disabled' : '';
+  const disIbadah = (locked || !perms.ibadah) ? 'disabled' : '';
+  const disCatatan = (locked || !perms.catatan) ? 'disabled' : '';
+  const disAnyEdit = locked || (!perms.kqt && !perms.fiqihAdab && !perms.ibadah && !perms.catatan);
   const cfg = getKeislamanConfig();
   const semNum = getActiveSemesterNum();
+
+  if (KEISLAMAN_ACTIVE_TAB === 'tp' && !perms.bankTp) {
+    KEISLAMAN_ACTIVE_TAB = 'kelas';
+  }
 
   if (SELECTED_STUDENT_IDX >= classStudents.length) {
     SELECTED_STUDENT_IDX = Math.max(0, classStudents.length - 1);
   }
   const st = classStudents[SELECTED_STUDENT_IDX] || null;
   const filledCount = classStudents.filter(s => isKeislamanRecordFilled(APP_STATE.keislamanNilai && APP_STATE.keislamanNilai[s.id])).length;
+
+  const lockTag = (allowed) => allowed
+    ? `<span class="px-2 py-0.5 rounded bg-white/20 text-white text-[10px] font-bold"><i class="fa-solid fa-pen mr-1"></i>Dapat Diedit</span>`
+    : `<span class="px-2 py-0.5 rounded bg-black/25 text-amber-200 text-[10px] font-bold"><i class="fa-solid fa-lock mr-1"></i>Terkunci (Bukan Wilayah Role Anda)</span>`;
 
   let tabContentHtml = '';
 
@@ -10970,6 +11244,7 @@ function renderPenilaianKeislaman(container) {
       const jenjang = getStudentJenjang(st);
       const klaster = normalizeKQTKlaster(rec.klaster);
       const klMeta = getKQTKlasterMeta(klaster);
+      const surahCount = Array.isArray(rec.hafalan.surahList) ? rec.hafalan.surahList.length : 0;
       tabContentHtml = `
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2.5">
@@ -10988,30 +11263,39 @@ function renderPenilaianKeislaman(container) {
               }).join('')}
             </select>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Jenjang ${escapeHtml(jenjang)}</span>
-            <select ${disAttr} onchange="setStudentKQTKlaster('${st.id}', this.value)" title="Klaster KQT Siswa" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold outline-none cursor-pointer ${klMeta.badgeClass}">
+            <select ${disKqt} onchange="setStudentKQTKlaster('${st.id}', this.value)" title="Klaster KQT Siswa" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
               ${KQT_KLASTER_LIST.map(k => `<option value="${k.key}" ${klaster === k.key ? 'selected' : ''}>${k.label} (${k.sub})</option>`).join('')}
             </select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            ${perms.bankTp ? `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" ${cfg.autoDesc ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.autoDesc=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState();" class="rounded accent-emerald-600">
               <span>Auto-Deskripsi TP</span>
-            </label>
-            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Jenjang ${escapeHtml(jenjang)}
+            </label>` : ''}
+            <button type="button" onclick="openWhatsAppKeislamanModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-brands fa-whatsapp text-sm"></i> Kirim WA Ortu
+            </button>
+            <button type="button" onclick="openSyahadahModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-award"></i> Syahadah Tasmi'
+            </button>
+            ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset
             </button>` : ''}
-            ${canAccessKeislaman() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-print"></i> Pratinjau Cetak
+            ${canPrintKeislaman() ? `<button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-print"></i> Cetak Rapor
             </button>` : ''}
           </div>
         </div>
 
         <div class="space-y-4">
           <!-- BAGIAN A: KQT & HAFALAN -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.kqt ? 'opacity-80' : ''}">
+            <div class="bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-book-quran mr-1.5"></i> A. Kecakapan Al-Qur'an Terpadu (KQT) — ${escapeHtml(klMeta.label)} (${escapeHtml(klMeta.sub)}) • Jenjang ${escapeHtml(jenjang)}</span>
-              <span class="text-[10px] font-normal text-emerald-100">86-100 Mumtaz | 76-85 Jayyid Jiddan | 65-75 Jayyid | &lt;65 Maqbul</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-normal text-emerald-100 hidden sm:inline">86-100 Mumtaz | 76-85 J. Jiddan | 65-75 Jayyid</span>
+                ${lockTag(perms.kqt)}
+              </div>
             </div>
             <div class="p-4 space-y-4">
               <div class="overflow-x-auto">
@@ -11034,11 +11318,11 @@ function renderPenilaianKeislaman(container) {
                           <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
                           <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                           <td class="p-1.5 border border-slate-200 text-center">
-                            <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value)" class="score-input">
+                            <input type="number" min="0" max="100" ${disKqt} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','kqt',${i},this.value)" class="score-input">
                           </td>
                           <td id="rk_pred_kqt_${i}" class="p-2 border border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/50">${escapeHtml(calc.pred)}</td>
                           <td class="p-1.5 border border-slate-200">
-                            <textarea id="rk_desc_kqt_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','kqt',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
+                            <textarea id="rk_desc_kqt_${i}" rows="2" ${disKqt} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','kqt',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
                           </td>
                         </tr>
                       `;
@@ -11048,23 +11332,31 @@ function renderPenilaianKeislaman(container) {
               </div>
 
               <div class="pt-2 border-t border-slate-100">
-                <div class="text-xs font-bold text-emerald-900 mb-2"><i class="fa-solid fa-list-check mr-1"></i> Rekapitulasi Progres Hafalan Juz 30</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="text-xs font-bold text-emerald-900">
+                    <i class="fa-solid fa-list-check mr-1"></i> Rekapitulasi Progres Bacaan &amp; Hafalan Juz 30
+                    ${surahCount > 0 ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${surahCount}/37 Surah Tercentang</span>` : ''}
+                  </div>
+                  ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
+                    <i class="fa-solid fa-square-check"></i> Checklist 37 Surah Juz 30 &amp; Ikhlas
+                  </button>` : ''}
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Jenjang (${escapeHtml(jenjang)})</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.target)}" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','target',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Klaster / Jenjang (${escapeHtml(jenjang)})</label>
+                    <input type="text" ${disKqt} value="${escapeHtml(rec.hafalan.target)}" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','target',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Capaian Surah Saat Ini</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.capaian)}" placeholder="Contoh: Surah An-Nas s.d. Al-Infithar" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','capaian',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Capaian Bacaan / Surah Saat Ini</label>
+                    <input type="text" ${disKqt} value="${escapeHtml(rec.hafalan.capaian)}" placeholder="Gunakan tombol Checklist atau ketik..." oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','capaian',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Tasmi' Semester</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.tasmi)}" placeholder="Contoh: Lulus Klaster 1 / 2" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','tasmi',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Tasmi' / Evaluasi</label>
+                    <input type="text" ${disKqt} value="${escapeHtml(rec.hafalan.tasmi)}" placeholder="Contoh: Lulus Klaster Ulya VII" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','tasmi',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Catatan Murajaah Rumah</label>
-                    <input type="text" ${disAttr} value="${escapeHtml(rec.hafalan.murajaah)}" placeholder="Catatan murajaah di rumah..." oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','murajaah',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    <input type="text" ${disKqt} value="${escapeHtml(rec.hafalan.murajaah)}" placeholder="Catatan murajaah di rumah..." oninput="markUnsaved()" onchange="updateKeislamanHafalan('${st.id}','murajaah',this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
                   </div>
                 </div>
               </div>
@@ -11072,10 +11364,13 @@ function renderPenilaianKeislaman(container) {
           </div>
 
           <!-- BAGIAN B: FIKIH PRAKTIS -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
+            <div class="bg-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-hands-praying mr-1.5"></i> B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</span>
-              <span class="text-[10px] font-normal text-teal-100">Kosongkan nilai jika elemen dijadwalkan pada jenjang lain</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-normal text-teal-100 hidden sm:inline">Kosongkan nilai jika elemen dijadwalkan pada jenjang lain</span>
+                ${lockTag(perms.fiqihAdab)}
+              </div>
             </div>
             <div class="p-4 overflow-x-auto">
               <table class="w-full text-xs border-collapse">
@@ -11100,11 +11395,11 @@ function renderPenilaianKeislaman(container) {
                           <div class="text-[10px] text-slate-500">${item.sub ? escapeHtml(item.sub) + ' • ' : ''}Target: ${escapeHtml(item.target)}</div>
                         </td>
                         <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disAttr} placeholder="-" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value)" class="score-input">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','fiqih',${i},this.value)" class="score-input">
                         </td>
                         <td id="rk_pred_fiqih_${i}" class="p-2 border border-slate-200 text-center font-bold text-teal-800 bg-teal-50/50">${escapeHtml(calc.pred)}</td>
                         <td class="p-1.5 border border-slate-200">
-                          <textarea id="rk_desc_fiqih_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','fiqih',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
+                          <textarea id="rk_desc_fiqih_${i}" rows="2" ${disFiqihAdab} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','fiqih',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
                         </td>
                       </tr>
                     `;
@@ -11115,10 +11410,13 @@ function renderPenilaianKeislaman(container) {
           </div>
 
           <!-- BAGIAN C: ADAB ISLAMI -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
+            <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-heart mr-1.5"></i> C. Adab Islami (Lisan dan Tingkah Laku)</span>
-              <span class="text-[10px] font-normal text-indigo-100">90-100 A | 80-89 B | 70-79 C | &lt;70 D</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-normal text-indigo-100 hidden sm:inline">90-100 A | 80-89 B | 70-79 C | &lt;70 D</span>
+                ${lockTag(perms.fiqihAdab)}
+              </div>
             </div>
             <div class="p-4 overflow-x-auto">
               <table class="w-full text-xs border-collapse">
@@ -11140,11 +11438,11 @@ function renderPenilaianKeislaman(container) {
                         <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
                         <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                         <td class="p-1.5 border border-slate-200 text-center">
-                          <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value)" class="score-input">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value)" class="score-input">
                         </td>
                         <td id="rk_pred_adab_${i}" class="p-2 border border-slate-200 text-center font-bold text-indigo-800 bg-indigo-50/50">${escapeHtml(calc.pred)}</td>
                         <td class="p-1.5 border border-slate-200">
-                          <textarea id="rk_desc_adab_${i}" rows="2" ${disAttr} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','adab',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
+                          <textarea id="rk_desc_adab_${i}" rows="2" ${disFiqihAdab} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','adab',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
                         </td>
                       </tr>
                     `;
@@ -11154,80 +11452,92 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
-          <!-- BAGIAN D & E: PEMBIASAAN IBADAH HARIAN & CATATAN -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-amber-700 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
-              <span><i class="fa-solid fa-sun mr-1.5"></i> D. Pembiasaan Ibadah Harian (Mutaba'ah) & E. Catatan Pembimbing</span>
-              <span class="text-[10px] font-normal text-amber-100">&ge;90% Istiqamah | 75-89% Baik | 60-74% Cukup</span>
+          <!-- BAGIAN D: PEMBIASAAN IBADAH HARIAN -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.ibadah ? 'opacity-80' : ''}">
+            <div class="bg-amber-700 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+              <span><i class="fa-solid fa-sun mr-1.5"></i> D. Pembiasaan Ibadah Harian (Mutaba'ah)</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-normal text-amber-100 hidden sm:inline">&ge;90% Istiqamah | 75-89% Baik | 60-74% Cukup</span>
+                ${lockTag(perms.ibadah)}
+              </div>
             </div>
-            <div class="p-4 space-y-4">
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs border-collapse">
-                  <thead>
-                    <tr class="bg-slate-100 text-slate-700">
-                      <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                      <th class="p-2 border border-slate-200 w-52 text-left">Kegiatan Pembiasaan</th>
-                      <th class="p-2 border border-slate-200 w-28 text-center">Persentase (%)</th>
-                      <th class="p-2 border border-slate-200 w-40 text-center">Predikat</th>
-                      <th class="p-2 border border-slate-200 text-left">Deskripsi Pelaksanaan & Sikap</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${KEISLAMAN_IBADAH_LABELS.map((item, i) => {
-                      const row = rec.ibadah[i] || { nilai: '', desc: '' };
-                      const pred = calcIbadahPred(row.nilai);
-                      return `
-                        <tr class="border-b border-slate-200">
-                          <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
-                          <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
-                          <td class="p-1.5 border border-slate-200 text-center">
-                            <input type="number" min="0" max="100" ${disAttr} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value)" class="score-input">
-                          </td>
-                          <td id="rk_pred_ibadah_${i}" class="p-2 border border-slate-200 text-center font-bold text-amber-900 bg-amber-50/50">${escapeHtml(pred)}</td>
-                          <td class="p-1.5 border border-slate-200">
-                            <textarea id="rk_desc_ibadah_${i}" rows="2" ${disAttr} placeholder="${escapeHtml(item.defaultDesc)}" oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','ibadah',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || '')}</textarea>
-                          </td>
-                        </tr>
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
+            <div class="p-4 overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700">
+                    <th class="p-2 border border-slate-200 w-9 text-center">No</th>
+                    <th class="p-2 border border-slate-200 w-52 text-left">Kegiatan Pembiasaan</th>
+                    <th class="p-2 border border-slate-200 w-28 text-center">Persentase (%)</th>
+                    <th class="p-2 border border-slate-200 w-40 text-center">Predikat</th>
+                    <th class="p-2 border border-slate-200 text-left">Deskripsi Pelaksanaan &amp; Sikap</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${KEISLAMAN_IBADAH_LABELS.map((item, i) => {
+                    const row = rec.ibadah[i] || { nilai: '', desc: '' };
+                    const pred = calcIbadahPred(row.nilai);
+                    return `
+                      <tr class="border-b border-slate-200">
+                        <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
+                        <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
+                        <td class="p-1.5 border border-slate-200 text-center">
+                          <input type="number" min="0" max="100" ${disIbadah} value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','ibadah',${i},this.value)" class="score-input">
+                        </td>
+                        <td id="rk_pred_ibadah_${i}" class="p-2 border border-slate-200 text-center font-bold text-amber-900 bg-amber-50/50">${escapeHtml(pred)}</td>
+                        <td class="p-1.5 border border-slate-200">
+                          <textarea id="rk_desc_ibadah_${i}" rows="2" ${disIbadah} placeholder="${escapeHtml(item.defaultDesc)}" oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','ibadah',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || '')}</textarea>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5"><i class="fa-solid fa-comment-dots text-emerald-600 mr-1"></i> E. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</label>
-                <textarea rows="3" ${disAttr} placeholder="Tuliskan catatan motivasi dan sinergi murajaah bersama orang tua di rumah..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${st.id}', this.value)" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:border-emerald-600 outline-none">${escapeHtml(rec.catatan || '')}</textarea>
-              </div>
+          <!-- BAGIAN E: CATATAN WALI KELAS / PEMBIMBING -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.catatan ? 'opacity-80' : ''}">
+            <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+              <span><i class="fa-solid fa-comment-dots text-emerald-400 mr-1.5"></i> E. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</span>
+              ${lockTag(perms.catatan)}
+            </div>
+            <div class="p-4">
+              <textarea rows="3" ${disCatatan} placeholder="Tuliskan catatan motivasi dan sinergi murajaah bersama orang tua di rumah..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${st.id}', this.value)" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:border-emerald-600 outline-none disabled:bg-slate-100">${escapeHtml(rec.catatan || '')}</textarea>
             </div>
           </div>
         </div>
       `;
     }
   } else if (KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') {
+    const canPullSem = !locked && (perms.kqt || perms.fiqihAdab);
     tabContentHtml = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           ${renderSearchFilterBar('Cari nama siswa atau NIS...')}
           <div class="flex flex-wrap items-center gap-2">
+            ${canPullSem ? `<button type="button" onclick="openPullKeislamanSem1Modal()" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs" title="Tarik Klaster KQT, Capaian Surah & Paspor Fikih dari Semester 1 ke Semester 2">
+              <i class="fa-solid fa-arrows-turn-right"></i> Tarik Sem 1 &rarr; Sem 2
+            </button>` : ''}
             <button type="button" onclick="downloadTemplateKeislamanExcel()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5">
               <i class="fa-solid fa-file-arrow-down text-blue-600"></i> Template (.xlsx)
             </button>
             <button type="button" onclick="exportKeislamanExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-file-excel"></i> Export (.xlsx)
             </button>
-            <label class="${locked ? 'opacity-50 pointer-events-none' : 'cursor-pointer'} px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <label class="${disAnyEdit ? 'opacity-50 pointer-events-none' : 'cursor-pointer'} px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-file-import"></i> Import (.xlsx)
-              <input type="file" accept=".xlsx,.xls" class="hidden" ${disAttr} onchange="importKeislamanExcel(event)">
+              <input type="file" accept=".xlsx,.xls" class="hidden" ${disAnyEdit ? 'disabled' : ''} onchange="importKeislamanExcel(event)">
             </label>
-            ${!locked ? `<button type="button" onclick="applyKeislamanPresetToClass()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<button type="button" onclick="applyKeislamanPresetToClass()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Preset Kosong
             </button>` : ''}
           </div>
         </div>
-        <div class="text-[11px] text-slate-500">
-          <i class="fa-solid fa-keyboard text-emerald-600 mr-1"></i> Ketik nilai langsung di tabel untuk semua siswa sekaligus (gunakan <strong>Enter / Panah Atas-Bawah</strong> untuk pindah baris). Deskripsi TP terbentuk otomatis.
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <span><i class="fa-solid fa-shield-halved text-emerald-700 mr-1"></i> Hak Edit Aktif: <strong class="text-emerald-900">${escapeHtml(perms.label)}</strong>. Kolom di luar wilayah tugas otomatis dikunci.</span>
+          <span class="text-slate-400">Enter / Panah Atas-Bawah untuk pindah baris cepat.</span>
         </div>
-        ${!locked ? renderBulkActionToolbar('keislaman', 'Nilai Keislaman', classStudents.length) : ''}
+        ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? renderBulkActionToolbar('keislaman', 'Nilai Keislaman', classStudents.length) : ''}
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -11235,27 +11545,27 @@ function renderPenilaianKeislaman(container) {
           <table class="excel-table w-max min-w-full text-xs border-collapse">
             <thead>
               <tr class="text-white">
-                ${!locked ? `<th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
+                ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
                 <th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center">No</th>
                 <th class="p-2 bg-emerald-950 border border-emerald-900 min-w-[175px] text-left">Nama Siswa</th>
-                <th class="p-2 bg-emerald-900 border border-emerald-950 text-center min-w-[132px]">Klaster KQT</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Kitabah</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Tahsin</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[78px]">Tahfidz</th>
-                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[175px]">Capaian Surah</th>
-                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[130px]">Status Tasmi'</th>
-                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Thaharah</th>
-                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Shalat</th>
-                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Tahlil</th>
-                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[78px]">Janaiz</th>
-                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Ortu</th>
-                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Guru</th>
-                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[78px]">Adab Sebaya</th>
-                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Zuhur %</th>
-                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Duha %</th>
-                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[78px]">Tadarus %</th>
-                <th class="p-2 bg-slate-700 border border-slate-800 text-left min-w-[220px]">Catatan Pembimbing</th>
-                <th class="p-2 bg-slate-800 border border-slate-900 text-center w-24">Aksi</th>
+                <th class="p-2 bg-emerald-900 border border-emerald-950 text-center min-w-[132px]">Klaster KQT ${!perms.kqt ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Kitabah</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahsin</th>
+                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahfidz</th>
+                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[205px]">Capaian Surah / Ikhlas</th>
+                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[135px]">Status Tasmi'</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Thaharah ${!perms.fiqihAdab ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Shalat</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Tahlil</th>
+                <th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[76px]">Janaiz</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[76px]">Adab Ortu</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[76px]">Adab Guru</th>
+                <th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[76px]">Adab Sebaya</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[76px]">Zuhur % ${!perms.ibadah ? '<i class="fa-solid fa-lock text-[9px] text-amber-200"></i>' : ''}</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[76px]">Duha %</th>
+                <th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[76px]">Tadarus %</th>
+                <th class="p-2 bg-slate-700 border border-slate-800 text-left min-w-[220px]">Catatan Pembimbing ${!perms.catatan ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
+                <th class="p-2 bg-slate-800 border border-slate-900 text-center min-w-[160px]">Aksi Cepat</th>
               </tr>
             </thead>
             <tbody>
@@ -11264,50 +11574,55 @@ function renderPenilaianKeislaman(container) {
                 const isChecked = SELECTED_ROW_IDS.has(s.id);
                 return `
                   <tr data-search="${escapeHtml((s.nama + ' ' + s.nis).toLowerCase())}" class="border-b border-slate-200 hover:bg-emerald-50/40 ${isChecked ? 'bg-rose-50/50' : ''}">
-                    ${!locked ? `<td class="p-1.5 border border-slate-200 text-center"><input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${s.id}', this.checked)"></td>` : ''}
+                    ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<td class="p-1.5 border border-slate-200 text-center"><input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${s.id}', this.checked)"></td>` : ''}
                     <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                     <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(s.nama)}</td>
                     <td class="p-1 border border-slate-200 bg-emerald-50/30">
                       ${(() => {
                         const klKey = normalizeKQTKlaster(r.klaster);
                         const klMeta = getKQTKlasterMeta(klKey);
-                        return `<select ${disAttr} onchange="setStudentKQTKlaster('${s.id}', this.value)" class="w-full text-[11px] font-bold rounded-lg border px-1.5 py-1 outline-none cursor-pointer ${klMeta.badgeClass}">
+                        return `<select ${disKqt} onchange="setStudentKQTKlaster('${s.id}', this.value)" class="w-full text-[11px] font-bold rounded-lg border px-1.5 py-1 outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
                           ${KQT_KLASTER_LIST.map(k => `<option value="${k.key}" ${klKey === k.key ? 'selected' : ''}>${k.short} (${k.key === 'ibtida' ? 'Juz 1' : k.key === 'wustho' ? 'Juz 2' : 'Juz 30'})</option>`).join('')}
                         </select>`;
                       })()}
                     </td>
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-emerald-50/30">
-                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disKqt} data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     <td class="p-1 border border-slate-200">
-                      <input type="text" ${disAttr} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input">
+                      <div class="flex items-center gap-1">
+                        <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah / Ikhlas..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input flex-1">
+                        ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${s.id}')" title="Checklist 37 Surah Juz 30 & Metode Ikhlas" class="px-1.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0"><i class="fa-solid fa-list-check"></i></button>` : ''}
+                      </div>
                     </td>
                     <td class="p-1 border border-slate-200">
-                      <input type="text" ${disAttr} data-row-idx="${idx}" data-col-key="rk_tasmi" value="${escapeHtml(r.hafalan.tasmi || '')}" placeholder="Lulus Klaster..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_tasmi')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','tasmi',this.value)" class="excel-input">
+                      <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_tasmi" value="${escapeHtml(r.hafalan.tasmi || '')}" placeholder="Lulus Klaster..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_tasmi')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','tasmi',this.value)" class="excel-input">
                     </td>
                     ${[0, 1, 2, 3].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-teal-50/30">
-                        <input type="number" min="0" max="100" ${disAttr} placeholder="-" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml(r.fiqih[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml(r.fiqih[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-indigo-50/30">
-                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml(r.adab[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disFiqihAdab} data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml(r.adab[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     ${[0, 1, 2].map(i => `
                       <td class="p-1 border border-slate-200 text-center bg-amber-50/30">
-                        <input type="number" min="0" max="100" ${disAttr} data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml(r.ibadah[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value)" class="excel-input score-input">
+                        <input type="number" min="0" max="100" ${disIbadah} data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml(r.ibadah[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value)" class="excel-input score-input">
                       </td>
                     `).join('')}
                     <td class="p-1 border border-slate-200">
-                      <input type="text" ${disAttr} value="${escapeHtml(r.catatan || '')}" placeholder="Catatan pembimbing..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${s.id}', this.value)" class="excel-input">
+                      <input type="text" ${disCatatan} value="${escapeHtml(r.catatan || '')}" placeholder="Catatan pembimbing..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${s.id}', this.value)" class="excel-input">
                     </td>
-                    <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
-                      <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Detail</button>
-                      ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Cetak</button>` : ''}
+                    <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap space-x-0.5">
+                      <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" title="Detail Siswa" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Detail</button>
+                      <button type="button" onclick="openWhatsAppKeislamanModal('${s.id}')" title="Kirim Progres & Pengingat Murajaah via WhatsApp" class="px-1.5 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i></button>
+                      <button type="button" onclick="openSyahadahModal('${s.id}')" title="Cetak Syahadah Tasmi' (A4 Landscape)" class="px-1.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold"><i class="fa-solid fa-award"></i></button>
+                      ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; navigate('raporkeislaman');" title="Cetak Rapor Keislaman" class="px-1.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold"><i class="fa-solid fa-print"></i></button>` : ''}
                     </td>
                   </tr>
                 `;
@@ -11317,6 +11632,8 @@ function renderPenilaianKeislaman(container) {
         </div>
       </div>
     `;
+  } else if (KEISLAMAN_ACTIVE_TAB === 'evaluasi') {
+    tabContentHtml = buildEvaluasiKlasterTabHTML();
   } else {
     // Tab Pengaturan Bank TP Keislaman
     tabContentHtml = `
@@ -11401,11 +11718,11 @@ function renderPenilaianKeislaman(container) {
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div>
-              <label class="block text-[11px] font-bold text-amber-800 mb-1">Target Klaster Ibtida (Metode Ishlah Juz 1)</label>
+              <label class="block text-[11px] font-bold text-amber-800 mb-1">Target Klaster Ibtida (Metode Ikhlas Juz 1)</label>
               <input type="text" value="${escapeHtml(cfg.targetHafalanKlaster.ibtida || '')}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.targetHafalanKlaster.ibtida=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-amber-300 bg-amber-50/30 rounded-lg px-2.5 py-1.5">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-sky-800 mb-1">Target Klaster Wustho (Metode Ishlah Juz 2)</label>
+              <label class="block text-[11px] font-bold text-sky-800 mb-1">Target Klaster Wustho (Metode Ikhlas Juz 2)</label>
               <input type="text" value="${escapeHtml(cfg.targetHafalanKlaster.wustho || '')}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.targetHafalanKlaster.wustho=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-sky-300 bg-sky-50/30 rounded-lg px-2.5 py-1.5">
             </div>
           </div>
@@ -11442,7 +11759,7 @@ function renderPenilaianKeislaman(container) {
         <!-- 2. Bank TP Klaster Ibtida & Klaster Wustho (TP3-TP6) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-2.5">
-            <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-seedling text-amber-600 mr-1.5"></i>2a. Klaster Ibtida (Metode Ishlah Juz 1) — Berlaku Semua Jenjang</div>
+            <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-seedling text-amber-600 mr-1.5"></i>2a. Klaster Ibtida (Metode Ikhlas Juz 1) — Berlaku Semua Jenjang</div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP3 (Tahsin 1 — Pengenalan Huruf)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahsin[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahsin[0] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP4 (Tahsin 2 — Menyambung Huruf &amp; Makhraj)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahsin[1]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahsin[1] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP5 (Tahfidz 1 — Opsional Talaqqi Surah Sangat Pendek)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.ibtida.tahfidz[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.ibtida.tahfidz[0] || '')}</textarea></div>
@@ -11450,7 +11767,7 @@ function renderPenilaianKeislaman(container) {
           </div>
 
           <div class="bg-white rounded-2xl shadow-sm border border-sky-200 p-4 space-y-2.5">
-            <div class="font-bold text-sky-900 text-sm"><i class="fa-solid fa-book-open-reader text-sky-600 mr-1.5"></i>2b. Klaster Wustho (Metode Ishlah Juz 2) — Berlaku Semua Jenjang</div>
+            <div class="font-bold text-sky-900 text-sm"><i class="fa-solid fa-book-open-reader text-sky-600 mr-1.5"></i>2b. Klaster Wustho (Metode Ikhlas Juz 2) — Berlaku Semua Jenjang</div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP3 (Tahsin 1 — Kalimah Pendek &amp; Panjang)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahsin[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahsin[0] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP4 (Tahsin 2 — Tajwid Dasar: Nun Mati, Mim Mati, Mad Asli)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahsin[1]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahsin[1] || '')}</textarea></div>
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">TP5 (Tahfidz 1 — Surah At-Takatsur s.d. An-Nas)</label><textarea rows="2" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpKQTKlaster.wustho.tahfidz[0]=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpKQTKlaster.wustho.tahfidz[0] || '')}</textarea></div>
@@ -11512,26 +11829,754 @@ function renderPenilaianKeislaman(container) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-mosque text-emerald-700 mr-1.5"></i>Penilaian Rapor Kekhasan Keislaman — Kelas ${escapeHtml(displayCls)}</h3>
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">${filledCount}/${classStudents.length} Siswa Terisi (Sem ${semNum})</span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">Terintegrasi penuh dengan Data Siswa, Kelas, Semester, & Cloud Sync Rapor KMPM. Nilai angka otomatis membentuk Predikat & Deskripsi berbasis TP.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Terintegrasi 1 Pintu dengan Mapel KQT &amp; FPAI, Checklist 37 Surah, Evaluasi Klaster, Syahadah Tasmi', &amp; WA Orang Tua.</p>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${(KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table-cells mr-1"></i> Input Per Kelas (Semua Siswa)</button>
+          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${(KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table-cells mr-1"></i> Input Per Kelas</button>
           <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'input' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-user-pen mr-1"></i> Detail Per Siswa</button>
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'tp' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-sliders mr-1"></i> Bank TP Keislaman</button>
+          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='evaluasi'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'evaluasi' ? 'bg-indigo-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-chart-pie mr-1"></i> Evaluasi Klaster</button>
+          ${perms.bankTp ? `<button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'tp' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-sliders mr-1"></i> Bank TP Keislaman</button>` : ''}
         </div>
       </div>
-      ${!locked ? renderSaveActionBar('Penilaian Kekhasan Keislaman') : ''}
+      ${!disAnyEdit ? renderSaveActionBar('Penilaian Kekhasan Keislaman') : ''}
     </div>
 
     ${tabContentHtml}
   `;
+
+  if (KEISLAMAN_ACTIVE_TAB === 'evaluasi') {
+    renderEvaluasiKlasterChart();
+  }
+}
+
+/* === FITUR 1: CHECKLIST CEPAT 37 SURAH JUZ 30 & PROGRES METODE IKHLAS === */
+function openJuz30ChecklistModal(studentId) {
+  const perms = getKeislamanSectionPerms();
+  if (!perms.kqt) {
+    showToast('Checklist Surah & Metode Ikhlas hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
+    return;
+  }
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  if (!st) return;
+  const rec = getKeislamanRecord(studentId);
+  const klaster = normalizeKQTKlaster(rec.klaster);
+  const klMeta = getKQTKlasterMeta(klaster);
+  const checkedSet = new Set(Array.isArray(rec.hafalan.surahList) ? rec.hafalan.surahList : []);
+  const ikhlasVal = rec.hafalan.ikhlasProgress || '';
+
+  const bodyHtml = `
+    <div class="space-y-3.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+        <div>
+          <div class="font-extrabold text-emerald-950">${escapeHtml(st.nama)} <span class="font-normal text-emerald-700">(${escapeHtml(formatKelasDisplayLabel(st.kelas))})</span></div>
+          <div class="text-[11px] text-emerald-800">${escapeHtml(klMeta.label)} (${escapeHtml(klMeta.sub)})</div>
+        </div>
+        <div id="juz30-live-badge" class="px-3 py-1 rounded-full bg-emerald-700 text-white font-extrabold text-xs">${checkedSet.size} / 37 Surah</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+        <div class="font-bold text-amber-950"><i class="fa-solid fa-book-open mr-1"></i> Progres Metode Ikhlas (Khusus Klaster Ibtida &amp; Wustho — Opsional)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="juz30_ikhlas_juz" onchange="updateJuz30ChecklistPreview()" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 font-semibold text-slate-800">
+            <option value="" ${!ikhlasVal ? 'selected' : ''}>-- Tanpa Label Metode Ikhlas (Khusus Ulya) --</option>
+            <option value="Metode Ikhlas Juz 1" ${ikhlasVal.includes('Juz 1') ? 'selected' : ''}>Metode Ikhlas Juz 1 (Ibtida)</option>
+            <option value="Metode Ikhlas Juz 2" ${ikhlasVal.includes('Juz 2') ? 'selected' : ''}>Metode Ikhlas Juz 2 (Wustho)</option>
+          </select>
+          <input id="juz30_ikhlas_hal" type="text" value="${escapeHtml(ikhlasVal.replace(/^Metode Ikhlas Juz [12]\s*(—|-)?\s*/i, ''))}" oninput="updateJuz30ChecklistPreview()" placeholder="Halaman / Materi, misal: Hal. 24 (Menyambung Huruf)" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5">
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="font-bold text-slate-700">Pilih Cepat Paket Target Surah Juz 30:</span>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" onclick="applyJuz30Preset(0)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Kosongkan</button>
+            <button type="button" onclick="applyJuz30Preset(3)" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">3 Qul (Ibtida)</button>
+            <button type="button" onclick="applyJuz30Preset(13)" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-bold">At-Takatsur–An-Nas (13)</button>
+            <button type="button" onclick="applyJuz30Preset(28)" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-bold">Al-A'la–An-Nas (28)</button>
+            <button type="button" onclick="applyJuz30Preset(35)" class="px-2 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-900 text-[10px] font-bold">Ulya VIII (35)</button>
+            <button type="button" onclick="applyJuz30Preset(37)" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">Khatam 37 Surah</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-56 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          ${JUZ_30_SURAHS.map((sr, i) => `
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 cursor-pointer">
+              <input type="checkbox" class="juz30-surah-cb rounded accent-emerald-700" value="${i}" ${checkedSet.has(i) ? 'checked' : ''} onchange="updateJuz30ChecklistPreview()">
+              <span class="truncate text-[11px]"><strong class="text-slate-400">${i + 1}.</strong> ${escapeHtml(sr.name)}</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 space-y-1.5">
+        <div class="text-[11px] font-bold text-slate-600">Pratinjau Teks Capaian Otomatis:</div>
+        <div id="juz30_prev_capaian" class="font-bold text-emerald-900 text-xs">-</div>
+        <div class="text-[11px] text-slate-600">Rekomendasi Status Tasmi': <strong id="juz30_prev_tasmi" class="text-indigo-800">-</strong></div>
+        <label class="inline-flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-700 cursor-pointer">
+          <input id="juz30_sync_tasmi" type="checkbox" checked class="rounded accent-emerald-700">
+          <span>Terapkan juga Rekomendasi Status Tasmi' di atas</span>
+        </label>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    `Checklist 37 Surah Juz 30 & Metode Ikhlas — ${st.nama}`,
+    bodyHtml,
+    `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button type="button" onclick="saveJuz30ChecklistModal('${st.id}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Simpan Capaian</button>`
+  );
+  updateJuz30ChecklistPreview();
+}
+
+function applyJuz30Preset(count) {
+  document.querySelectorAll('.juz30-surah-cb').forEach(cb => {
+    const idx = Number(cb.value);
+    cb.checked = idx < count;
+  });
+  updateJuz30ChecklistPreview();
+}
+
+function getIkhlasCombinedFromModal() {
+  const jz = (document.getElementById('juz30_ikhlas_juz')?.value || '').trim();
+  const hl = (document.getElementById('juz30_ikhlas_hal')?.value || '').trim();
+  if (jz && hl) return `${jz} — ${hl}`;
+  return jz || hl;
+}
+
+function updateJuz30ChecklistPreview() {
+  const checked = Array.from(document.querySelectorAll('.juz30-surah-cb:checked')).map(cb => Number(cb.value));
+  const ikh = getIkhlasCombinedFromModal();
+  const res = summarizeJuz30Checklist(checked, ikh);
+  const badge = document.getElementById('juz30-live-badge');
+  const prevCap = document.getElementById('juz30_prev_capaian');
+  const prevTas = document.getElementById('juz30_prev_tasmi');
+  if (badge) badge.textContent = `${res.count} / 37 Surah`;
+  if (prevCap) prevCap.textContent = res.capaian || '(Belum ada surah atau progres Ikhlas dipilih)';
+  if (prevTas) prevTas.textContent = res.suggestedTasmi || '-';
+}
+
+function saveJuz30ChecklistModal(studentId) {
+  const checked = Array.from(document.querySelectorAll('.juz30-surah-cb:checked')).map(cb => Number(cb.value));
+  const ikh = getIkhlasCombinedFromModal();
+  const syncTasmi = !!document.getElementById('juz30_sync_tasmi')?.checked;
+  const res = summarizeJuz30Checklist(checked, ikh);
+
+  const sKey = getActiveSemesterNum();
+  const rec = ensureKeislamanRecord(studentId, sKey);
+  rec.hafalan.surahList = res.sortedIndices;
+  rec.hafalan.ikhlasProgress = ikh;
+  rec.hafalan.capaian = res.capaian;
+  if (syncTasmi && res.suggestedTasmi) {
+    rec.hafalan.tasmi = res.suggestedTasmi;
+  }
+  DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
+  syncActiveSemesterPointers();
+  saveState();
+  closeModal();
+  navigate('keislaman');
+  showToast(`Capaian hafalan & progres Ikhlas diperbarui (${res.count} surah)!`);
+}
+
+/* === FITUR 2: TARIK PROGRES SEMESTER 1 -> SEMESTER 2 === */
+function openPullKeislamanSem1Modal() {
+  const curSem = getActiveSemesterNum();
+  const clsName = formatKelasDisplayLabel(getActiveClassName());
+  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+  const perms = getKeislamanSectionPerms();
+  const bodyHtml = `
+    <div class="space-y-3 text-xs">
+      ${curSem !== '2' ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900"><strong>Catatan:</strong> Saat ini Anda sedang berada di <strong>Semester 1</strong>. Proses ini akan tetap menyalin data dari <strong>Semester 1 &rarr; Semester 2</strong> sehingga saat pindah ke Semester 2 data sudah siap.</div>` : ''}
+      <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+        Pilih elemen yang ingin diteruskan dari <strong>Semester 1</strong> ke <strong>Semester 2</strong> (tidak akan menimpa nilai Semester 2 yang sudah terisi):
+      </div>
+      <div class="space-y-2">
+        ${perms.kqt ? `
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
+            <input id="pull_s1_klaster" type="checkbox" checked class="rounded accent-emerald-700">
+            <span><strong>Klaster KQT Terakhir</strong> (Ibtida / Wustho / Ulya + Target Klaster)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
+            <input id="pull_s1_hafalan" type="checkbox" checked class="rounded accent-emerald-700">
+            <span><strong>Capaian Surah (Checklist 37 Surah), Progres Ikhlas &amp; Status Tasmi'</strong></span>
+          </label>
+        ` : ''}
+        ${perms.fiqihAdab ? `
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
+            <input id="pull_s1_fiqih" type="checkbox" checked class="rounded accent-teal-700">
+            <span><strong>Paspor Fikih Praktis 3 Tahun</strong> (hanya menarik nilai yang sudah tuntas di Sem 1 ke slot kosong Sem 2)</span>
+          </label>
+        ` : ''}
+      </div>
+      ${isAdmin ? `
+        <div class="pt-2 border-t border-slate-200">
+          <label class="block font-bold text-slate-700 mb-1">Cakupan Kelas:</label>
+          <select id="pull_s1_scope" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold">
+            <option value="active">Hanya Kelas Aktif (${escapeHtml(clsName)})</option>
+            <option value="all">Seluruh Rombel Sekolah (${(APP_STATE.students || []).length} Siswa)</option>
+          </select>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  openModal(
+    'Tarik Progres Kekhasan Keislaman: Semester 1 → Semester 2',
+    bodyHtml,
+    `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+     <button type="button" onclick="executePullKeislamanSem1ToSem2()" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold"><i class="fa-solid fa-arrows-turn-right mr-1"></i> Tarik Sekarang</button>`
+  );
+}
+
+function executePullKeislamanSem1ToSem2() {
+  const pullKlaster = !!document.getElementById('pull_s1_klaster')?.checked;
+  const pullHafalan = !!document.getElementById('pull_s1_hafalan')?.checked;
+  const pullFiqih = !!document.getElementById('pull_s1_fiqih')?.checked;
+  const scope = document.getElementById('pull_s1_scope')?.value || 'active';
+  const targetStudents = scope === 'all' ? (APP_STATE.students || []) : getActiveClassStudents();
+  const thC = Number(getKeislamanConfig().thresholds.fiqihAdab.c || 70);
+  let count = 0;
+
+  targetStudents.forEach(st => {
+    const r1 = getKeislamanRecord(st.id, '1');
+    const r2 = ensureKeislamanRecord(st.id, '2');
+    const j = getStudentJenjang(st);
+    let touched = false;
+
+    if (pullKlaster && r1.klaster) {
+      r2.klaster = normalizeKQTKlaster(r1.klaster);
+      r2.hafalan.target = getTargetHafalanForKlaster(r2.klaster, j);
+      touched = true;
+    }
+    if (pullHafalan) {
+      if (!r2.hafalan.capaian && r1.hafalan.capaian) { r2.hafalan.capaian = r1.hafalan.capaian; touched = true; }
+      if ((!r2.hafalan.surahList || !r2.hafalan.surahList.length) && Array.isArray(r1.hafalan.surahList) && r1.hafalan.surahList.length) {
+        r2.hafalan.surahList = [...r1.hafalan.surahList]; touched = true;
+      }
+      if (!r2.hafalan.ikhlasProgress && r1.hafalan.ikhlasProgress) { r2.hafalan.ikhlasProgress = r1.hafalan.ikhlasProgress; touched = true; }
+      if (!r2.hafalan.tasmi && r1.hafalan.tasmi) { r2.hafalan.tasmi = r1.hafalan.tasmi; touched = true; }
+      if (!r2.hafalan.murajaah && r1.hafalan.murajaah) { r2.hafalan.murajaah = r1.hafalan.murajaah; touched = true; }
+    }
+    if (pullFiqih) {
+      for (let i = 0; i < 4; i++) {
+        const v1 = parseKeislamanNum(r1.fiqih[i] && r1.fiqih[i].nilai);
+        const v2 = parseKeislamanNum(r2.fiqih[i] && r2.fiqih[i].nilai);
+        if (v1 !== null && v1 >= thC && v2 === null) {
+          r2.fiqih[i].nilai = v1;
+          r2.fiqih[i].desc = r1.fiqih[i].desc || calcFiqihPredAndDesc(v1, i, j).desc;
+          touched = true;
+        }
+      }
+    }
+    if (touched) {
+      DIRTY_KEYS.add(`sem.2.keislaman.${st.id}`);
+      count++;
+    }
+  });
+
+  syncActiveSemesterPointers();
+  saveState();
+  closeModal();
+  navigate('keislaman');
+  showToast(`Progres Semester 1 berhasil diteruskan ke Semester 2 untuk ${count} siswa!`);
+}
+
+/* === FITUR 3: DASHBOARD EVALUASI KLASTER KQT (KEPALA SEKOLAH / YAYASAN) === */
+function computeEvaluasiKlasterData() {
+  const allowedClasses = getAllowedClasses();
+  const allowedNames = new Set(allowedClasses.map(c => c.nama));
+  const students = (APP_STATE.students || []).filter(s => allowedNames.has(s.kelas));
+  const rankOf = (kl) => kl === 'ibtida' ? 1 : (kl === 'wustho' ? 2 : 3);
+  const activeSem = getActiveSemesterNum();
+
+  const totals = { total: students.length, ibtida: 0, wustho: 0, ulya: 0, naik: 0 };
+  const byClass = allowedClasses.map(c => ({ nama: c.nama, display: formatKelasDisplayLabel(c.nama), jenjang: c.jenjang, total: 0, ibtida: 0, wustho: 0, ulya: 0, naik: 0 }));
+  const byClassMap = new Map(byClass.map(x => [x.nama, x]));
+  const byJenjang = JENJANG_LIST.map(j => ({ jenjang: j, total: 0, ibtida: 0, wustho: 0, ulya: 0, naik: 0 }));
+  const byJenjangMap = new Map(byJenjang.map(x => [x.jenjang, x]));
+  const promotedList = [];
+  const attentionList = [];
+  const detailRows = [];
+
+  students.forEach(st => {
+    const kl1 = getStudentKQTKlaster(st.id, '1');
+    const kl2 = getStudentKQTKlaster(st.id, '2');
+    const curKl = activeSem === '2' ? kl2 : kl1;
+    const isNaik = rankOf(kl2) > rankOf(kl1);
+    const j = getStudentJenjang(st);
+    const recCur = getKeislamanRecord(st.id, activeSem);
+
+    totals[curKl]++;
+    if (isNaik) totals.naik++;
+
+    const cRow = byClassMap.get(st.kelas);
+    if (cRow) { cRow.total++; cRow[curKl]++; if (isNaik) cRow.naik++; }
+    const jRow = byJenjangMap.get(j);
+    if (jRow) { jRow.total++; jRow[curKl]++; if (isNaik) jRow.naik++; }
+
+    if (isNaik) {
+      promotedList.push({ student: st, from: kl1, to: kl2, capaian: recCur.hafalan.capaian || '-' });
+    }
+    if (curKl === 'ibtida' && (j === 'VIII' || j === 'IX')) {
+      attentionList.push({ student: st, jenjang: j, capaian: recCur.hafalan.capaian || '-' });
+    }
+    detailRows.push({
+      student: st, jenjang: j, kl1, kl2, curKl, isNaik,
+      kitabah: recCur.kqt[0].nilai, tahsin: recCur.kqt[1].nilai, tahfidz: recCur.kqt[2].nilai,
+      capaian: recCur.hafalan.capaian || '', tasmi: recCur.hafalan.tasmi || ''
+    });
+  });
+
+  return { totals, byClass, byJenjang, promotedList, attentionList, detailRows, activeSem };
+}
+
+function buildEvaluasiKlasterTabHTML() {
+  const ev = computeEvaluasiKlasterData();
+  const pct = (n) => ev.totals.total > 0 ? Math.round((n / ev.totals.total) * 100) : 0;
+
+  return `
+    <div class="space-y-4">
+      <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300"><i class="fa-solid fa-chart-pie mr-1.5"></i>Dashboard Evaluasi Klaster KQT — Semester ${ev.activeSem}</div>
+          <p class="text-xs text-emerald-100 mt-0.5">Monitoring sebaran Klaster Ibtida, Wustho, dan Ulya lintas kelas &amp; jenjang serta catatan kenaikan klaster (Sem 1 &rarr; Sem 2).</p>
+        </div>
+        <button type="button" onclick="exportEvaluasiKlasterExcel()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-file-excel"></i> Ekspor Evaluasi Klaster (.xlsx)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Total Siswa</div>
+          <div class="text-2xl font-extrabold text-slate-800 mt-1">${ev.totals.total}</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 shadow-sm">
+          <div class="text-[10px] font-bold text-amber-800 uppercase">Ibtida (Juz 1)</div>
+          <div class="text-2xl font-extrabold text-amber-950 mt-1">${ev.totals.ibtida} <span class="text-xs font-bold text-amber-700">(${pct(ev.totals.ibtida)}%)</span></div>
+        </div>
+        <div class="bg-sky-50 rounded-2xl p-3.5 border border-sky-200 shadow-sm">
+          <div class="text-[10px] font-bold text-sky-800 uppercase">Wustho (Juz 2)</div>
+          <div class="text-2xl font-extrabold text-sky-950 mt-1">${ev.totals.wustho} <span class="text-xs font-bold text-sky-700">(${pct(ev.totals.wustho)}%)</span></div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+          <div class="text-[10px] font-bold text-emerald-800 uppercase">Ulya (Juz 30)</div>
+          <div class="text-2xl font-extrabold text-emerald-950 mt-1">${ev.totals.ulya} <span class="text-xs font-bold text-emerald-700">(${pct(ev.totals.ulya)}%)</span></div>
+        </div>
+        <div class="bg-indigo-50 rounded-2xl p-3.5 border border-indigo-200 shadow-sm">
+          <div class="text-[10px] font-bold text-indigo-800 uppercase">Naik Klaster (S1&rarr;S2)</div>
+          <div class="text-2xl font-extrabold text-indigo-950 mt-1">${ev.totals.naik} <span class="text-xs font-bold text-indigo-600">Siswa</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="font-bold text-slate-800 text-xs mb-2"><i class="fa-solid fa-chart-column text-emerald-700 mr-1.5"></i>Grafik Distribusi Klaster KQT per Rombel</div>
+          <div class="h-64"><canvas id="chart-klaster-kqt"></canvas></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
+          <div class="font-bold text-slate-800"><i class="fa-solid fa-table text-indigo-700 mr-1.5"></i>Rekap Sebaran Klaster per Jenjang (VII, VIII, IX)</div>
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2 text-left">Jenjang</th>
+                <th class="p-2 text-center">Total</th>
+                <th class="p-2 text-center bg-amber-700">Ibtida</th>
+                <th class="p-2 text-center bg-sky-700">Wustho</th>
+                <th class="p-2 text-center bg-emerald-700">Ulya</th>
+                <th class="p-2 text-center bg-indigo-700">Naik</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ev.byJenjang.map(r => `
+                <tr class="border-b border-slate-200">
+                  <td class="p-2 font-bold">Kelas ${r.jenjang}</td>
+                  <td class="p-2 text-center font-bold">${r.total}</td>
+                  <td class="p-2 text-center font-bold text-amber-800 bg-amber-50/60">${r.ibtida}</td>
+                  <td class="p-2 text-center font-bold text-sky-800 bg-sky-50/60">${r.wustho}</td>
+                  <td class="p-2 text-center font-bold text-emerald-800 bg-emerald-50/60">${r.ulya}</td>
+                  <td class="p-2 text-center font-bold text-indigo-800 bg-indigo-50/60">${r.naik}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="font-bold text-slate-800 pt-1">Rincian per Rombel</div>
+          <div class="overflow-x-auto max-h-40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-1.5 text-left">Kelas</th>
+                  <th class="p-1.5 text-center">Total</th>
+                  <th class="p-1.5 text-center">Ibtida</th>
+                  <th class="p-1.5 text-center">Wustho</th>
+                  <th class="p-1.5 text-center">Ulya</th>
+                  <th class="p-1.5 text-center">Naik</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ev.byClass.map(c => `
+                  <tr class="border-b border-slate-100">
+                    <td class="p-1.5 font-bold">${escapeHtml(c.display)}</td>
+                    <td class="p-1.5 text-center">${c.total}</td>
+                    <td class="p-1.5 text-center text-amber-800 font-semibold">${c.ibtida}</td>
+                    <td class="p-1.5 text-center text-sky-800 font-semibold">${c.wustho}</td>
+                    <td class="p-1.5 text-center text-emerald-800 font-semibold">${c.ulya}</td>
+                    <td class="p-1.5 text-center text-indigo-800 font-semibold">${c.naik}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+        <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 p-4 space-y-2">
+          <div class="font-bold text-emerald-900 flex items-center justify-between">
+            <span><i class="fa-solid fa-arrow-trend-up text-emerald-600 mr-1.5"></i>Daftar Siswa Naik Klaster (Sem 1 &rarr; Sem 2)</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${ev.promotedList.length} Siswa</span>
+          </div>
+          ${ev.promotedList.length ? `
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">
+              ${ev.promotedList.map(p => `
+                <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-slate-800">${escapeHtml(p.student.nama)} <span class="font-normal text-slate-500">(${escapeHtml(formatKelasDisplayLabel(p.student.kelas))})</span></div>
+                    <div class="text-[10px] text-emerald-800">${escapeHtml(getKQTKlasterMeta(p.from).short)} &rarr; <strong>${escapeHtml(getKQTKlasterMeta(p.to).short)}</strong> • ${escapeHtml(p.capaian)}</div>
+                  </div>
+                  <button type="button" onclick="openSyahadahModal('${p.student.id}')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold shrink-0"><i class="fa-solid fa-award mr-1"></i>Syahadah</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="p-4 text-center text-slate-400 italic">Belum ada siswa yang tercatat naik klaster antara Semester 1 dan Semester 2.</div>`}
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-2">
+          <div class="font-bold text-amber-900 flex items-center justify-between">
+            <span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1.5"></i>Prioritas Pendampingan (Klaster Ibtida di Kelas VIII / IX)</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">${ev.attentionList.length} Siswa</span>
+          </div>
+          ${ev.attentionList.length ? `
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">
+              ${ev.attentionList.map(a => `
+                <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-slate-800">${escapeHtml(a.student.nama)} <span class="font-normal text-slate-500">(${escapeHtml(formatKelasDisplayLabel(a.student.kelas))})</span></div>
+                    <div class="text-[10px] text-amber-900">Capaian: ${escapeHtml(a.capaian)}</div>
+                  </div>
+                  <button type="button" onclick="openWhatsAppKeislamanModal('${a.student.id}')" class="px-2 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold shrink-0"><i class="fa-brands fa-whatsapp mr-1"></i>WA Ortu</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="p-4 text-center text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Tidak ada siswa Kelas VIII/IX yang tertinggal di Klaster Ibtida.</div>`}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEvaluasiKlasterChart() {
+  const canvas = document.getElementById('chart-klaster-kqt');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const ev = computeEvaluasiKlasterData();
+  const ctx = canvas.getContext('2d');
+  CHART_INSTANCES.push(new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ev.byClass.map(c => c.display),
+      datasets: [
+        { label: 'Ibtida (Juz 1)', data: ev.byClass.map(c => c.ibtida), backgroundColor: '#f59e0b', borderRadius: 4 },
+        { label: 'Wustho (Juz 2)', data: ev.byClass.map(c => c.wustho), backgroundColor: '#0284c7', borderRadius: 4 },
+        { label: 'Ulya (Juz 30)', data: ev.byClass.map(c => c.ulya), backgroundColor: '#059669', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
+      plugins: { legend: { position: 'bottom' } }
+    }
+  }));
+}
+
+function exportEvaluasiKlasterExcel() {
+  const ev = computeEvaluasiKlasterData();
+  const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Jenjang', 'Klaster Sem 1', 'Klaster Sem 2', 'Status Progres', 'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Surah / Ikhlas', 'Status Tasmi'];
+  const rows = ev.detailRows.map((d, i) => [
+    i + 1, d.student.nis || '', d.student.nama || '', formatKelasDisplayLabel(d.student.kelas), d.jenjang,
+    getKQTKlasterMeta(d.kl1).short, getKQTKlasterMeta(d.kl2).short,
+    d.isNaik ? 'Naik Klaster' : 'Tetap',
+    d.kitabah, d.tahsin, d.tahfidz, d.capaian, d.tasmi
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Evaluasi Klaster KQT');
+  XLSX.writeFile(wb, `Evaluasi_Klaster_KQT_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('Laporan Evaluasi Klaster KQT berhasil diekspor ke Excel!');
+}
+
+/* === FITUR 4: CETAK OTOMATIS SYAHADAH / SERTIFIKAT TASMI' (A4 LANDSCAPE) === */
+function buildSyahadahHTML(st, opts = {}) {
+  const s = APP_STATE.sekolah || {};
+  const p = APP_STATE.periodik || {};
+  const semKey = opts.semKey || getActiveSemesterNum();
+  const rec = getKeislamanRecord(st.id, semKey);
+  const klMeta = getKQTKlasterMeta(rec.klaster);
+  const idLabel = getIdPegawaiLabel();
+  const kotaTitimangsa = formatKotaTitimangsa(s.kabKota);
+  const tglCetak = opts.tanggal || getTanggalRaporBySem(semKey);
+  const nomor = opts.nomor || `SYH-KQT/${new Date().getFullYear()}/${st.nis || '001'}`;
+  const judulPenghargaan = opts.judul || (rec.hafalan.tasmi || `Kelulusan ${klMeta.label} (${klMeta.sub})`);
+  const capaianText = opts.capaian || (rec.hafalan.capaian || rec.hafalan.target || klMeta.sub);
+  const predikatText = opts.predikat || (() => {
+    const kqtNums = rec.kqt.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
+    const avg = kqtNums.length ? Math.round(kqtNums.reduce((a, b) => a + b, 0) / kqtNums.length) : 90;
+    return calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster).pred;
+  })();
+  const pembimbingNama = opts.pembimbing || (() => {
+    const u = (APP_STATE.users || []).find(x => x.role === 'guru_kqt');
+    return (u && u.nama) ? u.nama : 'Pembimbing KQT';
+  })();
+
+  const logoHtml = s.logoDataUrl
+    ? `<img src="${s.logoDataUrl}" alt="Logo" style="height:56px; max-width:70px; object-fit:contain; margin:0 auto 4px auto; display:block;" />`
+    : `<div style="width:46px; height:46px; border:2px solid #064e3b; border-radius:50%; margin:0 auto 4px auto; display:flex; align-items:center; justify-content:center; color:#064e3b; font-size:18px;"><i class="fa-solid fa-star-and-crescent"></i></div>`;
+
+  return `
+    <div class="syahadah-sheet">
+      <div class="syahadah-corner tl"></div>
+      <div class="syahadah-corner tr"></div>
+      <div class="syahadah-corner bl"></div>
+      <div class="syahadah-corner br"></div>
+      <div class="syahadah-inner">
+        <div style="text-align:center;">
+          ${logoHtml}
+          <div style="font-size:10.5pt; font-weight:700; letter-spacing:1.2px; color:#064e3b; text-transform:uppercase;">${escapeHtml(s.nama || 'SMP ISLAM TERPADU')}</div>
+          ${s.dinas ? `<div style="font-size:8.5pt; color:#475569; text-transform:uppercase;">${escapeHtml(s.dinas)}</div>` : ''}
+          <div style="font-size:23pt; font-weight:800; color:#064e3b; letter-spacing:2px; margin-top:6px; line-height:1.1;">SYAHADAH TASMI'</div>
+          <div style="font-size:9.5pt; font-weight:700; color:#b45309; letter-spacing:1.5px; text-transform:uppercase; margin-top:2px;">PROGRAM KECAKAPAN AL-QUR'AN TERPADU (KQT)</div>
+          <div style="font-size:9pt; color:#334155; margin-top:3px;">Nomor: <strong>${escapeHtml(nomor)}</strong></div>
+        </div>
+
+        <div style="text-align:center; margin:8px 0;">
+          <div style="font-size:10.5pt; color:#334155; font-style:italic;">Diberikan dengan penuh rasa syukur dan bangga kepada:</div>
+          <div style="font-size:21pt; font-weight:800; color:#0f172a; margin:6px auto 4px auto; padding:4px 28px; display:inline-block; border-bottom:2px solid #b45309; letter-spacing:0.5px;">${escapeHtml(st.nama)}</div>
+          <div style="font-size:9.5pt; color:#475569; margin-bottom:8px;">NIS / NISN: <strong>${escapeHtml(st.nis || '-')} / ${escapeHtml(st.nisn || '-')}</strong> &nbsp;&bull;&nbsp; Kelas: <strong>${escapeHtml(formatKelasDisplayLabel(st.kelas))}</strong> &nbsp;&bull;&nbsp; Tahun Pelajaran: <strong>${escapeHtml(p.tahunPelajaran || '-')}</strong></div>
+
+          <div style="max-width:84%; margin:0 auto; font-size:10.5pt; line-height:1.55; color:#1e293b;">
+            Atas keberhasilannya menyelesaikan ujian <strong>${escapeHtml(judulPenghargaan)}</strong> pada <strong>${escapeHtml(klMeta.label)}</strong> dengan capaian:
+            <div style="margin:6px auto; padding:7px 18px; border:1.5px solid #065f46; border-radius:8px; background:#ecfdf5; display:inline-block; font-weight:800; color:#064e3b; font-size:11.5pt;">
+              ${escapeHtml(capaianText)} &mdash; Predikat: ${escapeHtml(predikatText)}
+            </div>
+            <div style="font-size:9.5pt; color:#475569; margin-top:4px;">Semoga Allah SWT senantiasa menjaga hafalannya, menjadikannya generasi Qur'ani yang berakhlakul karimah, serta memberi keberkahan ilmu di dunia dan akhirat.</div>
+          </div>
+        </div>
+
+        <div>
+          <table style="width:100%; border-collapse:collapse; font-size:9.8pt; margin-top:4px;">
+            <tr>
+              <td style="width:38%; text-align:center; vertical-align:top;">
+                <div>&nbsp;</div>
+                <div>Guru Pembimbing KQT,</div>
+                <div style="height:46px;"></div>
+                <div style="font-weight:700; text-decoration:underline; color:#064e3b;">${escapeHtml(pembimbingNama)}</div>
+              </td>
+              <td style="width:24%; text-align:center; vertical-align:middle;">
+                ${SHOW_QR_VERIF ? `<div style="display:inline-block; transform:scale(0.95);">${buildQrVerificationHTML('Syahadah Tasmi KQT', st, semKey).replace(/qr-verif-strip/, 'qr-verif-strip" style="margin:0; justify-content:center; flex-direction:column; text-align:center; padding:4px 6px; font-size:6.6pt;')}</div>` : ''}
+              </td>
+              <td style="width:38%; text-align:center; vertical-align:top;">
+                <div>${escapeHtml(kotaTitimangsa)}, ${formatTanggalIndo(tglCetak)}</div>
+                <div>Kepala Sekolah,</div>
+                ${renderSignatureSpaceHTML(p.ttdKSDataUrl)}
+                <div style="font-weight:700; text-decoration:underline; color:#064e3b;">${escapeHtml(p.namaKS || '-')}</div>
+                <div style="font-size:8.8pt;">${idLabel}. ${escapeHtml(p.nipKS || '............................')}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openSyahadahModal(studentId, semNum = null) {
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  if (!st) return;
+  const semKey = semNum ? String(semNum) : getActiveSemesterNum();
+  const rec = getKeislamanRecord(st.id, semKey);
+  const klMeta = getKQTKlasterMeta(rec.klaster);
+  const kqtNums = rec.kqt.map(x => parseKeislamanNum(x.nilai)).filter(n => n !== null);
+  const avg = kqtNums.length ? Math.round(kqtNums.reduce((a, b) => a + b, 0) / kqtNums.length) : 90;
+  const defaultPred = calcKQTPredAndDesc(avg, 2, getStudentJenjang(st), rec.klaster).pred;
+  const kqtUser = (APP_STATE.users || []).find(u => u.role === 'guru_kqt');
+  const defNomor = `SYH-KQT/${new Date().getFullYear()}/${formatKelasDisplayLabel(st.kelas)}/${st.nis || '001'}`;
+  const defJudul = rec.hafalan.tasmi || `Tasmi' & Evaluasi ${klMeta.label}`;
+  const defCapaian = rec.hafalan.capaian || rec.hafalan.target || klMeta.sub;
+  const defPembimbing = (kqtUser && kqtUser.nama) ? kqtUser.nama : 'Pembimbing KQT';
+
+  const bodyHtml = `
+    <div class="space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Nomor Syahadah</label>
+          <input id="syh_nomor" type="text" value="${escapeHtml(defNomor)}" oninput="refreshSyahadahPreview('${st.id}','${semKey}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Judul Kelulusan / Penghargaan</label>
+          <input id="syh_judul" type="text" value="${escapeHtml(defJudul)}" oninput="refreshSyahadahPreview('${st.id}','${semKey}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Capaian Hafalan / Klaster</label>
+          <input id="syh_capaian" type="text" value="${escapeHtml(defCapaian)}" oninput="refreshSyahadahPreview('${st.id}','${semKey}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Predikat</label>
+            <input id="syh_predikat" type="text" value="${escapeHtml(defaultPred)}" oninput="refreshSyahadahPreview('${st.id}','${semKey}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-emerald-800">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Pembimbing KQT</label>
+            <input id="syh_pembimbing" type="text" value="${escapeHtml(defPembimbing)}" oninput="refreshSyahadahPreview('${st.id}','${semKey}')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl bg-slate-100 p-2 overflow-x-auto">
+        <div id="syahadah_preview_wrap" style="transform:scale(0.54); transform-origin:top left; width:277mm; height:108mm;"></div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    `Cetak Syahadah Tasmi' (A4 Landscape) — ${st.nama}`,
+    bodyHtml,
+    `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>
+     <button type="button" onclick="printSyahadahFromModal('${st.id}','${semKey}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow"><i class="fa-solid fa-print mr-1.5"></i> Cetak Syahadah (A4 Landscape)</button>`
+  );
+  refreshSyahadahPreview(st.id, semKey);
+}
+
+function getSyahadahOptsFromModal(semKey) {
+  return {
+    semKey,
+    nomor: document.getElementById('syh_nomor')?.value || '',
+    judul: document.getElementById('syh_judul')?.value || '',
+    capaian: document.getElementById('syh_capaian')?.value || '',
+    predikat: document.getElementById('syh_predikat')?.value || '',
+    pembimbing: document.getElementById('syh_pembimbing')?.value || ''
+  };
+}
+
+function refreshSyahadahPreview(studentId, semKey) {
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  const wrap = document.getElementById('syahadah_preview_wrap');
+  if (!st || !wrap) return;
+  wrap.innerHTML = buildSyahadahHTML(st, getSyahadahOptsFromModal(semKey));
+}
+
+function printSyahadahFromModal(studentId, semKey) {
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  if (!st) return;
+  const html = buildSyahadahHTML(st, getSyahadahOptsFromModal(semKey));
+  closeModal();
+  setTimeout(() => triggerPrintCustomHTML(html, true), 120);
+}
+
+/* === FITUR 5: KIRIM LAPORAN PROGRES & PENGINGAT MURAJAAH VIA WHATSAPP === */
+function formatPhoneToWA(raw) {
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '62' + d.slice(1);
+  else if (d.startsWith('8')) d = '62' + d;
+  return d;
+}
+
+function openWhatsAppKeislamanModal(studentId, semNum = null) {
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  if (!st) return;
+  const semKey = semNum ? String(semNum) : getActiveSemesterNum();
+  const semText = semKey === '2' ? '2 (Genap)' : '1 (Ganjil)';
+  const rec = getKeislamanRecord(st.id, semKey);
+  const klMeta = getKQTKlasterMeta(rec.klaster);
+  const s = APP_STATE.sekolah || {};
+  const p = APP_STATE.periodik || {};
+  const rawPhone = st.noTelp || st.waliTelp || '';
+  const kqtLines = [
+    `• Kitabah: ${rec.kqt[0].nilai !== '' ? rec.kqt[0].nilai : '-'}`,
+    `• Tahsin & Tajwid: ${rec.kqt[1].nilai !== '' ? rec.kqt[1].nilai : '-'}`,
+    `• Tahfidz: ${rec.kqt[2].nilai !== '' ? rec.kqt[2].nilai : (rec.klaster === 'ibtida' ? 'Fokus Ikhlas Juz 1' : '-')}`
+  ].join('\n');
+
+  const msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\nYth. Bapak/Ibu Orang Tua/Wali dari Ananda *${st.nama}* (Kelas ${formatKelasDisplayLabel(st.kelas)}).\n\nBerikut kami sampaikan laporan progres *Kecakapan Al-Qur'an Terpadu (KQT)* Semester ${semText} TP ${p.tahunPelajaran || '-'}:\n\n*Klaster:* ${klMeta.label} (${klMeta.sub})\n*Capaian Saat Ini:* ${rec.hafalan.capaian || '-'}\n*Status Tasmi' / Evaluasi:* ${rec.hafalan.tasmi || '-'}\n*Nilai KQT:*\n${kqtLines}\n\n*Arahan Murajaah di Rumah:*\n${rec.hafalan.murajaah || rec.catatan || 'Mohon pendampingan latihan membaca dan murajaah Al-Qur\'an minimal 15 menit setiap hari di rumah.'}\n\nJazakumullahu khairan katsiran atas sinergi dan dukungan Bapak/Ibu.\nWassalamu'alaikum Warahmatullahi Wabarakatuh.\n\n_${s.nama || 'Sekolah'}_`;
+
+  const bodyHtml = `
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Nomor WhatsApp Orang Tua / Wali (otomatis dari Data Siswa)</label>
+        <div class="flex gap-2">
+          <input id="wa_ortu_phone" type="text" value="${escapeHtml(rawPhone)}" placeholder="Contoh: 081234567890" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold">
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer shrink-0">
+            <input id="wa_save_phone" type="checkbox" ${!rawPhone ? 'checked' : ''} class="rounded accent-green-600"> Simpan ke Data Siswa
+          </label>
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Isi Pesan WhatsApp (Dapat Diedit Sebelum Dikirim)</label>
+        <textarea id="wa_ortu_msg" rows="11" class="w-full border border-slate-300 rounded-xl p-3 text-xs leading-relaxed focus:border-green-600 outline-none">${escapeHtml(msg)}</textarea>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    `Kirim Laporan KQT & Murajaah via WhatsApp — ${st.nama}`,
+    bodyHtml,
+    `<button type="button" onclick="copyWhatsAppKeislamanText()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"><i class="fa-solid fa-copy mr-1"></i> Salin Pesan</button>
+     <button type="button" onclick="sendWhatsAppKeislaman('${st.id}')" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow"><i class="fa-brands fa-whatsapp mr-1.5 text-sm"></i> Buka WhatsApp &amp; Kirim</button>`
+  );
+}
+
+function copyWhatsAppKeislamanText() {
+  const txt = document.getElementById('wa_ortu_msg')?.value || '';
+  navigator.clipboard.writeText(txt)
+    .then(() => showToast('Pesan WhatsApp berhasil disalin!'))
+    .catch(() => showToast('Gagal menyalin pesan.', 'error'));
+}
+
+function sendWhatsAppKeislaman(studentId) {
+  const rawPhone = (document.getElementById('wa_ortu_phone')?.value || '').trim();
+  const msg = document.getElementById('wa_ortu_msg')?.value || '';
+  const shouldSave = !!document.getElementById('wa_save_phone')?.checked;
+  const waNum = formatPhoneToWA(rawPhone);
+  if (!waNum || waNum.length < 9) {
+    showToast('Masukkan nomor WhatsApp orang tua yang valid (misal 0812...).', 'error');
+    return;
+  }
+  if (shouldSave) {
+    const st = (APP_STATE.students || []).find(s => s.id === studentId);
+    if (st && rawPhone) {
+      st.noTelp = rawPhone;
+      DIRTY_KEYS.add(`student.${studentId}`);
+      saveState();
+    }
+  }
+  const url = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
+  closeModal();
+  showToast('Membuka WhatsApp untuk mengirim laporan progres...');
 }
 
 function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
+  const perms = getKeislamanSectionPerms();
+  if ((group === 'kqt' && !perms.kqt) || ((group === 'fiqih' || group === 'adab') && !perms.fiqihAdab) || (group === 'ibadah' && !perms.ibadah)) {
+    showToast('Kolom ini terkunci sesuai hak akses role Anda.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const rec = ensureKeislamanRecord(studentId, sKey);
   const cleanVal = rawVal === '' ? '' : Math.min(100, Math.max(0, Number(rawVal)));
@@ -11577,6 +12622,11 @@ function handleKeislamanScoreChange(studentId, group, idx, rawVal) {
 }
 
 function updateKeislamanDesc(studentId, group, idx, val) {
+  const perms = getKeislamanSectionPerms();
+  if ((group === 'kqt' && !perms.kqt) || ((group === 'fiqih' || group === 'adab') && !perms.fiqihAdab) || (group === 'ibadah' && !perms.ibadah)) {
+    showToast('Bagian ini terkunci sesuai hak akses role Anda.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const rec = ensureKeislamanRecord(studentId, sKey);
   rec[group][idx].desc = val.trim();
@@ -11586,6 +12636,11 @@ function updateKeislamanDesc(studentId, group, idx, val) {
 }
 
 function updateKeislamanHafalan(studentId, field, val) {
+  const perms = getKeislamanSectionPerms();
+  if (!perms.kqt) {
+    showToast('Progres Hafalan KQT hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const rec = ensureKeislamanRecord(studentId, sKey);
   rec.hafalan[field] = val.trim();
@@ -11595,6 +12650,11 @@ function updateKeislamanHafalan(studentId, field, val) {
 }
 
 function updateKeislamanCatatan(studentId, val) {
+  const perms = getKeislamanSectionPerms();
+  if (!perms.catatan) {
+    showToast('Catatan Pembimbing hanya dapat diubah oleh Admin atau Wali Kelas.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const rec = ensureKeislamanRecord(studentId, sKey);
   rec.catatan = val.trim();
@@ -11604,6 +12664,10 @@ function updateKeislamanCatatan(studentId, val) {
 }
 
 function applyKeislamanPresetToStudent(studentId) {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Pengisian preset penuh hanya dapat dilakukan oleh Admin.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   const st = APP_STATE.students.find(s => s.id === studentId);
@@ -11618,6 +12682,10 @@ function applyKeislamanPresetToStudent(studentId) {
 }
 
 function applyKeislamanPresetToClass() {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Pengisian preset penuh satu kelas hanya dapat dilakukan oleh Admin.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   let count = 0;
@@ -11688,10 +12756,11 @@ function exportKeislamanExcel() {
 
 function importKeislamanExcel(event) {
   if (!canInputKeislaman()) {
-    showToast('Akses ditolak! Import nilai Keislaman hanya untuk Admin, Guru KQT, Guru FPAI, dan Pembina OSIS.', 'error');
+    showToast('Akses ditolak! Import nilai Keislaman tidak diizinkan.', 'error');
     if (event && event.target) event.target.value = '';
     return;
   }
+  const perms = getKeislamanSectionPerms();
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -11740,59 +12809,58 @@ function importKeislamanExcel(event) {
         const rec = ensureKeislamanRecord(st.id, sKey);
         const j = getStudentJenjang(st);
 
-        if (hasKlasterCol && r[3] !== undefined && String(r[3]).trim() !== '') {
-          rec.klaster = normalizeKQTKlaster(r[3]);
-          rec.hafalan.target = getTargetHafalanForKlaster(rec.klaster, j);
-          st.klasterKQT = rec.klaster;
-          DIRTY_KEYS.add(`student.${st.id}`);
+        if (perms.kqt) {
+          if (hasKlasterCol && r[3] !== undefined && String(r[3]).trim() !== '') {
+            rec.klaster = normalizeKQTKlaster(r[3]);
+            rec.hafalan.target = getTargetHafalanForKlaster(rec.klaster, j);
+            st.klasterKQT = rec.klaster;
+            DIRTY_KEYS.add(`student.${st.id}`);
+          }
+          const kl = normalizeKQTKlaster(rec.klaster);
+          [0, 1, 2].forEach(k => {
+            const val = parseCellScore(r[3 + kShift + k]);
+            if (val !== '') {
+              rec.kqt[k].nilai = val;
+              if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl).desc;
+            }
+          });
+          if (r[6 + kShift] !== undefined && String(r[6 + kShift]).trim() !== '') rec.hafalan.capaian = String(r[6 + kShift]).trim();
+          if (r[7 + kShift] !== undefined && String(r[7 + kShift]).trim() !== '') rec.hafalan.tasmi = String(r[7 + kShift]).trim();
+          if (hasMurajaahCol && r[8 + kShift] !== undefined && String(r[8 + kShift]).trim() !== '') rec.hafalan.murajaah = String(r[8 + kShift]).trim();
         }
-        const kl = normalizeKQTKlaster(rec.klaster);
 
-        // KQT (cols 3..5 + kShift)
-        [0, 1, 2].forEach(k => {
-          const val = parseCellScore(r[3 + kShift + k]);
-          if (val !== '') {
-            rec.kqt[k].nilai = val;
-            if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl).desc;
+        if (perms.fiqihAdab) {
+          [0, 1, 2, 3].forEach(k => {
+            const val = parseCellScore(r[9 + offset + k]);
+            if (val !== '') {
+              rec.fiqih[k].nilai = val;
+              if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j).desc;
+            }
+          });
+          [0, 1, 2].forEach(k => {
+            const val = parseCellScore(r[13 + offset + k]);
+            if (val !== '') {
+              rec.adab[k].nilai = val;
+              if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j).desc;
+            }
+          });
+        }
+
+        if (perms.ibadah) {
+          [0, 1, 2].forEach(k => {
+            const val = parseCellScore(r[16 + offset + k]);
+            if (val !== '') {
+              rec.ibadah[k].nilai = val;
+              if (!rec.ibadah[k].desc) rec.ibadah[k].desc = KEISLAMAN_IBADAH_LABELS[k].defaultDesc;
+            }
+          });
+        }
+
+        if (perms.catatan) {
+          const catVal = r[19 + offset];
+          if (catVal !== undefined && String(catVal).trim() !== '') {
+            rec.catatan = String(catVal).trim();
           }
-        });
-
-        // Hafalan (cols 6,7, optional 8 + kShift)
-        if (r[6 + kShift] !== undefined && String(r[6 + kShift]).trim() !== '') rec.hafalan.capaian = String(r[6 + kShift]).trim();
-        if (r[7 + kShift] !== undefined && String(r[7 + kShift]).trim() !== '') rec.hafalan.tasmi = String(r[7 + kShift]).trim();
-        if (hasMurajaahCol && r[8 + kShift] !== undefined && String(r[8 + kShift]).trim() !== '') rec.hafalan.murajaah = String(r[8 + kShift]).trim();
-
-        // Fikih (cols 9..12 + offset)
-        [0, 1, 2, 3].forEach(k => {
-          const val = parseCellScore(r[9 + offset + k]);
-          if (val !== '') {
-            rec.fiqih[k].nilai = val;
-            if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j).desc;
-          }
-        });
-
-        // Adab (cols 13..15 + offset)
-        [0, 1, 2].forEach(k => {
-          const val = parseCellScore(r[13 + offset + k]);
-          if (val !== '') {
-            rec.adab[k].nilai = val;
-            if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j).desc;
-          }
-        });
-
-        // Ibadah (cols 16..18 + offset)
-        [0, 1, 2].forEach(k => {
-          const val = parseCellScore(r[16 + offset + k]);
-          if (val !== '') {
-            rec.ibadah[k].nilai = val;
-            if (!rec.ibadah[k].desc) rec.ibadah[k].desc = KEISLAMAN_IBADAH_LABELS[k].defaultDesc;
-          }
-        });
-
-        // Catatan Pembimbing (col 19 + offset)
-        const catVal = r[19 + offset];
-        if (catVal !== undefined && String(catVal).trim() !== '') {
-          rec.catatan = String(catVal).trim();
         }
 
         DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
@@ -11802,7 +12870,7 @@ function importKeislamanExcel(event) {
       syncActiveSemesterPointers();
       saveState();
       navigate('keislaman');
-      showToast(`Berhasil mengimpor nilai Kekhasan Keislaman untuk ${importedCount} siswa!`);
+      showToast(`Berhasil mengimpor kolom sesuai hak akses Anda (${perms.label}) untuk ${importedCount} siswa!`);
     } catch (err) {
       console.error('Import Keislaman Excel error:', err);
       showToast('Gagal membaca file Excel Kekhasan Keislaman.', 'error');
@@ -11910,7 +12978,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                     return `
                       <tr>
                         <td class="rk-center">${i + 1}</td>
-                        <td><strong>${escapeHtml(item.label)}</strong></td>
+                        <td class="rk-elem"><strong>${escapeHtml(item.label)}</strong></td>
                         <td class="rk-center" style="font-weight:700;">${escapeHtml(nilaiDisp)}</td>
                         <td class="rk-center">${escapeHtml(calc.pred)}</td>
                         <td>${escapeHtml(row.desc || calc.desc || '-')}</td>
@@ -11933,10 +13001,10 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                   </thead>
                   <tbody>
                     <tr>
-                      <td>${escapeHtml(rec.hafalan.target || getTargetHafalanForKlaster(klaster, jenjang) || '-')}</td>
-                      <td>${escapeHtml(rec.hafalan.capaian || '-')}</td>
+                      <td class="rk-elem">${escapeHtml(rec.hafalan.target || getTargetHafalanForKlaster(klaster, jenjang) || '-')}</td>
+                      <td class="${rec.hafalan.capaian ? 'rk-elem' : 'rk-center'}">${escapeHtml(rec.hafalan.capaian || '-')}</td>
                       <td class="rk-center">${escapeHtml(rec.hafalan.tasmi || '-')}</td>
-                      <td>${escapeHtml(rec.hafalan.murajaah || '-')}</td>
+                      <td class="${rec.hafalan.murajaah ? '' : 'rk-center'}">${escapeHtml(rec.hafalan.murajaah || '-')}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -11961,7 +13029,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                     return `
                       <tr>
                         <td class="rk-center">${i + 1}</td>
-                        <td>
+                        <td class="rk-elem">
                           <strong>${escapeHtml(item.label)}</strong>
                           <span class="rk-elem-sub">${item.sub ? escapeHtml(item.sub) + '<br>' : ''}Target: ${escapeHtml(item.target)}</span>
                         </td>
@@ -11993,7 +13061,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                     return `
                       <tr>
                         <td class="rk-center">${i + 1}</td>
-                        <td><strong>${escapeHtml(item.label)}</strong></td>
+                        <td class="rk-elem"><strong>${escapeHtml(item.label)}</strong></td>
                         <td class="rk-center" style="font-weight:700;">${escapeHtml(nilaiDisp)}</td>
                         <td class="rk-center">${escapeHtml(calc.pred)}</td>
                         <td>${escapeHtml(row.desc || calc.desc || '-')}</td>
@@ -12022,7 +13090,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                     return `
                       <tr>
                         <td class="rk-center">${i + 1}</td>
-                        <td><strong>${escapeHtml(item.label)}</strong></td>
+                        <td class="rk-elem"><strong>${escapeHtml(item.label)}</strong></td>
                         <td class="rk-center" style="font-weight:700;">${escapeHtml(nilaiDisp)}</td>
                         <td class="rk-center">${escapeHtml(pred)}</td>
                         <td>${escapeHtml(row.desc || '-')}</td>
@@ -12157,6 +13225,12 @@ function renderCetakRaporKeislaman(container) {
           <input type="checkbox" ${SHOW_QR_VERIF ? 'checked' : ''} onchange="SHOW_QR_VERIF=this.checked; navigate('raporkeislaman');" class="rounded accent-slate-700">
           <span>QR Validasi</span>
         </label>
+        ${st ? `<button type="button" onclick="openWhatsAppKeislamanModal('${st.id}', ${semToPrint})" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-brands fa-whatsapp text-sm"></i> WA Ortu
+        </button>
+        <button type="button" onclick="openSyahadahModal('${st.id}', ${semToPrint})" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-award"></i> Syahadah Tasmi'
+        </button>` : ''}
         ${canInputKeislaman() ? `<button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
           <i class="fa-solid fa-pen-to-square text-emerald-700"></i> Edit Nilai
         </button>` : ''}
