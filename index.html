@@ -4833,14 +4833,49 @@ function getMapelDisplayName(mapelKey) {
   const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
   if (mapelKey === 'keislaman') return 'Kekhasan Keislaman';
   if (mapelKey === 'agama' || mapelKey === 'agama_islam') return 'Pendidikan Agama Islam dan Budi Pekerti';
-  if (mapelKey === 'seni1') return cfg.seni1Name || 'Seni Rupa';
-  if (mapelKey === 'seni2') return cfg.seni2Name || 'Seni Musik';
-  if (mapelKey === 'koding') return cfg.kodingName || 'Koding dan Kecerdasan Artifisial';
-  if (mapelKey === 'mulok1') return cfg.mulok1Name || 'Bahasa Jawa';
-  if (mapelKey === 'mulok2') return cfg.mulok2Name || 'Muatan Lokal 2';
-  if (mapelKey === 'mulok3') return cfg.mulok3Name || 'Muatan Lokal 3';
+  if (mapelKey === 'seni1') return String(cfg.seni1Name || '').trim() || 'Seni Rupa';
+  if (mapelKey === 'seni2') return String(cfg.seni2Name || '').trim() || 'Seni Musik';
+  if (mapelKey === 'koding') return String(cfg.kodingName || '').trim() || 'Koding dan Kecerdasan Artifisial';
+  if (mapelKey === 'mulok1') return String(cfg.mulok1Name || '').trim() || 'Bahasa Jawa';
+  if (mapelKey === 'mulok2') return String(cfg.mulok2Name || '').trim() || 'Muatan Lokal 2';
+  if (mapelKey === 'mulok3') return String(cfg.mulok3Name || '').trim() || 'Muatan Lokal 3';
   const found = MAPEL_MASTER.find(m => m.key === mapelKey);
   return found ? found.name : mapelKey;
+}
+
+function getMapelShortLabel(mapelKey, rawName = '', fallbackShort = '') {
+  const name = String(rawName || getMapelDisplayName(mapelKey) || '').trim();
+  if (!name) return fallbackShort || mapelKey;
+
+  // 1. Jika ada singkatan di dalam tanda kurung di akhir nama, misal "Kecakapan Quran Terpadu (KQT)" -> "KQT"
+  const parenMatch = name.match(/\(([A-Za-z0-9./&-]{2,12})\)\s*$/);
+  if (parenMatch) return parenMatch[1].trim();
+
+  // 2. Singkatan baku untuk nama panjang populer
+  if (/(kecakapan.*qur'?an|kecakapan.*quran|\bkqt\b)/i.test(name)) return 'KQT';
+  if (/((fikih|fiqih).*adab|\bfpai\b)/i.test(name)) return 'FPAI';
+  if (/koding.*(kecerdasan|artifisial|\bka\b)/i.test(name)) return 'Koding';
+
+  // 3. Jika nama sudah ringkas (<= 14 karakter), tampilkan persis sesuai input (mis. "Prakarya", "Bahasa Sunda")
+  if (name.length <= 14) return name;
+
+  // 4. Jika diawali "Bahasa ...", ringkas jadi "B. ..."
+  if (/^bahasa\s+/i.test(name)) {
+    const shortBhs = name.replace(/^bahasa\s+/i, 'B. ');
+    if (shortBhs.length <= 14) return shortBhs;
+  }
+
+  // 5. Jika terdiri dari >= 3 kata penting, buat akronim kapital
+  const stopWords = new Set(['dan', 'yang', 'di', 'ke', 'dari', 'untuk', 'pada', '&', '-']);
+  const words = name.split(/[\s/]+/).filter(Boolean);
+  const sigWords = words.filter(w => !stopWords.has(w.toLowerCase()));
+  if (sigWords.length >= 3) {
+    const acronym = sigWords.map(w => w.replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase()).filter(Boolean).join('');
+    if (acronym.length >= 2 && acronym.length <= 6) return acronym;
+  }
+
+  // 6. Fallback potong rapi
+  return name.slice(0, 14).trim();
 }
 
 function isMapelActiveInConfig(mapelKey) {
@@ -4855,12 +4890,12 @@ function isMapelActiveInConfig(mapelKey) {
 
 function getMapelTabLabel(m) {
   const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
-  if (m.key === 'seni1') return '10a ' + (cfg.seni1Name || 'Seni Rupa');
-  if (m.key === 'seni2') return '10b ' + (cfg.seni2Name || 'Seni Musik');
-  if (m.key === 'koding') return '11 ' + (cfg.kodingName || 'Koding');
-  if (m.key === 'mulok1') return '12 ' + (cfg.mulok1Name || 'Mulok 1');
-  if (m.key === 'mulok2') return '13 ' + (cfg.mulok2Name || 'Mulok 2');
-  if (m.key === 'mulok3') return '14 ' + (cfg.mulok3Name || 'Mulok 3');
+  if (m.key === 'seni1') return '10a ' + (String(cfg.seni1Name || '').trim() || 'Seni Rupa');
+  if (m.key === 'seni2') return '10b ' + (String(cfg.seni2Name || '').trim() || 'Seni Musik');
+  if (m.key === 'koding') return '11 ' + (String(cfg.kodingName || '').trim() || 'Koding');
+  if (m.key === 'mulok1') return '12 ' + (String(cfg.mulok1Name || '').trim() || 'Mulok 1');
+  if (m.key === 'mulok2') return '13 ' + (String(cfg.mulok2Name || '').trim() || 'Mulok 2');
+  if (m.key === 'mulok3') return '14 ' + (String(cfg.mulok3Name || '').trim() || 'Mulok 3');
   return m.code;
 }
 
@@ -4874,19 +4909,31 @@ function getActiveReportMapels() {
     list.push({ key: m.key, no: m.no, name: m.name, short: m.short, group: 'wajib' });
   });
 
-  list.push({ key: 'seni1', sub: 'a', name: cfg.seni1Name || 'Seni Rupa', short: 'Seni 1', group: 'seni' });
+  const seni1Name = String(cfg.seni1Name || '').trim() || 'Seni Rupa';
+  list.push({ key: 'seni1', sub: 'a', name: seni1Name, short: getMapelShortLabel('seni1', seni1Name, 'Seni 1'), group: 'seni' });
   if (cfg.seni2Active) {
-    list.push({ key: 'seni2', sub: 'b', name: cfg.seni2Name || 'Seni Musik', short: 'Seni 2', group: 'seni' });
+    const seni2Name = String(cfg.seni2Name || '').trim() || 'Seni Musik';
+    list.push({ key: 'seni2', sub: 'b', name: seni2Name, short: getMapelShortLabel('seni2', seni2Name, 'Seni 2'), group: 'seni' });
   }
 
   if (cfg.kodingActive) {
-    list.push({ key: 'koding', no: 1, name: cfg.kodingName || 'Koding dan Kecerdasan Artifisial', short: 'Koding', group: 'pilihan' });
+    const kodingName = String(cfg.kodingName || '').trim() || 'Koding dan Kecerdasan Artifisial';
+    list.push({ key: 'koding', no: 1, name: kodingName, short: getMapelShortLabel('koding', kodingName, 'Koding'), group: 'pilihan' });
   }
 
   let mulokNo = 1;
-  if (cfg.mulok1Active) list.push({ key: 'mulok1', no: mulokNo++, name: cfg.mulok1Name || 'Bahasa Jawa', short: 'Mulok 1', group: 'mulok' });
-  if (cfg.mulok2Active) list.push({ key: 'mulok2', no: mulokNo++, name: cfg.mulok2Name || 'Muatan Lokal 2', short: 'Mulok 2', group: 'mulok' });
-  if (cfg.mulok3Active) list.push({ key: 'mulok3', no: mulokNo++, name: cfg.mulok3Name || 'Muatan Lokal 3', short: 'Mulok 3', group: 'mulok' });
+  if (cfg.mulok1Active) {
+    const mulok1Name = String(cfg.mulok1Name || '').trim() || 'Bahasa Jawa';
+    list.push({ key: 'mulok1', no: mulokNo++, name: mulok1Name, short: getMapelShortLabel('mulok1', mulok1Name, 'Mulok 1'), group: 'mulok' });
+  }
+  if (cfg.mulok2Active) {
+    const mulok2Name = String(cfg.mulok2Name || '').trim() || 'Muatan Lokal 2';
+    list.push({ key: 'mulok2', no: mulokNo++, name: mulok2Name, short: getMapelShortLabel('mulok2', mulok2Name, 'Mulok 2'), group: 'mulok' });
+  }
+  if (cfg.mulok3Active) {
+    const mulok3Name = String(cfg.mulok3Name || '').trim() || 'Muatan Lokal 3';
+    list.push({ key: 'mulok3', no: mulokNo++, name: mulok3Name, short: getMapelShortLabel('mulok3', mulok3Name, 'Mulok 3'), group: 'mulok' });
+  }
 
   return list;
 }
@@ -6733,7 +6780,12 @@ function updateSekolah(key, val) {
   saveState();
 }
 function updatePeriodik(key, val) { APP_STATE.periodik[key] = val; DIRTY_KEYS.add('periodik'); saveState(); }
-function updateMapelCfg(key, val) { APP_STATE.mapelConfig[key] = val; DIRTY_KEYS.add('mapelConfig'); saveState(); navigate('dashboard'); }
+function updateMapelCfg(key, val) {
+  APP_STATE.mapelConfig[key] = typeof val === 'string' ? val.trim() : val;
+  DIRTY_KEYS.add('mapelConfig');
+  saveState();
+  navigate('dashboard');
+}
 
 function updateActiveClassWali(key, val) {
   const clsName = getActiveClassName();
@@ -7392,7 +7444,7 @@ function openUserModal(userId = null) {
                   <span class="font-semibold text-slate-800"><strong>${escapeHtml(getMapelTabLabel(m))}</strong> — ${escapeHtml(getMapelDisplayName(m.key))}</span>
                 </label>
                 <div id="um_mcls_${m.key}" class="${isChecked ? '' : 'hidden'} mt-2 pt-2 border-t border-slate-100 pl-5">
-                  <div class="text-[10px] font-bold text-indigo-700 mb-1">Pilih Kelas untuk ${escapeHtml(m.short)} <span class="font-normal text-slate-400">(kosong = semua kelas)</span>:</div>
+                  <div class="text-[10px] font-bold text-indigo-700 mb-1">Pilih Kelas untuk ${escapeHtml(getMapelShortLabel(m.key, getMapelDisplayName(m.key), m.short))} <span class="font-normal text-slate-400">(kosong = semua kelas)</span>:</div>
                   <div class="flex flex-wrap gap-1.5">
                     ${allClasses.map(c => `
                       <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-50 cursor-pointer text-[11px]">
@@ -11425,6 +11477,11 @@ function renderLegerNilai(container) {
           }).join('')}
         </tbody>
       </table>
+      ${(() => {
+        const abbrs = mapels.filter(m => m.short && m.name && m.short.toLowerCase() !== m.name.toLowerCase());
+        if (!abbrs.length) return '';
+        return `<div style="margin-top:8px; font-size:8pt; color:#475569; line-height:1.45;"><strong>Keterangan Singkatan Mapel:</strong> ${abbrs.map(m => `<strong>${escapeHtml(m.short)}</strong> = ${escapeHtml(m.name)}`).join(' &nbsp;|&nbsp; ')}</div>`;
+      })()}
     </div>
   `;
 }
