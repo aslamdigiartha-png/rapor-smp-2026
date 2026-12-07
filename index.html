@@ -924,8 +924,11 @@ let SUPABASE_POLL_TIMER = null;
 let SUPABASE_SYNC_TIMER = null;
 let SUPABASE_CONNECTED = false;
 let IS_PUSHING_CLOUD = false;
+let IS_PULLING_CLOUD = false;
 let PENDING_CLOUD_PUSH = false;
+let PENDING_CLOUD_REFRESH = false;
 let LAST_PUSH_ISO = '';
+let LAST_KNOWN_CLOUD_ISO = '';
 
 const ROLE_LABELS = {
   admin: 'Admin / Operator',
@@ -1765,13 +1768,13 @@ function getKeislamanSectionPerms(user = CURRENT_USER) {
     return { kqt: true, fiqihAdab: false, ibadah: false, catatan: false, bankTp: true, label: 'Guru KQT (Khusus Bagian A: Klaster, KQT & Hafalan)' };
   }
   if (role === 'guru_fiqih') {
-    return { kqt: false, fiqihAdab: true, ibadah: false, catatan: false, bankTp: true, label: 'Guru FPAI (Khusus Bagian B & C: Fikih Praktis & Adab)' };
+    return { kqt: false, fiqihAdab: true, ibadah: false, catatan: false, bankTp: true, label: 'Guru FPAI (Khusus Bagian B: Fikih Praktis & Adab Islami)' };
   }
   if (role === 'pembina_osis') {
-    return { kqt: false, fiqihAdab: false, ibadah: true, catatan: false, bankTp: false, label: "Pembina OSIS (Khusus Bagian D: Mutaba'ah Ibadah)" };
+    return { kqt: false, fiqihAdab: false, ibadah: true, catatan: false, bankTp: false, label: "Pembina OSIS (Khusus Bagian C: Mutaba'ah Ibadah)" };
   }
   if (role === 'walikelas') {
-    return { kqt: false, fiqihAdab: false, ibadah: false, catatan: true, bankTp: false, label: 'Wali Kelas (Khusus Bagian E: Catatan, WA Ortu & Cetak)' };
+    return { kqt: false, fiqihAdab: false, ibadah: false, catatan: true, bankTp: false, label: 'Wali Kelas (Khusus Bagian D: Catatan, WA Ortu & Cetak)' };
   }
   if (role === 'guru' && isAutoKeislamanGuru(user)) {
     const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
@@ -2257,7 +2260,7 @@ function getKeislamanRecord(studentId, semNum = null) {
     });
   }
 
-  // Auto-tarik B. Fikih Praktis (TP1-TP4) & C. Adab Islami (TP5-TP7) dari Mapel FPAI
+  // Auto-tarik B. Fikih Praktis (TP1-TP4) & Adab Islami (TP5-TP7) dari Mapel FPAI
   if (fpaiKey && bundle.scores && bundle.scores[fpaiKey] && bundle.scores[fpaiKey][studentId]) {
     const fpaiTp = bundle.scores[fpaiKey][studentId].tp || [];
     for (let i = 0; i < 4; i++) {
@@ -2624,17 +2627,24 @@ function getDefaultState() {
     },
     bobotNilai: getDefaultBobotNilai(),
     mapelConfig: {
+      seni1Active: true,
       seni1Name: 'Seni Rupa',
+      seni1Short: '',
       seni2Active: true,
       seni2Name: 'Seni Musik',
+      seni2Short: '',
       kodingActive: true,
       kodingName: 'Koding dan Kecerdasan Artifisial',
+      kodingShort: '',
       mulok1Active: true,
       mulok1Name: 'Bahasa Jawa',
+      mulok1Short: '',
       mulok2Active: false,
       mulok2Name: 'Muatan Lokal 2',
+      mulok2Short: '',
       mulok3Active: false,
-      mulok3Name: 'Muatan Lokal 3'
+      mulok3Name: 'Muatan Lokal 3',
+      mulok3Short: ''
     },
     kktp: defaultKKTP,
     kktpByMapel,
@@ -3274,7 +3284,22 @@ function collectVisibleInputsIntoState() {
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
 
-  if (CURRENT_VIEW === 'tp') {
+  if (CURRENT_VIEW === 'dashboard') {
+    const mapelCfgEls = document.querySelectorAll('[data-mapel-cfg-key]');
+    if (mapelCfgEls.length > 0) {
+      let mCfgChanged = false;
+      mapelCfgEls.forEach(el => {
+        const k = el.getAttribute('data-mapel-cfg-key');
+        if (!k) return;
+        const nextV = el.type === 'checkbox' ? !!el.checked : el.value.trim();
+        if (APP_STATE.mapelConfig[k] !== nextV) {
+          APP_STATE.mapelConfig[k] = nextV;
+          mCfgChanged = true;
+        }
+      });
+      if (mCfgChanged) DIRTY_KEYS.add('mapelConfig');
+    }
+  } else if (CURRENT_VIEW === 'tp') {
     const jenjang = getActiveClassObj().jenjang || 'VII';
     if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
     if (!b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]) b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL] = Array(10).fill('');
@@ -3860,11 +3885,10 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
   JENJANG_LIST.forEach(j => {
     if (!merged.tpByJenjang[j]) merged.tpByJenjang[j] = createEmptyTP();
     MAPEL_MASTER.forEach(m => {
-      const tpDirty = DIRTY_KEYS.has(`sem.${sKey}.tp.${j}.${m.key}`);
-      const lArr = (localSem.tpByJenjang && localSem.tpByJenjang[j] && Array.isArray(localSem.tpByJenjang[j][m.key]))
-        ? localSem.tpByJenjang[j][m.key]
-        : Array(10).fill('');
-      if (tpDirty) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.tp.${j}.${m.key}`)) {
+        const lArr = (localSem.tpByJenjang && localSem.tpByJenjang[j] && Array.isArray(localSem.tpByJenjang[j][m.key]))
+          ? localSem.tpByJenjang[j][m.key]
+          : Array(10).fill('');
         merged.tpByJenjang[j][m.key] = [...lArr];
       }
     });
@@ -3874,8 +3898,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     if (!merged.scores[m.key]) merged.scores[m.key] = {};
     const lMap = (localSem.scores && localSem.scores[m.key]) ? localSem.scores[m.key] : {};
     Object.keys(lMap).forEach(sid => {
-      const scoreDirty = DIRTY_KEYS.has(`sem.${sKey}.score.${m.key}.${sid}`);
-      if (scoreDirty || !merged.scores[m.key][sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.score.${m.key}.${sid}`)) {
         merged.scores[m.key][sid] = cloneObj(lMap[sid]);
       }
     });
@@ -3906,7 +3929,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
   if (localSem.kokurikulerNilai) {
     Object.keys(localSem.kokurikulerNilai).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.koku.${sid}`) || !merged.kokurikulerNilai[sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.koku.${sid}`)) {
         merged.kokurikulerNilai[sid] = cloneObj(localSem.kokurikulerNilai[sid]);
       }
     });
@@ -3914,7 +3937,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
   if (localSem.kehadiran) {
     Object.keys(localSem.kehadiran).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.kehadiran.${sid}`) || !merged.kehadiran[sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.kehadiran.${sid}`)) {
         merged.kehadiran[sid] = cloneObj(localSem.kehadiran[sid]);
       }
     });
@@ -3930,7 +3953,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
   if (localSem.ekskulPredikat) {
     Object.keys(localSem.ekskulPredikat).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`) || !merged.ekskulPredikat[sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`)) {
         merged.ekskulPredikat[sid] = cloneObj(localSem.ekskulPredikat[sid]);
       }
     });
@@ -3938,7 +3961,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
   if (localSem.ekskulNilai) {
     Object.keys(localSem.ekskulNilai).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`) || !merged.ekskulNilai[sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.ekskul.${sid}`)) {
         merged.ekskulNilai[sid] = cloneObj(localSem.ekskulNilai[sid]);
       }
     });
@@ -3947,7 +3970,7 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
   if (!merged.keislamanNilai || typeof merged.keislamanNilai !== 'object') merged.keislamanNilai = {};
   if (localSem.keislamanNilai && typeof localSem.keislamanNilai === 'object') {
     Object.keys(localSem.keislamanNilai).forEach(sid => {
-      if (DIRTY_KEYS.has(`sem.${sKey}.keislaman.${sid}`) || !merged.keislamanNilai[sid]) {
+      if (DIRTY_KEYS.has(`sem.${sKey}.keislaman.${sid}`)) {
         merged.keislamanNilai[sid] = cloneObj(localSem.keislamanNilai[sid]);
       }
     });
@@ -3958,6 +3981,12 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
 function mergeCloudWithLocal(cloudRaw, localState) {
   const cloud = normalizeState(cloudRaw);
+  // Jika perangkat ini tidak memiliki perubahan lokal yang belum terkirim,
+  // gunakan data Cloud 100% utuh agar perubahan dari laptop/HP lain langsung tampil persis tanpa tertimpa cache lokal.
+  if (DIRTY_KEYS.size === 0 && DELETED_STUDENT_IDS.size === 0) {
+    return cloud;
+  }
+
   const local = normalizeState(localState);
   const merged = cloneObj(cloud);
 
@@ -3979,7 +4008,7 @@ function mergeCloudWithLocal(cloudRaw, localState) {
     merged.auditLogsClearedAt = latestClearedAt;
     if (DIRTY_KEYS.has('auditLogs_clear')) {
       merged.auditLogs = [];
-    } else {
+    } else if (DIRTY_KEYS.has('auditLogs')) {
       const logMap = new Map();
       [...(Array.isArray(cloud.auditLogs) ? cloud.auditLogs : []), ...(Array.isArray(local.auditLogs) ? local.auditLogs : [])].forEach(item => {
         if (!item || !item.id) return;
@@ -4001,6 +4030,12 @@ function mergeCloudWithLocal(cloudRaw, localState) {
 
   if (DIRTY_KEYS.has('students')) {
     merged.students = cloneObj(local.students);
+    const combinedDeleted = new Set([
+      ...(Array.isArray(cloud.deletedStudentIds) ? cloud.deletedStudentIds : []),
+      ...(Array.isArray(local.deletedStudentIds) ? local.deletedStudentIds : []),
+      ...Array.from(DELETED_STUDENT_IDS)
+    ]);
+    merged.deletedStudentIds = Array.from(combinedDeleted);
   } else {
     const combinedDeleted = new Set([
       ...(Array.isArray(cloud.deletedStudentIds) ? cloud.deletedStudentIds : []),
@@ -4011,9 +4046,10 @@ function mergeCloudWithLocal(cloudRaw, localState) {
     const cloudMap = new Map(merged.students.map(s => [s.id, s]));
     local.students.forEach(ls => {
       if (combinedDeleted.has(ls.id)) return;
+      if (!DIRTY_KEYS.has(`student.${ls.id}`)) return;
       if (!cloudMap.has(ls.id)) {
         merged.students.push(cloneObj(ls));
-      } else if (DIRTY_KEYS.has(`student.${ls.id}`)) {
+      } else {
         const idx = merged.students.findIndex(x => x.id === ls.id);
         if (idx !== -1) merged.students[idx] = cloneObj(ls);
       }
@@ -4152,70 +4188,164 @@ function isSandboxedContext() {
   }
 }
 
-function startSupabasePollingFallback() {
-  if (SUPABASE_POLL_TIMER) clearInterval(SUPABASE_POLL_TIMER);
-  SUPABASE_POLL_TIMER = setInterval(async () => {
-    if (!SUPABASE_CLIENT || !SUPABASE_CONNECTED || IS_PUSHING_CLOUD) return;
-    if (document.visibilityState === 'hidden') return;
-    const activeTag = document.activeElement ? document.activeElement.tagName : '';
-    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
-    try {
-      const { data, error } = await SUPABASE_CLIENT
+function isUserActivelyTyping() {
+  const el = document.activeElement;
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName === 'INPUT') {
+    const t = String(el.type || 'text').toLowerCase();
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file'].includes(t);
+  }
+  return false;
+}
+
+function refreshUIAfterCloudSync() {
+  if (CURRENT_USER) {
+    const updatedUser = (APP_STATE.users || []).find(u => u.id === CURRENT_USER.id);
+    if (updatedUser) CURRENT_USER = updatedUser;
+    updateAuthUI();
+    navigate(CURRENT_VIEW, true);
+  } else {
+    showLoginScreen();
+  }
+  updateCloudStatusUI('connected', `Sync ${getCurrentTimeLabel().slice(0, 5)}`);
+}
+
+async function checkCloudForUpdates(forceFullPull = false) {
+  if (!SUPABASE_CLIENT || !SUPABASE_CONNECTED || IS_PUSHING_CLOUD || IS_PULLING_CLOUD) return false;
+  if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES || SUPABASE_SYNC_TIMER) return false;
+  const cfg = getSupabaseConfig();
+  try {
+    if (cfg.mode === 'modular') {
+      const [c1, c2] = await Promise.all([
+        SUPABASE_CLIENT.from('rapor_school_config').select('updated_at').eq('id', 'main').maybeSingle(),
+        SUPABASE_CLIENT.from('rapor_semester_bundles').select('updated_at').order('updated_at', { ascending: false }).limit(1)
+      ]);
+      const t1 = (c1.data && c1.data.updated_at) ? String(c1.data.updated_at) : '';
+      const t2 = (Array.isArray(c2.data) && c2.data[0] && c2.data[0].updated_at) ? String(c2.data[0].updated_at) : '';
+      const latestStamp = t2 > t1 ? t2 : t1;
+      if (!forceFullPull && latestStamp && latestStamp === LAST_KNOWN_CLOUD_ISO) return false;
+      if (isUserActivelyTyping()) {
+        PENDING_CLOUD_REFRESH = true;
+        return false;
+      }
+      const ok = await pullFromSupabaseModular(false, false);
+      if (ok) {
+        if (latestStamp) LAST_KNOWN_CLOUD_ISO = latestStamp;
+        refreshUIAfterCloudSync();
+      }
+      return ok;
+    } else {
+      // Cek super ringan hanya kolom updated_at (<100 byte) sebelum mengunduh payload lengkap
+      const { data: meta, error: metaErr } = await SUPABASE_CLIENT
         .from(SUPABASE_TABLE)
-        .select('id, data, updated_at')
+        .select('updated_at')
         .eq('id', SUPABASE_ROW_ID)
         .maybeSingle();
-      if (!error && data && data.data) {
-        if (data.updated_at && data.updated_at === LAST_PUSH_ISO) return;
-        LAST_PUSH_ISO = data.updated_at || LAST_PUSH_ISO;
-        applyIncomingCloudData(data.data);
-        if (CURRENT_USER) {
-          const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
-          if (updatedUser) CURRENT_USER = updatedUser;
-          navigate(CURRENT_VIEW, true);
-        } else {
-          showLoginScreen();
-        }
-        updateCloudStatusUI('connected', 'Update Cloud');
+      if (metaErr || !meta) return false;
+      const remoteIso = String(meta.updated_at || '');
+      if (!forceFullPull && remoteIso && (remoteIso === LAST_KNOWN_CLOUD_ISO || remoteIso === LAST_PUSH_ISO)) {
+        return false;
       }
-    } catch (e) {}
-  }, 15000);
+      if (isUserActivelyTyping()) {
+        PENDING_CLOUD_REFRESH = true;
+        return false;
+      }
+      const ok = await pullFromSupabase(false, false);
+      if (ok) {
+        refreshUIAfterCloudSync();
+      }
+      return ok;
+    }
+  } catch (e) {
+    return false;
+  }
+}
+
+function startSupabasePollingFallback() {
+  if (SUPABASE_POLL_TIMER) clearInterval(SUPABASE_POLL_TIMER);
+  SUPABASE_POLL_TIMER = setInterval(() => {
+    if (document.visibilityState === 'hidden') return;
+    checkCloudForUpdates(false);
+  }, 6000);
 }
 
 function subscribeSupabaseRealtime() {
   if (!SUPABASE_CLIENT) return;
-  if (isSandboxedContext()) {
-    startSupabasePollingFallback();
-    return;
-  }
+  // Selalu jalankan poller ringan 6 detik sebagai jaminan lintas-perangkat (HP & Laptop),
+  // termasuk jika publikasi Realtime Supabase belum aktif atau WebSocket terputus saat layar HP mati.
+  startSupabasePollingFallback();
+  if (isSandboxedContext()) return;
+  if (getSupabaseConfig().mode === 'modular') return;
   try {
     SUPABASE_CHANNEL = SUPABASE_CLIENT
       .channel('rapor_state_changes')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` }, (payload) => {
         if (!payload || !payload.new || !payload.new.data) return;
-        if (payload.new.updated_at && payload.new.updated_at === LAST_PUSH_ISO) return;
-        const activeTag = document.activeElement ? document.activeElement.tagName : '';
-        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
-
+        const remoteIso = String(payload.new.updated_at || '');
+        if (remoteIso && (remoteIso === LAST_PUSH_ISO || remoteIso === LAST_KNOWN_CLOUD_ISO)) return;
+        if (IS_PUSHING_CLOUD || DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES) return;
+        if (isUserActivelyTyping()) {
+          PENDING_CLOUD_REFRESH = true;
+          return;
+        }
+        if (remoteIso) LAST_KNOWN_CLOUD_ISO = remoteIso;
         applyIncomingCloudData(payload.new.data);
-        if (CURRENT_USER) {
-          const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
-          if (updatedUser) CURRENT_USER = updatedUser;
-          navigate(CURRENT_VIEW, true);
-        } else {
-          showLoginScreen();
-        }
-        updateCloudStatusUI('connected', 'Update Cloud');
+        refreshUIAfterCloudSync();
       })
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          startSupabasePollingFallback();
-        }
-      });
-  } catch (e) {
-    startSupabasePollingFallback();
+      .subscribe();
+  } catch (e) {}
+}
+
+function flushCloudPushNow() {
+  if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT) return;
+  clearTimeout(SUPABASE_SYNC_TIMER);
+  SUPABASE_SYNC_TIMER = null;
+  pushToSupabase(false);
+}
+
+function flushPendingPushOnHide() {
+  if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT) return;
+  collectVisibleInputsIntoState();
+  if (DIRTY_KEYS.size === 0 && !HAS_UNSAVED_CHANGES && !SUPABASE_SYNC_TIMER) return;
+  clearTimeout(SUPABASE_SYNC_TIMER);
+  SUPABASE_SYNC_TIMER = null;
+  try {
+    syncActiveSemesterPointers();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+    persistPendingSyncMeta();
+  } catch (e) {}
+  const cfg = getSupabaseConfig();
+  if (cfg.mode !== 'modular' && cfg.url && cfg.anonKey && typeof fetch === 'function') {
+    const nowIso = new Date().toISOString();
+    LAST_PUSH_ISO = nowIso;
+    LAST_KNOWN_CLOUD_ISO = nowIso;
+    try {
+      fetch(`${cfg.url}/rest/v1/${SUPABASE_TABLE}?on_conflict=id`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'apikey': cfg.anonKey,
+          'Authorization': `Bearer ${cfg.anonKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({ id: SUPABASE_ROW_ID, data: APP_STATE, updated_at: nowIso })
+      }).catch(() => {});
+    } catch (e) {}
+  } else {
+    pushToSupabase(false);
   }
 }
+
+document.addEventListener('focusout', () => {
+  if (PENDING_CLOUD_REFRESH && !isUserActivelyTyping()) {
+    PENDING_CLOUD_REFRESH = false;
+    setTimeout(() => {
+      if (!isUserActivelyTyping()) checkCloudForUpdates(true);
+    }, 250);
+  }
+});
 
 async function pullFromSupabaseModular(showNotif = false, seedIfEmpty = false) {
   if (!SUPABASE_CLIENT) return false;
@@ -4277,6 +4407,7 @@ async function pushToSupabaseModular(showNotif = false) {
     updateCloudStatusUI('syncing', 'Push Modular...');
     const nowIso = new Date().toISOString();
     LAST_PUSH_ISO = nowIso;
+    LAST_KNOWN_CLOUD_ISO = nowIso;
 
     const cfgPayload = {
       sekolah: APP_STATE.sekolah,
@@ -4398,9 +4529,11 @@ async function pullFromSupabase(showNotif = false, seedIfEmpty = false) {
     }
 
     if (data && data.data) {
+      if (data.updated_at) LAST_KNOWN_CLOUD_ISO = String(data.updated_at);
       applyIncomingCloudData(data.data);
+      const timeLabel = LAST_KNOWN_CLOUD_ISO ? formatAuditTimestamp(LAST_KNOWN_CLOUD_ISO) : getCurrentTimeLabel();
       updateCloudStatusUI('connected', 'Tersinkron');
-      if (showNotif) showToast('Data terbaru berhasil ditarik & digabung dari Supabase!');
+      if (showNotif) showToast(`Data terbaru berhasil ditarik dari Cloud (Update: ${timeLabel})!`);
       return true;
     } else if (seedIfEmpty) {
       const pushed = await pushToSupabase(false);
@@ -4442,6 +4575,7 @@ async function pushToSupabase(showNotif = false) {
 
     const nowIso = new Date().toISOString();
     LAST_PUSH_ISO = nowIso;
+    LAST_KNOWN_CLOUD_ISO = nowIso;
     const { error } = await SUPABASE_CLIENT
       .from(SUPABASE_TABLE)
       .upsert({ id: SUPABASE_ROW_ID, data: APP_STATE, updated_at: nowIso }, { onConflict: 'id' });
@@ -4486,18 +4620,26 @@ async function manualSyncSupabase() {
     openSupabaseConfigModal();
     return;
   }
+  collectVisibleInputsIntoState();
   const ico = document.getElementById('topbar-sync-icon');
   if (ico) ico.classList.add('fa-spin');
+  if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES || SUPABASE_SYNC_TIMER) {
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    SUPABASE_SYNC_TIMER = null;
+    await pushToSupabase(false);
+  }
+  IS_PULLING_CLOUD = true;
   const ok = await pullFromSupabase(true, false);
+  IS_PULLING_CLOUD = false;
   if (ico) ico.classList.remove('fa-spin');
-  if (ok && CURRENT_USER) {
-    navigate(CURRENT_VIEW, true);
+  if (ok) {
+    refreshUIAfterCloudSync();
   }
 }
 
 let LAST_AUTO_REFRESH_MS = 0;
 async function autoRefreshCloudOnContextChange(viewId) {
-  if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT || IS_PUSHING_CLOUD) return;
+  if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT || IS_PUSHING_CLOUD || IS_PULLING_CLOUD) return;
   if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES || SUPABASE_SYNC_TIMER) {
     clearTimeout(SUPABASE_SYNC_TIMER);
     SUPABASE_SYNC_TIMER = null;
@@ -4505,25 +4647,43 @@ async function autoRefreshCloudOnContextChange(viewId) {
     return;
   }
   const now = Date.now();
-  if (now - LAST_AUTO_REFRESH_MS < 2500) return;
+  if (now - LAST_AUTO_REFRESH_MS < 1500) return;
   LAST_AUTO_REFRESH_MS = now;
   try {
-    const ok = await pullFromSupabase(false, false);
-    if (ok && CURRENT_USER && CURRENT_VIEW === viewId) {
-      const updatedUser = APP_STATE.users.find(u => u.id === CURRENT_USER.id);
-      if (updatedUser) CURRENT_USER = updatedUser;
-      navigate(viewId, true);
-    }
+    await checkCloudForUpdates(false);
   } catch (e) {}
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && CURRENT_USER && SUPABASE_CONNECTED) {
-    const activeTag = document.activeElement ? document.activeElement.tagName : '';
-    if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
-      autoRefreshCloudOnContextChange(CURRENT_VIEW);
+  if (document.visibilityState === 'hidden') {
+    flushPendingPushOnHide();
+  } else if (document.visibilityState === 'visible' && SUPABASE_CONNECTED) {
+    if (!isUserActivelyTyping()) {
+      checkCloudForUpdates(true);
+    } else {
+      PENDING_CLOUD_REFRESH = true;
     }
   }
+});
+
+window.addEventListener('focus', () => {
+  if (SUPABASE_CONNECTED && !isUserActivelyTyping()) {
+    checkCloudForUpdates(false);
+  }
+});
+
+window.addEventListener('online', () => {
+  if (SUPABASE_CONNECTED) {
+    if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES) {
+      flushCloudPushNow();
+    } else {
+      checkCloudForUpdates(true);
+    }
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  flushPendingPushOnHide();
 });
 
 function copySupabaseSQL() {
@@ -4844,6 +5004,19 @@ function getMapelDisplayName(mapelKey) {
 }
 
 function getMapelShortLabel(mapelKey, rawName = '', fallbackShort = '') {
+  const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
+  const customShortKey = {
+    seni1: 'seni1Short',
+    seni2: 'seni2Short',
+    koding: 'kodingShort',
+    mulok1: 'mulok1Short',
+    mulok2: 'mulok2Short',
+    mulok3: 'mulok3Short'
+  }[mapelKey];
+  if (customShortKey && String(cfg[customShortKey] || '').trim()) {
+    return String(cfg[customShortKey]).trim();
+  }
+
   const name = String(rawName || getMapelDisplayName(mapelKey) || '').trim();
   if (!name) return fallbackShort || mapelKey;
 
@@ -4880,6 +5053,7 @@ function getMapelShortLabel(mapelKey, rawName = '', fallbackShort = '') {
 
 function isMapelActiveInConfig(mapelKey) {
   const cfg = (APP_STATE && APP_STATE.mapelConfig) || {};
+  if (mapelKey === 'seni1') return cfg.seni1Active !== false;
   if (mapelKey === 'seni2') return !!cfg.seni2Active;
   if (mapelKey === 'koding') return !!cfg.kodingActive;
   if (mapelKey === 'mulok1') return !!cfg.mulok1Active;
@@ -4909,11 +5083,15 @@ function getActiveReportMapels() {
     list.push({ key: m.key, no: m.no, name: m.name, short: m.short, group: 'wajib' });
   });
 
-  const seni1Name = String(cfg.seni1Name || '').trim() || 'Seni Rupa';
-  list.push({ key: 'seni1', sub: 'a', name: seni1Name, short: getMapelShortLabel('seni1', seni1Name, 'Seni 1'), group: 'seni' });
+  let seniSubIdx = 0;
+  const seniSubs = ['a', 'b'];
+  if (cfg.seni1Active !== false) {
+    const seni1Name = String(cfg.seni1Name || '').trim() || 'Seni Rupa';
+    list.push({ key: 'seni1', sub: seniSubs[seniSubIdx++], name: seni1Name, short: getMapelShortLabel('seni1', seni1Name, 'Seni 1'), group: 'seni' });
+  }
   if (cfg.seni2Active) {
     const seni2Name = String(cfg.seni2Name || '').trim() || 'Seni Musik';
-    list.push({ key: 'seni2', sub: 'b', name: seni2Name, short: getMapelShortLabel('seni2', seni2Name, 'Seni 2'), group: 'seni' });
+    list.push({ key: 'seni2', sub: seniSubs[seniSubIdx++], name: seni2Name, short: getMapelShortLabel('seni2', seni2Name, 'Seni 2'), group: 'seni' });
   }
 
   if (cfg.kodingActive) {
@@ -6633,50 +6811,77 @@ function renderDashboard(container) {
           ` : ''}
 
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold uppercase flex items-center gap-2">
-              <i class="fa-solid fa-list-check"></i> PENGATURAN MAPEL SENI, PILIHAN & MULOK
+            <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+              <span><i class="fa-solid fa-list-check mr-1.5"></i> PENGATURAN MAPEL SENI, PILIHAN &amp; MULOK</span>
+              <button type="button" onclick="explicitSaveData('Pengaturan Mapel'); navigate('dashboard');" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs">
+                <i class="fa-solid fa-rotate"></i> Simpan &amp; Sinkronkan Mapel
+              </button>
             </div>
-            <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">10a. Seni Pilihan 1 (Wajib)</label>
-                <input type="text" value="${escapeHtml(cfg.seni1Name)}" onchange="updateMapelCfg('seni1Name', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium">
+            <div class="p-4 space-y-3 text-xs">
+              <p class="text-[11px] text-slate-500">Centang kolom <strong>Aktif</strong>, ketik manual nama mapel (atau pilih saran), dan opsional isi <strong>Singkatan Leger</strong>. Perubahan otomatis tersinkron ke <strong>TP, KKTP, Nilai, Leger, Rekap, Grafik, Rapor, Buku Induk, &amp; Manajemen Akun</strong>.</p>
+              <datalist id="mapel-seni-saran">
+                <option value="Prakarya"></option>
+                <option value="Seni Rupa"></option>
+                <option value="Seni Musik"></option>
+                <option value="Seni Tari"></option>
+                <option value="Seni Teater"></option>
+              </datalist>
+              <datalist id="mapel-pilihan-saran">
+                <option value="Koding dan Kecerdasan Artifisial"></option>
+                <option value="Bahasa Arab"></option>
+                <option value="Teknologi Informasi &amp; Komunikasi"></option>
+              </datalist>
+              <datalist id="mapel-mulok-saran">
+                <option value="Bahasa Sunda"></option>
+                <option value="Bahasa Jawa"></option>
+                <option value="Kecakapan Al-Qur'an Terpadu"></option>
+                <option value="Kecakapan Quran Terpadu"></option>
+                <option value="Fikih Praktis dan Adab Islami"></option>
+                <option value="Baca Tulis Al-Qur'an (BTQ)"></option>
+                <option value="Bahasa Arab"></option>
+                <option value="Pendidikan Lingkungan Hidup"></option>
+              </datalist>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                      <th class="p-2 text-center w-12">Aktif</th>
+                      <th class="p-2 text-left w-32">Slot Mapel</th>
+                      <th class="p-2 text-left">Nama Lengkap Mapel (Input Manual / Saran)</th>
+                      <th class="p-2 text-left w-32">Singkatan Leger</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${[
+                      { key: 'seni1',  activeKey: 'seni1Active',  nameKey: 'seni1Name',  shortKey: 'seni1Short',  slot: '10a. Seni / Prakarya 1', list: 'mapel-seni-saran',    defName: 'Seni Rupa', isActive: cfg.seni1Active !== false },
+                      { key: 'seni2',  activeKey: 'seni2Active',  nameKey: 'seni2Name',  shortKey: 'seni2Short',  slot: '10b. Seni / Prakarya 2', list: 'mapel-seni-saran',    defName: 'Seni Musik', isActive: !!cfg.seni2Active },
+                      { key: 'koding', activeKey: 'kodingActive', nameKey: 'kodingName', shortKey: 'kodingShort', slot: '11. Mapel Pilihan',       list: 'mapel-pilihan-saran', defName: 'Koding dan Kecerdasan Artifisial', isActive: !!cfg.kodingActive },
+                      { key: 'mulok1', activeKey: 'mulok1Active', nameKey: 'mulok1Name', shortKey: 'mulok1Short', slot: '12. Mulok 1',             list: 'mapel-mulok-saran',   defName: 'Bahasa Jawa', isActive: !!cfg.mulok1Active },
+                      { key: 'mulok2', activeKey: 'mulok2Active', nameKey: 'mulok2Name', shortKey: 'mulok2Short', slot: '13. Mulok 2',             list: 'mapel-mulok-saran',   defName: 'Muatan Lokal 2', isActive: !!cfg.mulok2Active },
+                      { key: 'mulok3', activeKey: 'mulok3Active', nameKey: 'mulok3Name', shortKey: 'mulok3Short', slot: '14. Mulok 3',             list: 'mapel-mulok-saran',   defName: 'Muatan Lokal 3', isActive: !!cfg.mulok3Active }
+                    ].map(row => {
+                      const curName = String(cfg[row.nameKey] || '');
+                      const curShort = String(cfg[row.shortKey] || '');
+                      const autoPreview = getMapelShortLabel(row.key, curName || row.defName, row.slot);
+                      return `
+                        <tr class="border-b border-slate-100 ${row.isActive ? 'bg-white' : 'bg-slate-50/80 opacity-75'}">
+                          <td class="p-2 text-center">
+                            <input type="checkbox" data-mapel-cfg-key="${row.activeKey}" ${row.isActive ? 'checked' : ''} onchange="updateMapelCfg('${row.activeKey}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer" title="Centang untuk mengaktifkan mapel ini di seluruh menu">
+                          </td>
+                          <td class="p-2 font-bold text-slate-700 whitespace-nowrap">${row.slot}</td>
+                          <td class="p-1.5">
+                            <input type="text" list="${row.list}" data-mapel-cfg-key="${row.nameKey}" value="${escapeHtml(curName)}" ${!row.isActive ? 'disabled' : ''} placeholder="Ketik manual atau pilih..." oninput="markUnsaved()" onchange="updateMapelCfg('${row.nameKey}', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium focus:border-blue-500 outline-none disabled:bg-slate-100">
+                          </td>
+                          <td class="p-1.5">
+                            <input type="text" data-mapel-cfg-key="${row.shortKey}" value="${escapeHtml(curShort)}" ${!row.isActive ? 'disabled' : ''} placeholder="${escapeHtml(autoPreview)}" title="Kosongkan untuk singkatan otomatis (${escapeHtml(autoPreview)})" oninput="markUnsaved()" onchange="updateMapelCfg('${row.shortKey}', this.value)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-indigo-800 placeholder:text-slate-400 placeholder:font-normal focus:border-blue-500 outline-none disabled:bg-slate-100">
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
               </div>
-              <div>
-                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 mb-1 cursor-pointer">
-                  <input type="checkbox" ${cfg.seni2Active ? 'checked' : ''} onchange="updateMapelCfg('seni2Active', this.checked)" class="rounded accent-blue-600">
-                  10b. Aktifkan Seni Pilihan 2
-                </label>
-                <input type="text" value="${escapeHtml(cfg.seni2Name)}" ${!cfg.seni2Active ? 'disabled' : ''} onchange="updateMapelCfg('seni2Name', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium disabled:bg-slate-100">
-              </div>
-              <div>
-                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 mb-1 cursor-pointer">
-                  <input type="checkbox" ${cfg.kodingActive ? 'checked' : ''} onchange="updateMapelCfg('kodingActive', this.checked)" class="rounded accent-blue-600">
-                  11. Aktifkan Mapel Pilihan (Koding)
-                </label>
-                <input type="text" value="${escapeHtml(cfg.kodingName)}" ${!cfg.kodingActive ? 'disabled' : ''} onchange="updateMapelCfg('kodingName', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium disabled:bg-slate-100">
-              </div>
-              <div>
-                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 mb-1 cursor-pointer">
-                  <input type="checkbox" ${cfg.mulok1Active ? 'checked' : ''} onchange="updateMapelCfg('mulok1Active', this.checked)" class="rounded accent-blue-600">
-                  12. Aktifkan Muatan Lokal 1
-                </label>
-                <input type="text" value="${escapeHtml(cfg.mulok1Name)}" ${!cfg.mulok1Active ? 'disabled' : ''} onchange="updateMapelCfg('mulok1Name', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium disabled:bg-slate-100">
-              </div>
-              <div>
-                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 mb-1 cursor-pointer">
-                  <input type="checkbox" ${cfg.mulok2Active ? 'checked' : ''} onchange="updateMapelCfg('mulok2Active', this.checked)" class="rounded accent-blue-600">
-                  13. Aktifkan Muatan Lokal 2
-                </label>
-                <input type="text" value="${escapeHtml(cfg.mulok2Name)}" ${!cfg.mulok2Active ? 'disabled' : ''} onchange="updateMapelCfg('mulok2Name', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium disabled:bg-slate-100">
-              </div>
-              <div>
-                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 mb-1 cursor-pointer">
-                  <input type="checkbox" ${cfg.mulok3Active ? 'checked' : ''} onchange="updateMapelCfg('mulok3Active', this.checked)" class="rounded accent-blue-600">
-                  14. Aktifkan Muatan Lokal 3
-                </label>
-                <input type="text" value="${escapeHtml(cfg.mulok3Name)}" ${!cfg.mulok3Active ? 'disabled' : ''} onchange="updateMapelCfg('mulok3Name', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium disabled:bg-slate-100">
-              </div>
-              <div class="sm:col-span-2 pt-2.5 border-t border-slate-200 space-y-1.5">
+              <div class="pt-2 border-t border-slate-200 space-y-1.5">
                 <div class="text-[11px] font-bold text-emerald-900"><i class="fa-solid fa-mosque text-emerald-700 mr-1"></i> Mode Deskripsi Semua TP pada Rapor Utama (Terkelompok per Predikat)</div>
                 ${(() => {
                   const kCfg = getKeislamanConfig();
@@ -7835,7 +8040,7 @@ function renderDataSiswa(container) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(displayActiveCls)} (${classStudents.length} Peserta Didik)</h3>
-          <p class="text-xs text-slate-500">Import Excel otomatis <strong>melengkapi kolom kosong saja</strong> pada siswa yang sudah ada (anti-duplikat) dan mempertahankan ID nilai siswa.</p>
+          <p class="text-xs text-slate-500">Import Excel otomatis <strong>memperbarui semua kolom terisi &amp; melengkapi kolom kosong</strong> pada siswa yang sudah ada (anti-duplikat) sambil mempertahankan ID nilai siswa.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${renderSearchFilterBar('Cari nama, NIS, atau NISN...')}
@@ -8272,18 +8477,29 @@ function importSiswaExcel(event) {
 
         const existing = findMatchingExistingStudent(inc, classStudents, rowOrderIdx);
         if (existing) {
-          // Mode Lengkapi Data Kosong (Smart Enrich): tidak menimpa data yang sudah terisi & tidak membuat data ganda
-          let filledFields = 0;
+          // Mode Update Penuh (Smart Upsert): memperbarui SEMUA kolom yang terisi di Excel terbaru
+          // (baik kolom lama yang masih kosong maupun yang sudah terisi sebelumnya), tanpa duplikat & tanpa memutus ID nilai siswa.
+          let updatedFields = 0;
+          const oldKelas = existing.kelas;
           SISWA_COLUMNS.forEach(col => {
-            if (col.key === 'kelas') return;
-            const currentVal = existing[col.key];
-            const incomingVal = inc[col.key];
-            if (isEmptyStudentCell(currentVal) && !isEmptyStudentCell(incomingVal)) {
+            if (col.key === 'kelas') {
+              if (!isWali && hasKelasCol && !isEmptyStudentCell(inc.kelas) && getClassesList().some(c => c.nama === inc.kelas) && existing.kelas !== inc.kelas) {
+                existing.kelas = inc.kelas;
+                updatedFields++;
+              }
+              return;
+            }
+            const currentVal = String(existing[col.key] ?? '').trim();
+            const incomingVal = String(inc[col.key] ?? '').trim();
+            if (!isEmptyStudentCell(incomingVal) && currentVal !== incomingVal) {
               existing[col.key] = incomingVal;
-              filledFields++;
+              updatedFields++;
             }
           });
-          if (filledFields > 0) {
+          if (existing.kelas !== oldKelas) {
+            syncStudentJenjangDefaults(existing, oldKelas, existing.kelas);
+          }
+          if (updatedFields > 0) {
             enrichedCount++;
             DIRTY_KEYS.add(`student.${existing.id}`);
           } else {
@@ -8301,17 +8517,18 @@ function importSiswaExcel(event) {
 
       DIRTY_KEYS.add('students');
       saveState();
+      flushCloudPushNow();
       navigate('siswa');
 
       const summaryParts = [];
-      if (enrichedCount > 0) summaryParts.push(`${enrichedCount} siswa dilengkapi kolom kosongnya`);
+      if (enrichedCount > 0) summaryParts.push(`${enrichedCount} siswa diperbarui datanya`);
       if (addedCount > 0) summaryParts.push(`${addedCount} siswa baru ditambahkan`);
-      if (skippedDuplicateCount > 0) summaryParts.push(`${skippedDuplicateCount} baris duplikat/lengkap dilewati`);
+      if (skippedDuplicateCount > 0) summaryParts.push(`${skippedDuplicateCount} baris identik tidak berubah`);
 
       showToast(
         summaryParts.length > 0
           ? `Import Selesai: ${summaryParts.join(', ')} (tanpa data ganda).`
-          : 'Tidak ada kolom kosong baru yang perlu ditambahkan.',
+          : 'Data Excel sudah sama persis dengan data saat ini.',
         'success'
       );
     } catch (err) {
@@ -9230,6 +9447,7 @@ function importNilaiMapelExcel(event, mapelKey) {
         count++;
       }
       saveState();
+      flushCloudPushNow();
       navigate('nilai');
       if (skippedNames.length > 0) {
         showToast(`Impor selesai: ${count} siswa cocok. ${skippedNames.length} baris dilewati karena NIS/Nama tidak ada di kelas ini (cegah salah kelas).`, count > 0 ? 'info' : 'error');
@@ -10649,13 +10867,15 @@ function buildRaporHTML(st, semesterNum) {
 
                 ${wajibRest.map(m => `<tbody class="keep-together">${renderMapelRow(m.no, m.name, m.key)}</tbody>`).join('')}
 
-                <tbody class="keep-together">
-                  <tr class="rapor-group-row">
-                    <td style="text-align:center;">10</td>
-                    <td colspan="3">Seni, Budaya, dan Prakarya</td>
-                  </tr>
-                  ${senis.map(m => renderMapelRow('', `${m.sub}. ${m.name}`, m.key)).join('')}
-                </tbody>
+                ${senis.length ? `
+                  <tbody class="keep-together">
+                    <tr class="rapor-group-row">
+                      <td style="text-align:center;">10</td>
+                      <td colspan="3">Seni, Budaya, dan Prakarya</td>
+                    </tr>
+                    ${senis.map(m => renderMapelRow('', `${m.sub}. ${m.name}`, m.key)).join('')}
+                  </tbody>
+                ` : ''}
 
                 ${pilihans.length ? `
                   <tbody class="keep-together">
@@ -11859,12 +12079,12 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
-          <!-- BAGIAN B: FIKIH PRAKTIS -->
+          <!-- BAGIAN B: FIKIH PRAKTIS DAN ADAB ISLAMI (TERPADU) -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
             <div class="bg-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-              <span><i class="fa-solid fa-hands-praying mr-1.5"></i> B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</span>
+              <span><i class="fa-solid fa-hands-praying mr-1.5"></i> B. Fikih Praktis dan Adab Islami</span>
               <div class="flex items-center gap-2">
-                <span class="text-[10px] font-normal text-teal-100 hidden sm:inline">Kosongkan nilai jika elemen dijadwalkan pada jenjang lain</span>
+                <span class="text-[10px] font-normal text-teal-100 hidden sm:inline">90-100 A | 80-89 B | 70-79 C | &lt;70 D</span>
                 ${lockTag(perms.fiqihAdab)}
               </div>
             </div>
@@ -11873,7 +12093,7 @@ function renderPenilaianKeislaman(container) {
                 <thead>
                   <tr class="bg-slate-100 text-slate-700">
                     <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                    <th class="p-2 border border-slate-200 w-52 text-left">Elemen Fikih Praktis</th>
+                    <th class="p-2 border border-slate-200 w-52 text-left">Elemen Fikih Praktis &amp; Adab Islami</th>
                     <th class="p-2 border border-slate-200 w-24 text-center">Nilai (0-100)</th>
                     <th class="p-2 border border-slate-200 w-36 text-center">Predikat</th>
                     <th class="p-2 border border-slate-200 text-left">Capaian Kompetensi</th>
@@ -11900,43 +12120,17 @@ function renderPenilaianKeislaman(container) {
                       </tr>
                     `;
                   }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- BAGIAN C: ADAB ISLAMI -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
-            <div class="bg-indigo-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-              <span><i class="fa-solid fa-heart mr-1.5"></i> C. Adab Islami (Lisan dan Tingkah Laku)</span>
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] font-normal text-indigo-100 hidden sm:inline">90-100 A | 80-89 B | 70-79 C | &lt;70 D</span>
-                ${lockTag(perms.fiqihAdab)}
-              </div>
-            </div>
-            <div class="p-4 overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-slate-100 text-slate-700">
-                    <th class="p-2 border border-slate-200 w-9 text-center">No</th>
-                    <th class="p-2 border border-slate-200 w-52 text-left">Elemen Adab Islami</th>
-                    <th class="p-2 border border-slate-200 w-24 text-center">Nilai (0-100)</th>
-                    <th class="p-2 border border-slate-200 w-36 text-center">Predikat</th>
-                    <th class="p-2 border border-slate-200 text-left">Capaian Kompetensi</th>
-                  </tr>
-                </thead>
-                <tbody>
                   ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
                     const row = rec.adab[i] || { nilai: '', desc: '' };
                     const calc = calcAdabPredAndDesc(row.nilai, i, jenjang);
                     return `
                       <tr class="border-b border-slate-200">
-                        <td class="p-2 border border-slate-200 text-center font-bold">${i + 1}</td>
+                        <td class="p-2 border border-slate-200 text-center font-bold">${KEISLAMAN_FIQIH_LABELS.length + i + 1}</td>
                         <td class="p-2 border border-slate-200 font-bold text-slate-800">${escapeHtml(item.label)}</td>
                         <td class="p-1.5 border border-slate-200 text-center">
                           <input type="number" min="0" max="100" ${disFiqihAdab} data-keis-sid="${st.id}" data-keis-group="adab" data-keis-idx="${i}" value="${escapeHtml(row.nilai)}" oninput="handleKeislamanScoreChange('${st.id}','adab',${i},this.value,true)" onchange="handleKeislamanScoreChange('${st.id}','adab',${i},this.value,false)" class="score-input">
                         </td>
-                        <td id="rk_pred_adab_${i}" class="p-2 border border-slate-200 text-center font-bold text-indigo-800 bg-indigo-50/50">${escapeHtml(calc.pred)}</td>
+                        <td id="rk_pred_adab_${i}" class="p-2 border border-slate-200 text-center font-bold text-teal-800 bg-teal-50/50">${escapeHtml(calc.pred)}</td>
                         <td class="p-1.5 border border-slate-200">
                           <textarea id="rk_desc_adab_${i}" rows="2" ${disFiqihAdab} oninput="markUnsaved()" onchange="updateKeislamanDesc('${st.id}','adab',${i},this.value)" class="excel-input border border-slate-200 bg-white">${escapeHtml(row.desc || calc.desc)}</textarea>
                         </td>
@@ -11948,10 +12142,10 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
-          <!-- BAGIAN D: PEMBIASAAN IBADAH HARIAN -->
+          <!-- BAGIAN C: PEMBIASAAN IBADAH HARIAN -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.ibadah ? 'opacity-80' : ''}">
             <div class="bg-amber-700 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-              <span><i class="fa-solid fa-sun mr-1.5"></i> D. Pembiasaan Ibadah Harian (Mutaba'ah)</span>
+              <span><i class="fa-solid fa-sun mr-1.5"></i> C. Pembiasaan Ibadah Harian (Mutaba'ah)</span>
               <div class="flex items-center gap-2">
                 <span class="text-[10px] font-normal text-amber-100 hidden sm:inline">&ge;90% Istiqamah | 75-89% Baik | 60-74% Cukup</span>
                 ${lockTag(perms.ibadah)}
@@ -11991,10 +12185,10 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
-          <!-- BAGIAN E: CATATAN WALI KELAS / PEMBIMBING -->
+          <!-- BAGIAN D: CATATAN WALI KELAS / PEMBIMBING -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.catatan ? 'opacity-80' : ''}">
             <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-              <span><i class="fa-solid fa-comment-dots text-emerald-400 mr-1.5"></i> E. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</span>
+              <span><i class="fa-solid fa-comment-dots text-emerald-400 mr-1.5"></i> D. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</span>
               ${lockTag(perms.catatan)}
             </div>
             <div class="p-4">
@@ -12179,7 +12373,7 @@ function renderPenilaianKeislaman(container) {
               </div>
             </div>
             <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
-              <div class="font-extrabold text-teal-900 text-[11px]">B &amp; C. Ambang Fikih &amp; Adab</div>
+              <div class="font-extrabold text-teal-900 text-[11px]">B. Ambang Fikih &amp; Adab</div>
               <div class="grid grid-cols-3 gap-1.5">
                 <div><label class="block text-[10px] font-semibold">Pred. A &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.a}" onchange="APP_STATE.keislamanConfig.thresholds.fiqihAdab.a=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
                 <div><label class="block text-[10px] font-semibold">Pred. B &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.b}" onchange="APP_STATE.keislamanConfig.thresholds.fiqihAdab.b=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
@@ -12187,7 +12381,7 @@ function renderPenilaianKeislaman(container) {
               </div>
             </div>
             <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
-              <div class="font-extrabold text-amber-900 text-[11px]">D. Ambang Ibadah (%)</div>
+              <div class="font-extrabold text-amber-900 text-[11px]">C. Ambang Ibadah (%)</div>
               <div class="grid grid-cols-3 gap-1.5">
                 <div><label class="block text-[10px] font-semibold">Istiqamah &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.istiqamah}" onchange="APP_STATE.keislamanConfig.thresholds.ibadah.istiqamah=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
                 <div><label class="block text-[10px] font-semibold">Baik &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.baik}" onchange="APP_STATE.keislamanConfig.thresholds.ibadah.baik=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
@@ -12289,7 +12483,7 @@ function renderPenilaianKeislaman(container) {
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
-            <div class="font-bold text-teal-900 text-sm">Bank TP Fikih Praktis (Paspor 3 Tahun)</div>
+            <div class="font-bold text-teal-900 text-sm">Bank TP Fikih Praktis</div>
             ${KEISLAMAN_FIQIH_LABELS.map((item, i) => `
               <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${i + 1}. ${escapeHtml(item.label)} (${escapeHtml(item.target)})</label>
@@ -13380,10 +13574,13 @@ function importKeislamanExcel(event) {
           [0, 1, 2].forEach(k => {
             const val = parseCellScore(r[3 + kShift + k]);
             if (val !== '') {
+              const prevV = rec.kqt[k].nilai;
               rec.kqt[k].nilai = val;
               rec.kqt[k].manual = true;
+              rec.kqt[k].manualDesc = false;
               syncKeislamanScoreToSourceMapel(st.id, 'kqt', k, val, sKey);
-              if (cfg.autoDesc || !rec.kqt[k].desc) rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl, sKey).desc;
+              rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl, sKey).desc;
+              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('kqt', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
             }
           });
           if (r[6 + kShift] !== undefined && String(r[6 + kShift]).trim() !== '') rec.hafalan.capaian = String(r[6 + kShift]).trim();
@@ -13395,19 +13592,25 @@ function importKeislamanExcel(event) {
           [0, 1, 2, 3].forEach(k => {
             const val = parseCellScore(r[9 + offset + k]);
             if (val !== '') {
+              const prevV = rec.fiqih[k].nilai;
               rec.fiqih[k].nilai = val;
               rec.fiqih[k].manual = true;
+              rec.fiqih[k].manualDesc = false;
               syncKeislamanScoreToSourceMapel(st.id, 'fiqih', k, val, sKey);
-              if (cfg.autoDesc || !rec.fiqih[k].desc) rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j, sKey).desc;
+              rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j, sKey).desc;
+              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('fiqih', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
             }
           });
           [0, 1, 2].forEach(k => {
             const val = parseCellScore(r[13 + offset + k]);
             if (val !== '') {
+              const prevV = rec.adab[k].nilai;
               rec.adab[k].nilai = val;
               rec.adab[k].manual = true;
+              rec.adab[k].manualDesc = false;
               syncKeislamanScoreToSourceMapel(st.id, 'adab', k, val, sKey);
-              if (cfg.autoDesc || !rec.adab[k].desc) rec.adab[k].desc = calcAdabPredAndDesc(val, k, j, sKey).desc;
+              rec.adab[k].desc = calcAdabPredAndDesc(val, k, j, sKey).desc;
+              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('adab', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
             }
           });
         }
@@ -13416,8 +13619,10 @@ function importKeislamanExcel(event) {
           [0, 1, 2].forEach(k => {
             const val = parseCellScore(r[16 + offset + k]);
             if (val !== '') {
+              const prevV = rec.ibadah[k].nilai;
               rec.ibadah[k].nilai = val;
               if (!rec.ibadah[k].desc) rec.ibadah[k].desc = KEISLAMAN_IBADAH_LABELS[k].defaultDesc;
+              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('ibadah', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
             }
           });
         }
@@ -13435,6 +13640,7 @@ function importKeislamanExcel(event) {
 
       syncActiveSemesterPointers();
       saveState();
+      flushCloudPushNow();
       navigate('keislaman');
       if (skippedCount > 0) {
         showToast(`Impor selesai: ${importedCount} siswa cocok (${perms.label}). ${skippedCount} baris dilewati karena NIS/Nama tidak ditemukan di kelas aktif.`, importedCount > 0 ? 'info' : 'error');
@@ -13580,12 +13786,12 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 </table>
               </div>
 
-              <div class="rk-section-title">B. Fikih Praktis (Paspor Kecakapan 3 Tahun)</div>
+              <div class="rk-section-title">B. Fikih Praktis dan Adab Islami</div>
               <table class="rk-table">
                 <thead>
                   <tr>
                     <th style="width:28px;">No</th>
-                    <th style="width:146px;">Elemen Fikih Praktis</th>
+                    <th style="width:146px;">Elemen Fikih Praktis &amp; Adab Islami</th>
                     <th style="width:50px;">Nilai Akhir</th>
                     <th style="width:92px;">Predikat</th>
                     <th>Capaian Kompetensi</th>
@@ -13609,28 +13815,13 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                       </tr>
                     `;
                   }).join('')}
-                </tbody>
-              </table>
-
-              <div class="rk-section-title">C. Adab Islami (Lisan dan Tingkah Laku)</div>
-              <table class="rk-table">
-                <thead>
-                  <tr>
-                    <th style="width:28px;">No</th>
-                    <th style="width:146px;">Elemen Adab Islami</th>
-                    <th style="width:50px;">Nilai Akhir</th>
-                    <th style="width:92px;">Predikat</th>
-                    <th>Capaian Kompetensi</th>
-                  </tr>
-                </thead>
-                <tbody>
                   ${KEISLAMAN_ADAB_LABELS.map((item, i) => {
                     const row = rec.adab[i] || { nilai: '', desc: '' };
                     const calc = calcAdabPredAndDesc(row.nilai, i, jenjang, semKey);
                     const nilaiDisp = parseKeislamanNum(row.nilai) !== null ? row.nilai : '-';
                     return `
                       <tr>
-                        <td class="rk-center">${i + 1}</td>
+                        <td class="rk-center">${KEISLAMAN_FIQIH_LABELS.length + i + 1}</td>
                         <td class="rk-elem"><strong>${escapeHtml(item.label)}</strong></td>
                         <td class="rk-center" style="font-weight:700;">${escapeHtml(nilaiDisp)}</td>
                         <td class="rk-center">${escapeHtml(calc.pred)}</td>
@@ -13641,7 +13832,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 </tbody>
               </table>
 
-              <div class="rk-section-title">D. Pembiasaan Ibadah Harian (Mutaba'ah)</div>
+              <div class="rk-section-title">C. Pembiasaan Ibadah Harian (Mutaba'ah)</div>
               <table class="rk-table">
                 <thead>
                   <tr>
@@ -13671,7 +13862,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
               </table>
 
               <div class="avoid-break">
-                <div class="rk-section-title">E. Catatan Wali Kelas / Guru Pembimbing</div>
+                <div class="rk-section-title">D. Catatan Wali Kelas / Guru Pembimbing</div>
                 <div class="rk-catatan-box">${escapeHtml(rec.catatan || '-')}</div>
               </div>
 
