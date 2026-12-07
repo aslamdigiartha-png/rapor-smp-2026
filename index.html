@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAPOR KMPM SMP Pro v14 — ASLAM DigiArtha Education Suite</title>
+  <title>RAPOR KMPM SMP Pro v14.4 — ASLAM DigiArtha Education Suite</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome CDN -->
@@ -16,8 +16,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Supabase JS v2 CDN untuk Database Cloud Real-Time -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- QRCode Generator CDN untuk Verifikasi Keaslian Rapor -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -818,7 +816,7 @@
       <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-amber-500/25 border border-amber-300/40 backdrop-blur flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg">
         <i class="fa-solid fa-graduation-cap text-amber-300"></i>
       </div>
-      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14</span></h1>
+      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14.4</span></h1>
       <p id="login-school-name" class="text-[11px] text-emerald-100/90 mt-1">Kurikulum Merdeka, Pembelajaran Mendalam &amp; Rapor Kekhasan Keislaman</p>
       <div class="mt-3 flex items-center justify-center gap-2">
         <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-emerald-100 border border-white/20">
@@ -908,7 +906,7 @@
           <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L14.8 6.2L19.8 5.2L18.8 10.2L22 14L17.4 16.2L17.2 21.2L12 19L6.8 21.2L6.6 16.2L2 14L5.2 10.2L4.2 5.2L9.2 6.2L12 2Z" stroke="currentColor" stroke-width="1.8" fill="rgba(251,191,36,0.22)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
           <span>ASLAM DigiArtha</span>
         </div>
-        <span class="text-slate-500 font-semibold">&copy;2026 v14 Pro</span>
+        <span class="text-slate-500 font-semibold">&copy;2026 v14.4 Pro</span>
       </div>
     </div>
   </aside>
@@ -1667,7 +1665,44 @@ function getDefaultKeislamanConfig() {
       "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
       "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
       "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai."
-    ]
+    ],
+    tpFiqihByJenjang: {
+      VII: [
+        "mengidentifikasi tanda-tanda baligh serta mempraktikkan tata cara wudhu, tayamum, dan mandi wajib (adus) secara sah dan tertib menurut Madzhab Syafiiyah.",
+        "mendemonstrasikan gerakan dan bacaan salat fardu secara fasih, tertib, dan tuma'ninah, serta menyimulasikan salat berjamaah dan salat darurat/musafir.",
+        "menghafal tertib tawasul dan bacaan tahlil hingga doa penutup secara tartil serta menyimulasikannya sebagai pemimpin majelis dzikir.",
+        "mempraktikkan empat tahap pemulasaraan jenazah (memandikan, mengkafani, menyalatkan, dan menguburkan) sesuai ketentuan syariat."
+      ],
+      VIII: [
+        "mengidentifikasi tanda-tanda baligh serta mempraktikkan tata cara wudhu, tayamum, dan mandi wajib (adus) secara sah dan tertib menurut Madzhab Syafiiyah.",
+        "mendemonstrasikan gerakan dan bacaan salat fardu secara fasih, tertib, dan tuma'ninah, serta menyimulasikan salat berjamaah dan salat darurat/musafir.",
+        "menghafal tertib tawasul dan bacaan tahlil hingga doa penutup secara tartil serta menyimulasikannya sebagai pemimpin majelis dzikir.",
+        "mempraktikkan empat tahap pemulasaraan jenazah (memandikan, mengkafani, menyalatkan, dan menguburkan) sesuai ketentuan syariat."
+      ],
+      IX: [
+        "mengidentifikasi tanda-tanda baligh serta mempraktikkan tata cara wudhu, tayamum, dan mandi wajib (adus) secara sah dan tertib menurut Madzhab Syafiiyah.",
+        "mendemonstrasikan gerakan dan bacaan salat fardu secara fasih, tertib, dan tuma'ninah, serta menyimulasikan salat berjamaah dan salat darurat/musafir.",
+        "menghafal tertib tawasul dan bacaan tahlil hingga doa penutup secara tartil serta menyimulasikannya sebagai pemimpin majelis dzikir.",
+        "mempraktikkan empat tahap pemulasaraan jenazah (memandikan, mengkafani, menyalatkan, dan menguburkan) sesuai ketentuan syariat."
+      ]
+    },
+    tpAdabByJenjang: {
+      VII: [
+        "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
+        "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
+        "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai."
+      ],
+      VIII: [
+        "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
+        "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
+        "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai."
+      ],
+      IX: [
+        "menerapkan adab berbakti kepada orang tua (birrul walidain) melalui tutur kata yang lembut, kepatuhan, dan sikap santun di rumah.",
+        "menerapkan adab menuntut ilmu dan menghormati guru melalui ucapan salam, sikap takzim, serta ketertiban selama pembelajaran.",
+        "menerapkan etika pergaulan antarsesama remaja (ukhuwah), menjaga lisan dari ejekan maupun perundungan digital, serta saling menghargai."
+      ]
+    }
   };
 }
 
@@ -1748,6 +1783,27 @@ function getKeislamanConfig() {
   while (cfg.tpAdab.length < cfg.adabElems.length) cfg.tpAdab.push(def.tpAdab[cfg.tpAdab.length] || '');
   if (cfg.tpAdab.length > cfg.adabElems.length) cfg.tpAdab = cfg.tpAdab.slice(0, cfg.adabElems.length);
 
+  // Normalisasi Bank TP Fikih & Adab per Jenjang (VII / VIII / IX) — migrasi aman dari data lama
+  if (!cfg.tpFiqihByJenjang || typeof cfg.tpFiqihByJenjang !== 'object') cfg.tpFiqihByJenjang = {};
+  if (!cfg.tpAdabByJenjang || typeof cfg.tpAdabByJenjang !== 'object') cfg.tpAdabByJenjang = {};
+  JENJANG_LIST.forEach(j => {
+    if (!Array.isArray(cfg.tpFiqihByJenjang[j])) cfg.tpFiqihByJenjang[j] = [...cfg.tpFiqih];
+    while (cfg.tpFiqihByJenjang[j].length < cfg.fiqihElems.length) {
+      cfg.tpFiqihByJenjang[j].push(cfg.tpFiqih[cfg.tpFiqihByJenjang[j].length] || def.tpFiqih[cfg.tpFiqihByJenjang[j].length] || '');
+    }
+    if (cfg.tpFiqihByJenjang[j].length > cfg.fiqihElems.length) {
+      cfg.tpFiqihByJenjang[j] = cfg.tpFiqihByJenjang[j].slice(0, cfg.fiqihElems.length);
+    }
+
+    if (!Array.isArray(cfg.tpAdabByJenjang[j])) cfg.tpAdabByJenjang[j] = [...cfg.tpAdab];
+    while (cfg.tpAdabByJenjang[j].length < cfg.adabElems.length) {
+      cfg.tpAdabByJenjang[j].push(cfg.tpAdab[cfg.tpAdabByJenjang[j].length] || def.tpAdab[cfg.tpAdabByJenjang[j].length] || '');
+    }
+    if (cfg.tpAdabByJenjang[j].length > cfg.adabElems.length) {
+      cfg.tpAdabByJenjang[j] = cfg.tpAdabByJenjang[j].slice(0, cfg.adabElems.length);
+    }
+  });
+
   if (typeof cfg.syncFpaiUmumAuto !== 'boolean') cfg.syncFpaiUmumAuto = true;
   if (typeof cfg.autoDesc !== 'boolean') cfg.autoDesc = true;
   if (typeof cfg.useKlasterKQT !== 'boolean') cfg.useKlasterKQT = true;
@@ -1807,6 +1863,56 @@ function getIbadahElems() {
   return getKeislamanConfig().ibadahElems;
 }
 
+function getFpaiBankTPList(group, jenjang = null) {
+  const cfg = getKeislamanConfig();
+  const j = JENJANG_LIST.includes(jenjang) ? jenjang : (getActiveClassObj().jenjang || 'VII');
+  if (group === 'fiqih') {
+    return (cfg.tpFiqihByJenjang && Array.isArray(cfg.tpFiqihByJenjang[j])) ? cfg.tpFiqihByJenjang[j] : cfg.tpFiqih;
+  }
+  return (cfg.tpAdabByJenjang && Array.isArray(cfg.tpAdabByJenjang[j])) ? cfg.tpAdabByJenjang[j] : cfg.tpAdab;
+}
+
+function setFpaiBankTPItem(group, jenjang, idx, rawVal, triggerSave = true) {
+  const perms = getKeislamanSectionPerms();
+  if (!perms.fiqihAdab) {
+    showToast('Pengeditan Bank TP Fikih & Adab khusus Admin, Guru FPAI, atau Wali Kelas Mulok.', 'error');
+    return;
+  }
+  const cfg = getKeislamanConfig();
+  const j = JENJANG_LIST.includes(jenjang) ? jenjang : (getActiveClassObj().jenjang || 'VII');
+  const clean = String(rawVal || '').trim();
+  if (group === 'fiqih') {
+    cfg.tpFiqihByJenjang[j][idx] = clean;
+    if (j === (getActiveClassObj().jenjang || 'VII')) cfg.tpFiqih[idx] = clean;
+  } else {
+    cfg.tpAdabByJenjang[j][idx] = clean;
+    if (j === (getActiveClassObj().jenjang || 'VII')) cfg.tpAdab[idx] = clean;
+  }
+  syncSingleFpaiBankTPToUmum(group, idx, clean, j);
+  DIRTY_KEYS.add('keislamanConfig');
+  if (triggerSave) saveState();
+}
+
+function copyFpaiBankTPFromJenjang(fromJ, toJ) {
+  const perms = getKeislamanSectionPerms();
+  if (!perms.fiqihAdab) { showToast('Akses ditolak.', 'error'); return; }
+  if (!JENJANG_LIST.includes(fromJ) || !JENJANG_LIST.includes(toJ) || fromJ === toJ) return;
+  const cfg = getKeislamanConfig();
+  cfg.tpFiqihByJenjang[toJ] = [...cfg.tpFiqihByJenjang[fromJ]];
+  cfg.tpAdabByJenjang[toJ] = [...cfg.tpAdabByJenjang[fromJ]];
+  if (toJ === (getActiveClassObj().jenjang || 'VII')) {
+    cfg.tpFiqih = [...cfg.tpFiqihByJenjang[toJ]];
+    cfg.tpAdab = [...cfg.tpAdabByJenjang[toJ]];
+  }
+  if (cfg.syncFpaiUmumAuto) {
+    syncBankTPFpaiWithMapelUmum('bank_to_umum', toJ, true);
+  }
+  DIRTY_KEYS.add('keislamanConfig');
+  saveState();
+  navigate('keislaman');
+  showToast(`Bank TP FPAI berhasil disalin dari Jenjang ${fromJ} ke Jenjang ${toJ}!`);
+}
+
 function getFpaiElemMetaForTP(tpIdx) {
   const fElems = getFiqihElems();
   const aElems = getAdabElems();
@@ -1823,11 +1929,11 @@ function getFpaiElemMetaForTP(tpIdx) {
 function parseTargetJenjangRange(targetStr, fallbackIdx = -1) {
   const raw = String(targetStr || '').trim().toUpperCase();
   if (!raw) return { min: 7, max: 9, hasTarget: false };
-  if (/SEMUA|ALL|VII\s*[-–s.d.]+\s*IX/.test(raw)) return { min: 7, max: 9, hasTarget: true };
+  if (/SEMUA|ALL|VII\s*(?:[-–]|S\.?D\.?)\s*IX/.test(raw)) return { min: 7, max: 9, hasTarget: true };
   const found = [];
-  if (/IX|9/.test(raw)) found.push(9);
-  if (/VIII|8/.test(raw)) found.push(8);
-  if (/VII|7/.test(raw)) found.push(7);
+  if (/\bIX\b|\b9\b/.test(raw)) found.push(9);
+  if (/\bVIII\b|\b8\b/.test(raw)) found.push(8);
+  if (/\bVII\b|\b7\b/.test(raw)) found.push(7);
   if (found.length > 0) {
     return { min: Math.min(...found), max: Math.max(...found), hasTarget: true };
   }
@@ -1880,6 +1986,7 @@ function addKeislamanElem(group) {
         target: 'Kelas VII–IX'
       });
       cfg.tpFiqih.push('');
+      JENJANG_LIST.forEach(j => cfg.tpFiqihByJenjang[j].push(''));
       // Geser slot TP & nilai Adab di Mapel FPAI ke kanan 1 posisi agar tidak tertimpa
       if (fpaiKey) {
         ['1', '2'].forEach(sk => {
@@ -1911,6 +2018,7 @@ function addKeislamanElem(group) {
         label: `Elemen Adab ${n}`
       });
       cfg.tpAdab.push('');
+      JENJANG_LIST.forEach(j => cfg.tpAdabByJenjang[j].push(''));
       const tpPos = cfg.fiqihElems.length + n;
       showToast(`Elemen Adab ke-${n} ditambahkan (tersambung ke TP${tpPos} Mapel FPAI)!`);
     }
@@ -1948,8 +2056,8 @@ function removeKeislamanElem(group, idx) {
   const { fpaiKey } = detectKeislamanSourceMapels();
 
   list.splice(idx, 1);
-  if (group === 'fiqih') cfg.tpFiqih.splice(idx, 1);
-  if (group === 'adab') cfg.tpAdab.splice(idx, 1);
+  if (group === 'fiqih') { cfg.tpFiqih.splice(idx, 1); JENJANG_LIST.forEach(j => cfg.tpFiqihByJenjang[j].splice(idx, 1)); }
+  if (group === 'adab') { cfg.tpAdab.splice(idx, 1); JENJANG_LIST.forEach(j => cfg.tpAdabByJenjang[j].splice(idx, 1)); }
 
   ['1', '2'].forEach(sk => {
     const b = getSemesterBundle(sk);
@@ -1997,10 +2105,12 @@ function resetKeislamanElemsToDefault(group = 'all') {
   if ((group === 'all' || group === 'fiqih') && perms.fiqihAdab) {
     cfg.fiqihElems = KEISLAMAN_FIQIH_LABELS.map(x => ({ ...x }));
     cfg.tpFiqih = [...def.tpFiqih];
+    JENJANG_LIST.forEach(j => { cfg.tpFiqihByJenjang[j] = [...def.tpFiqih]; });
   }
   if ((group === 'all' || group === 'adab') && perms.fiqihAdab) {
     cfg.adabElems = KEISLAMAN_ADAB_LABELS.map(x => ({ ...x }));
     cfg.tpAdab = [...def.tpAdab];
+    JENJANG_LIST.forEach(j => { cfg.tpAdabByJenjang[j] = [...def.tpAdab]; });
   }
   if ((group === 'all' || group === 'ibadah') && perms.ibadah) {
     cfg.ibadahElems = KEISLAMAN_IBADAH_LABELS.map(x => ({ ...x }));
@@ -2197,6 +2307,9 @@ function getKeislamanSectionPerms(user = CURRENT_USER) {
     return { kqt: false, fiqihAdab: false, ibadah: true, catatan: false, bankTp: true, label: "Pembina OSIS (Khusus Bagian C: Mutaba'ah & Elemen Ibadah)" };
   }
   if (role === 'walikelas') {
+    if (canEditMulokMapel(user)) {
+      return { kqt: true, fiqihAdab: true, ibadah: false, catatan: true, bankTp: true, label: 'Wali Kelas Khusus (Akses Mulok KQT, FPAI, Bank TP & Catatan)' };
+    }
     return { kqt: false, fiqihAdab: false, ibadah: false, catatan: true, bankTp: false, label: 'Wali Kelas (Khusus Bagian D: Catatan, WA Ortu & Cetak)' };
   }
   if (role === 'guru' && isAutoKeislamanGuru(user)) {
@@ -2345,10 +2458,10 @@ function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya', semNum = null) {
 }
 
 function getEffectiveFiqihTPText(idx, jenjang, semNum = null) {
-  const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  // Prioritas #1 MUTLAK: Bank TP Fikih Praktis Kekhasan Keislaman (tidak tertimpa TP Umum)
-  const bankTp = cleanTpFragment(cfg.tpFiqih[idx] || '');
+  const fiqihList = getFpaiBankTPList('fiqih', j);
+  // Prioritas #1 MUTLAK: Bank TP Fikih Praktis Kekhasan Keislaman per Jenjang (tidak tertimpa TP Umum)
+  const bankTp = cleanTpFragment(fiqihList[idx] || '');
   if (bankTp) return `${bankTp}.`;
   // Cadangan hanya jika Bank TP Fikih di menu Keislaman dikosongkan
   const { fpaiKey } = detectKeislamanSourceMapels();
@@ -2361,11 +2474,11 @@ function getEffectiveFiqihTPText(idx, jenjang, semNum = null) {
 }
 
 function getEffectiveAdabTPText(idx, jenjang, semNum = null) {
-  const cfg = getKeislamanConfig();
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
   const fLen = getFiqihElems().length;
-  // Prioritas #1 MUTLAK: Bank TP Adab Islami Kekhasan Keislaman (tidak tertimpa TP Umum)
-  const bankTp = cleanTpFragment(cfg.tpAdab[idx] || '');
+  const adabList = getFpaiBankTPList('adab', j);
+  // Prioritas #1 MUTLAK: Bank TP Adab Islami Kekhasan Keislaman per Jenjang (tidak tertimpa TP Umum)
+  const bankTp = cleanTpFragment(adabList[idx] || '');
   if (bankTp) return `${bankTp}.`;
   // Cadangan hanya jika Bank TP Adab di menu Keislaman dikosongkan
   const { fpaiKey } = detectKeislamanSourceMapels();
@@ -2377,42 +2490,58 @@ function getEffectiveAdabTPText(idx, jenjang, semNum = null) {
   return '';
 }
 
-function syncBankTPFpaiWithMapelUmum(direction = 'bank_to_umum') {
+function syncBankTPFpaiWithMapelUmum(direction = 'bank_to_umum', targetJenjang = null, silent = false) {
   const { fpaiKey } = detectKeislamanSourceMapels();
   if (!fpaiKey) {
-    showToast('Sumber Mapel FPAI belum terdeteksi. Pilih dulu di dropdown Sumber Mapel FPAI.', 'error');
+    if (!silent) showToast('Sumber Mapel FPAI belum terdeteksi. Pilih dulu di dropdown Sumber Mapel FPAI.', 'error');
     return;
   }
   const cfg = getKeislamanConfig();
   const fLen = getFiqihElems().length;
   const aLen = getAdabElems().length;
-  const jenjang = getActiveClassObj().jenjang || 'VII';
+  const jenjang = JENJANG_LIST.includes(targetJenjang) ? targetJenjang : (getActiveClassObj().jenjang || 'VII');
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
   if (!Array.isArray(b.tpByJenjang[jenjang][fpaiKey])) b.tpByJenjang[jenjang][fpaiKey] = Array(10).fill('');
+  const fiqihList = getFpaiBankTPList('fiqih', jenjang);
+  const adabList = getFpaiBankTPList('adab', jenjang);
 
   if (direction === 'bank_to_umum') {
-    for (let i = 0; i < fLen && i < 10; i++) b.tpByJenjang[jenjang][fpaiKey][i] = cleanTpFragment(cfg.tpFiqih[i] || '');
-    for (let i = 0; i < aLen && (fLen + i) < 10; i++) b.tpByJenjang[jenjang][fpaiKey][fLen + i] = cleanTpFragment(cfg.tpAdab[i] || '');
-    APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
+    for (let i = 0; i < fLen && i < 10; i++) b.tpByJenjang[jenjang][fpaiKey][i] = cleanTpFragment(fiqihList[i] || '');
+    for (let i = 0; i < aLen && (fLen + i) < 10; i++) b.tpByJenjang[jenjang][fpaiKey][fLen + i] = cleanTpFragment(adabList[i] || '');
+    if (jenjang === (getActiveClassObj().jenjang || 'VII')) {
+      APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
+    }
     DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${fpaiKey}`);
-    saveState();
-    if (CURRENT_VIEW === 'tp') navigate('tp');
-    showToast(`Bank TP Fikih (TP1–TP${fLen}) & Adab (TP${fLen + 1}–TP${fLen + aLen}) disalin ke TP Umum ${getMapelDisplayName(fpaiKey)} (Jenjang ${jenjang})!`);
+    if (!silent) {
+      saveState();
+      if (CURRENT_VIEW === 'tp') navigate('tp');
+      showToast(`Bank TP Fikih (TP1–TP${fLen}) & Adab (TP${fLen + 1}–TP${fLen + aLen}) Jenjang ${jenjang} disalin ke TP Umum ${getMapelDisplayName(fpaiKey)}!`);
+    }
   } else {
     const src = b.tpByJenjang[jenjang][fpaiKey];
     let copied = 0;
     for (let i = 0; i < fLen && i < 10; i++) {
-      if (src[i] && src[i].trim()) { cfg.tpFiqih[i] = src[i].trim(); copied++; }
+      if (src[i] && src[i].trim()) {
+        cfg.tpFiqihByJenjang[jenjang][i] = src[i].trim();
+        if (jenjang === (getActiveClassObj().jenjang || 'VII')) cfg.tpFiqih[i] = src[i].trim();
+        copied++;
+      }
     }
     for (let i = 0; i < aLen && (fLen + i) < 10; i++) {
-      if (src[fLen + i] && src[fLen + i].trim()) { cfg.tpAdab[i] = src[fLen + i].trim(); copied++; }
+      if (src[fLen + i] && src[fLen + i].trim()) {
+        cfg.tpAdabByJenjang[jenjang][i] = src[fLen + i].trim();
+        if (jenjang === (getActiveClassObj().jenjang || 'VII')) cfg.tpAdab[i] = src[fLen + i].trim();
+        copied++;
+      }
     }
     DIRTY_KEYS.add('keislamanConfig');
-    saveState();
-    navigate(CURRENT_VIEW);
-    showToast(copied > 0 ? `${copied} TP dari Mapel Umum FPAI (${jenjang}) ditarik ke Bank TP Keislaman!` : `TP Umum Mapel FPAI (${jenjang}) masih kosong.`, copied > 0 ? 'success' : 'info');
+    if (!silent) {
+      saveState();
+      navigate(CURRENT_VIEW);
+      showToast(copied > 0 ? `${copied} TP dari Mapel Umum FPAI (${jenjang}) ditarik ke Bank TP Keislaman Jenjang ${jenjang}!` : `TP Umum Mapel FPAI (${jenjang}) masih kosong.`, copied > 0 ? 'success' : 'info');
+    }
   }
 }
 
@@ -3212,6 +3341,7 @@ let SELECTED_STUDENT_IDX = 0;
 let MASS_PRINT_TYPES = { cover: false, idsekolah: false, ketdiri: false, sem1: true, sem2: false, keislaman1: false, keislaman2: false, mutasi: false };
 let DASHBOARD_ACTIVE_TAB = 'overview'; // 'overview' | 'sekolah' | 'rombel' | 'mapel'
 let KEISLAMAN_ACTIVE_TAB = 'kelas'; // 'kelas' | 'input' | 'tp'
+let KEISLAMAN_FPAI_TP_JENJANG = '';
 let KEISLAMAN_PRINT_SEM = null; // null = follow active semester, or 1 / 2
 let ATTACH_KEISLAMAN_IN_RAPOR = false;
 let SHOW_KS_TTD_SEM1 = true;
@@ -3548,7 +3678,9 @@ function normalizeState(parsed) {
       classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? finalClasses : [],
       assignments: role === 'guru' ? normalizedAssignments : {},
       ekskuls: role === 'pembina_ekskul' ? assignedEkskuls : [],
-      keislamanAccess: ['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role) ? true : !!u.keislamanAccess
+      keislamanAccess: ['admin', 'walikelas', 'guru_kqt', 'guru_fiqih', 'pembina_osis'].includes(role) ? true : !!u.keislamanAccess,
+      waliCanEditSiswa: role === 'walikelas' ? (isPrivilegedWaliClass(kelas) || !!u.waliCanEditSiswa) : false,
+      waliCanEditMulok: role === 'walikelas' ? (isPrivilegedWaliClass(kelas) || !!u.waliCanEditMulok) : false
     };
   });
 
@@ -4027,6 +4159,16 @@ function collectVisibleInputsIntoState() {
           ref[lastKey] = nextV;
           if (path.startsWith('targetHafalanKlaster.ulya.')) {
             kCfg.targetHafalan[lastKey] = nextV;
+          } else if (path.startsWith('tpFiqihByJenjang.')) {
+            const fpJ = parts[1];
+            const fpI = Number(parts[2]);
+            if (fpJ === (getActiveClassObj().jenjang || 'VII')) kCfg.tpFiqih[fpI] = nextV;
+            syncSingleFpaiBankTPToUmum('fiqih', fpI, nextV, fpJ);
+          } else if (path.startsWith('tpAdabByJenjang.')) {
+            const adJ = parts[1];
+            const adI = Number(parts[2]);
+            if (adJ === (getActiveClassObj().jenjang || 'VII')) kCfg.tpAdab[adI] = nextV;
+            syncSingleFpaiBankTPToUmum('adab', adI, nextV, adJ);
           }
           bankChanged = true;
         }
@@ -4053,8 +4195,10 @@ function collectVisibleInputsIntoState() {
       if (elemChanged) DIRTY_KEYS.add('keislamanConfig');
     }
   } else if (CURRENT_VIEW === 'siswa') {
+    if (!canEditSiswaData()) return;
     const siswaEls = document.querySelectorAll('[data-siswa-id][data-siswa-key]');
     siswaEls.forEach(el => {
+      if (el.disabled) return;
       const sid = el.getAttribute('data-siswa-id');
       const key = el.getAttribute('data-siswa-key');
       if (!sid || !key) return;
@@ -5175,7 +5319,8 @@ async function pushToSupabaseModular(showNotif = false) {
         const profile = {
           niy: u.niy || '', mapels: u.mapels || [], kelas: u.kelas || '',
           classes: u.classes || [], assignments: u.assignments || {},
-          ekskuls: u.ekskuls || [], keislamanAccess: !!u.keislamanAccess
+          ekskuls: u.ekskuls || [], keislamanAccess: !!u.keislamanAccess,
+          waliCanEditSiswa: !!u.waliCanEditSiswa, waliCanEditMulok: !!u.waliCanEditMulok
         };
         try {
           await SUPABASE_CLIENT.rpc('upsert_rapor_user_secure', {
@@ -5902,11 +6047,13 @@ function calcMapelStudent(mapelKey, st, semNum = null) {
     if (!useKlasterForThis && _fpaiKey && actualKey === _fpaiKey) {
       const fLen = getFiqihElems().length;
       const aLen = getAdabElems().length;
+      const fBank = getFpaiBankTPList('fiqih', clsObj.jenjang);
+      const aBank = getFpaiBankTPList('adab', clsObj.jenjang);
       for (let fi = 0; fi < fLen && fi < 10; fi++) {
-        if (!String(tps[fi] || '').trim() && kCfg.tpFiqih[fi]) tps[fi] = kCfg.tpFiqih[fi];
+        if (!String(tps[fi] || '').trim() && fBank[fi]) tps[fi] = fBank[fi];
       }
       for (let ai = 0; ai < aLen && (fLen + ai) < 10; ai++) {
-        if (!String(tps[fLen + ai] || '').trim() && kCfg.tpAdab[ai]) tps[fLen + ai] = kCfg.tpAdab[ai];
+        if (!String(tps[fLen + ai] || '').trim() && aBank[ai]) tps[fLen + ai] = aBank[ai];
       }
     }
     const minTuntas = getKKTPMinTuntas(actualKey);
@@ -6367,6 +6514,53 @@ function calcAllRankings() {
    4. SISTEM LOGIN, HAK AKSES (RBAC), NAVIGASI SIDEBAR & ROUTER
    ========================================================================= */
 
+const PRIVILEGED_WALI_CLASS_CODES = ['VIIB', 'VIIIB', 'IXC'];
+
+function normalizeClassCode(kelasNama) {
+  let s = String(kelasNama || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  s = s.replace(/^7([A-Z0-9]*)$/, 'VII$1')
+       .replace(/^8([A-Z0-9]*)$/, 'VIII$1')
+       .replace(/^9([A-Z0-9]*)$/, 'IX$1');
+  return s;
+}
+
+function isPrivilegedWaliClass(kelasNama) {
+  const code = normalizeClassCode(kelasNama);
+  return PRIVILEGED_WALI_CLASS_CODES.includes(code);
+}
+
+function canEditSiswaData(user = CURRENT_USER) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'walikelas') {
+    return isPrivilegedWaliClass(user.kelas) || !!user.waliCanEditSiswa;
+  }
+  return false;
+}
+
+function canEditMulokMapel(user = CURRENT_USER) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'walikelas') {
+    return isPrivilegedWaliClass(user.kelas) || !!user.waliCanEditMulok;
+  }
+  return false;
+}
+
+function isMapelKeyAllowedForUser(mapelKey, user = CURRENT_USER) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'guru') {
+    const assigned = Array.isArray(user.mapels) ? user.mapels : [];
+    return assigned.includes(mapelKey);
+  }
+  if (user.role === 'walikelas' && canEditMulokMapel(user)) {
+    const mObj = MAPEL_MASTER.find(m => m.key === mapelKey);
+    return !!(mObj && mObj.group === 'mulok');
+  }
+  return false;
+}
+
 function canPrintRaporOrDocs() {
   if (!CURRENT_USER) return false;
   return ['admin', 'walikelas'].includes(CURRENT_USER.role);
@@ -6437,11 +6631,15 @@ function getAllowedNavIds() {
     return guruNav;
   }
   if (role === 'walikelas') {
-    return [
+    const waliNav = [
       'dashboard', 'siswa', 'dpl', 'kokurikuler', 'kehadiran', 'ekskul', 'keislaman', 'auditlog',
       'rekap', 'rapor1', 'rapor2', 'raporkeislaman', 'identitas', 'ketdiri', 'mutasi',
       'cover', 'label', 'bukuinduk', 'leger', 'penerimaan', 'grafik', 'cetakmasal'
     ];
+    if (canEditMulokMapel(CURRENT_USER)) {
+      waliNav.push('kktp', 'tp', 'nilai');
+    }
+    return waliNav;
   }
   if (role === 'koordinator') {
     return ['dashboard', 'dpl', 'kokurikuler'];
@@ -6453,12 +6651,21 @@ function getAllowedNavIds() {
 }
 
 function getAllowedMapels() {
-  if (!CURRENT_USER || CURRENT_USER.role !== 'guru') {
+  if (!CURRENT_USER) {
     return MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
   }
-  const assigned = Array.isArray(CURRENT_USER.mapels) ? CURRENT_USER.mapels : [];
-  const filtered = MAPEL_MASTER.filter(m => assigned.includes(m.key) && isMapelActiveInConfig(m.key));
-  return filtered.length > 0 ? filtered : [];
+  if (CURRENT_USER.role === 'guru') {
+    const assigned = Array.isArray(CURRENT_USER.mapels) ? CURRENT_USER.mapels : [];
+    const filtered = MAPEL_MASTER.filter(m => assigned.includes(m.key) && isMapelActiveInConfig(m.key));
+    return filtered.length > 0 ? filtered : [];
+  }
+  if (CURRENT_USER.role === 'walikelas') {
+    if (canEditMulokMapel(CURRENT_USER)) {
+      return MAPEL_MASTER.filter(m => m.group === 'mulok' && isMapelActiveInConfig(m.key));
+    }
+    return [];
+  }
+  return MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
 }
 
 function canAccessView(viewId) {
@@ -6543,6 +6750,13 @@ async function handleLogin(event) {
     ACTIVE_TP_MAPEL = user.mapels[0];
     ACTIVE_KKTP_MAPEL = user.mapels[0];
     ACTIVE_NILAI_MAPEL = user.mapels[0];
+  } else if (user.role === 'walikelas' && canEditMulokMapel(user)) {
+    const mulokList = MAPEL_MASTER.filter(m => m.group === 'mulok' && isMapelActiveInConfig(m.key));
+    if (mulokList.length > 0) {
+      ACTIVE_TP_MAPEL = mulokList[0].key;
+      ACTIVE_KKTP_MAPEL = mulokList[0].key;
+      ACTIVE_NILAI_MAPEL = mulokList[0].key;
+    }
   }
 
   hideLoginScreen();
@@ -7205,12 +7419,17 @@ function renderDashboard(container) {
     const pctCatatan = classStudents.length ? Math.round((catatanFilled / classStudents.length) * 100) : 0;
     const locked = isClassLocked(activeCls.nama);
     const idLabel = getIdPegawaiLabel();
+    const waliCanSiswa = canEditSiswaData(CURRENT_USER);
+    const waliCanMulok = canEditMulokMapel(CURRENT_USER);
 
     container.innerHTML = `
       <div class="space-y-5">
         <div class="aslam-hero rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div class="text-xs uppercase font-bold text-emerald-200 tracking-wider">Portal Wali Kelas • Jenjang ${escapeHtml(activeCls.jenjang)}</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs uppercase font-bold text-emerald-200 tracking-wider">Portal Wali Kelas • Jenjang ${escapeHtml(activeCls.jenjang)}</span>
+              ${(waliCanSiswa || waliCanMulok) ? `<span class="px-2 py-0.5 rounded-full aslam-gold-pill text-[10px] font-extrabold"><i class="fa-solid fa-key mr-1"></i>Akses Khusus: ${[waliCanSiswa ? 'Edit Data Siswa' : '', waliCanMulok ? 'Edit & Input Mapel Mulok' : ''].filter(Boolean).join(' + ')}</span>` : ''}
+            </div>
             <h3 class="text-xl font-extrabold mt-1">Kelas ${escapeHtml(displayActiveCls)} — ${escapeHtml(activeWali.nama)}</h3>
             <p class="text-xs text-emerald-100 mt-1">${escapeHtml(s.nama)} • Semester ${escapeHtml(p.semester)} • TP ${escapeHtml(p.tahunPelajaran)} • ${classStudents.length} Peserta Didik</p>
           </div>
@@ -7228,7 +7447,20 @@ function renderDashboard(container) {
 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div class="bg-emerald-600 text-white px-4 py-2.5 text-xs font-bold uppercase"><i class="fa-solid fa-pen-to-square mr-1.5"></i> TUPOKSI WALI KELAS</div>
               <div class="p-3 space-y-2">
-                <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</button>
+                <button onclick="navigate('siswa')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold text-left flex items-center justify-between gap-2">
+                  <span class="flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> Data Siswa ${escapeHtml(displayActiveCls)} (${classStudents.length})</span>
+                  ${waliCanSiswa ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-extrabold">EDIT</span>' : ''}
+                </button>
+                ${waliCanMulok ? `
+                  <div class="p-2 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+                    <div class="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider"><i class="fa-solid fa-star text-amber-600 mr-1"></i>Akses Mapel Muatan Lokal</div>
+                    <button onclick="navigate('nilai')" class="w-full py-2 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold text-left flex items-center gap-2"><i class="fa-solid fa-book-open w-4"></i> Input Nilai Mapel Mulok</button>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button onclick="navigate('tp')" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold text-center"><i class="fa-solid fa-bullseye mr-1"></i>Edit TP</button>
+                      <button onclick="openMulokManagerModal()" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-amber-300 text-[11px] font-bold text-center"><i class="fa-solid fa-sliders mr-1"></i>Atur Mulok</button>
+                    </div>
+                  </div>
+                ` : ''}
                 <button onclick="navigate('kehadiran')" class="w-full py-2 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4"></i> Kehadiran & Catatan</button>
                 <button onclick="navigate('ekskul')" class="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-medal w-4"></i> Ekstrakurikuler (TP & Nilai)</button>
                 <button onclick="navigate('auditlog')" class="w-full py-2 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold text-left flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4"></i> Riwayat Perubahan Nilai</button>
@@ -7866,19 +8098,33 @@ function updateSekolah(key, val) {
   saveState();
 }
 function updatePeriodik(key, val) { APP_STATE.periodik[key] = val; DIRTY_KEYS.add('periodik'); saveState(); }
-function updateMapelCfg(key, val) {
+function updateMapelCfg(key, val, fromMulokModal = false) {
+  const isMulokField = /^mulok\d+(Active|Name|Short)$/.test(String(key || ''));
+  if (!CURRENT_USER || (CURRENT_USER.role !== 'admin' && !(isMulokField && canEditMulokMapel()))) {
+    showToast('Akses ditolak! Pengaturan mapel ini khusus Admin.', 'error');
+    return;
+  }
   APP_STATE.mapelConfig[key] = typeof val === 'string' ? val.trim() : val;
   DIRTY_KEYS.add('mapelConfig');
-  DASHBOARD_ACTIVE_TAB = 'mapel';
   saveState();
-  navigate('dashboard');
+  if (fromMulokModal) {
+    openMulokManagerModal();
+    if (['tp', 'kktp', 'nilai', 'dashboard'].includes(CURRENT_VIEW)) navigate(CURRENT_VIEW);
+  } else {
+    DASHBOARD_ACTIVE_TAB = 'mapel';
+    navigate('dashboard');
+  }
 }
 
-function addExtraMulok() {
+function addExtraMulok(fromMulokModal = false) {
+  if (!canEditMulokMapel()) {
+    showToast('Akses ditolak! Menambah Mapel Muatan Lokal khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
+    return;
+  }
   if (!APP_STATE.mapelConfig) APP_STATE.mapelConfig = {};
   if (!Array.isArray(APP_STATE.mapelConfig.extraMuloks)) APP_STATE.mapelConfig.extraMuloks = [];
-  const nameEl = document.getElementById('new-mulok-name');
-  const shortEl = document.getElementById('new-mulok-short');
+  const nameEl = document.getElementById(fromMulokModal ? 'modal-new-mulok-name' : 'new-mulok-name');
+  const shortEl = document.getElementById(fromMulokModal ? 'modal-new-mulok-short' : 'new-mulok-short');
   const list = APP_STATE.mapelConfig.extraMuloks;
 
   const existingKeys = new Set(MAPEL_MASTER.map(m => m.key));
@@ -7909,11 +8155,20 @@ function addExtraMulok() {
   DIRTY_KEYS.add(`kktp.${newKey}`);
   ['1', '2'].forEach(sk => JENJANG_LIST.forEach(j => DIRTY_KEYS.add(`sem.${sk}.tp.${j}.${newKey}`)));
   saveState();
-  navigate('dashboard');
+  if (fromMulokModal) {
+    openMulokManagerModal();
+    if (['tp', 'kktp', 'nilai', 'dashboard'].includes(CURRENT_VIEW)) navigate(CURRENT_VIEW);
+  } else {
+    navigate('dashboard');
+  }
   showToast(`Mapel Mulok "${finalName}" berhasil ditambahkan dan langsung aktif di seluruh menu!`);
 }
 
-function updateExtraMulok(mapelKey, field, val) {
+function updateExtraMulok(mapelKey, field, val, fromMulokModal = false) {
+  if (!canEditMulokMapel()) {
+    showToast('Akses ditolak!', 'error');
+    return;
+  }
   if (!APP_STATE.mapelConfig || !Array.isArray(APP_STATE.mapelConfig.extraMuloks)) return;
   const idx = APP_STATE.mapelConfig.extraMuloks.findIndex(x => x && x.key === mapelKey);
   if (idx < 0) return;
@@ -7930,10 +8185,19 @@ function updateExtraMulok(mapelKey, field, val) {
   ensureExtraMulokDataStructures(mapelKey);
   DIRTY_KEYS.add('mapelConfig');
   saveState();
-  navigate('dashboard');
+  if (fromMulokModal) {
+    openMulokManagerModal();
+    if (['tp', 'kktp', 'nilai', 'dashboard'].includes(CURRENT_VIEW)) navigate(CURRENT_VIEW);
+  } else {
+    navigate('dashboard');
+  }
 }
 
-function confirmDeleteExtraMulok(mapelKey) {
+function confirmDeleteExtraMulok(mapelKey, fromMulokModal = false) {
+  if (!canEditMulokMapel()) {
+    showToast('Akses ditolak!', 'error');
+    return;
+  }
   const found = findExtraMulok(mapelKey);
   if (!found) return;
   const mName = getMapelDisplayName(mapelKey);
@@ -7956,12 +8220,16 @@ function confirmDeleteExtraMulok(mapelKey) {
       <p>Apakah Anda yakin ingin menghapus Mapel Mulok <strong>${escapeHtml(mName)}</strong>?</p>
       ${filledScoreCount > 0 ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i> Ditemukan ${filledScoreCount} data nilai siswa pada mapel ini (Sem 1/2). Menghapus mapel akan menghilangkan tampilannya dari TP, Nilai, Leger, dan Rapor.</div>` : `<p class="text-slate-500">Belum ada nilai siswa yang terisi pada mapel ini.</p>`}
     </div>`,
-    `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Batal</button>
-     <button type="button" onclick="doDeleteExtraMulok('${mapelKey}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Hapus Mapel</button>`
+    `<button type="button" onclick="${fromMulokModal ? 'openMulokManagerModal()' : 'closeModal()'}" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Batal</button>
+     <button type="button" onclick="doDeleteExtraMulok('${mapelKey}', ${fromMulokModal ? 'true' : 'false'})" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Hapus Mapel</button>`
   );
 }
 
-function doDeleteExtraMulok(mapelKey) {
+function doDeleteExtraMulok(mapelKey, fromMulokModal = false) {
+  if (!canEditMulokMapel()) {
+    showToast('Akses ditolak!', 'error');
+    return;
+  }
   if (!APP_STATE.mapelConfig || !Array.isArray(APP_STATE.mapelConfig.extraMuloks)) return;
   const mName = getMapelDisplayName(mapelKey);
   APP_STATE.mapelConfig.extraMuloks = APP_STATE.mapelConfig.extraMuloks.filter(x => x && x.key !== mapelKey);
@@ -7983,16 +8251,108 @@ function doDeleteExtraMulok(mapelKey) {
       DIRTY_KEYS.add('keislamanConfig');
     }
   }
-  if (ACTIVE_TP_MAPEL === mapelKey) ACTIVE_TP_MAPEL = 'agama_islam';
-  if (ACTIVE_NILAI_MAPEL === mapelKey) ACTIVE_NILAI_MAPEL = 'agama_islam';
-  if (ACTIVE_KKTP_MAPEL === mapelKey) ACTIVE_KKTP_MAPEL = 'agama_islam';
+  if (ACTIVE_TP_MAPEL === mapelKey) ACTIVE_TP_MAPEL = 'mulok1';
+  if (ACTIVE_NILAI_MAPEL === mapelKey) ACTIVE_NILAI_MAPEL = 'mulok1';
+  if (ACTIVE_KKTP_MAPEL === mapelKey) ACTIVE_KKTP_MAPEL = 'mulok1';
 
   DIRTY_KEYS.add('mapelConfig');
   DIRTY_KEYS.add('users');
   saveState();
-  closeModal();
-  navigate('dashboard');
+  if (fromMulokModal) {
+    openMulokManagerModal();
+    if (['tp', 'kktp', 'nilai', 'dashboard'].includes(CURRENT_VIEW)) navigate(CURRENT_VIEW);
+  } else {
+    closeModal();
+    navigate('dashboard');
+  }
   showToast(`Mapel Mulok "${mName}" berhasil dihapus.`, 'info');
+}
+
+function openMulokManagerModal() {
+  if (!canEditMulokMapel()) {
+    showToast('Akses ditolak! Pengaturan Mapel Muatan Lokal khusus Admin dan Wali Kelas VII-B, VIII-B, serta IX-C.', 'error');
+    return;
+  }
+  const cfg = APP_STATE.mapelConfig || {};
+  const baseRows = [
+    { key: 'mulok1', activeKey: 'mulok1Active', nameKey: 'mulok1Name', shortKey: 'mulok1Short', slot: 'Mulok 1', defName: 'Bahasa Jawa', isActive: !!cfg.mulok1Active },
+    { key: 'mulok2', activeKey: 'mulok2Active', nameKey: 'mulok2Name', shortKey: 'mulok2Short', slot: 'Mulok 2', defName: 'Muatan Lokal 2', isActive: !!cfg.mulok2Active },
+    { key: 'mulok3', activeKey: 'mulok3Active', nameKey: 'mulok3Name', shortKey: 'mulok3Short', slot: 'Mulok 3', defName: 'Muatan Lokal 3', isActive: !!cfg.mulok3Active }
+  ];
+  const bodyHtml = `
+    <div class="space-y-3 text-xs">
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+        <div class="font-bold"><i class="fa-solid fa-star text-amber-600 mr-1"></i> Pengaturan Khusus Mata Pelajaran Muatan Lokal</div>
+        <p class="text-[11px] text-amber-900 mt-0.5">Centang <strong>Aktif</strong>, ubah nama Mapel Mulok, atau tambahkan Mapel Mulok baru. Perubahan otomatis tersambung ke <strong>TP, KKTP, Input Nilai, Leger, dan Rapor</strong>.</p>
+      </div>
+      <datalist id="modal-mulok-saran">
+        <option value="Bahasa Sunda"></option>
+        <option value="Bahasa Jawa"></option>
+        <option value="Kecakapan Al-Qur'an Terpadu"></option>
+        <option value="Fikih Praktis dan Adab Islami"></option>
+        <option value="Baca Tulis Al-Qur'an (BTQ)"></option>
+        <option value="Bahasa Arab"></option>
+        <option value="Pendidikan Lingkungan Hidup"></option>
+      </datalist>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2 text-center w-12">Aktif</th>
+              <th class="p-2 text-left w-24">Slot</th>
+              <th class="p-2 text-left">Nama Mapel Muatan Lokal</th>
+              <th class="p-2 text-left w-32">Singkatan</th>
+              <th class="p-2 text-center w-12">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${baseRows.map(row => {
+              const curName = String(cfg[row.nameKey] || '');
+              const curShort = String(cfg[row.shortKey] || '');
+              const autoPrev = getMapelShortLabel(row.key, curName || row.defName, row.slot);
+              return `
+                <tr class="border-b border-slate-100 ${row.isActive ? 'bg-white' : 'bg-slate-50 opacity-75'}">
+                  <td class="p-2 text-center"><input type="checkbox" ${row.isActive ? 'checked' : ''} onchange="updateMapelCfg('${row.activeKey}', this.checked, true)" class="w-4 h-4 rounded accent-emerald-700 cursor-pointer"></td>
+                  <td class="p-2 font-bold text-slate-700">${row.slot}</td>
+                  <td class="p-1.5"><input type="text" list="modal-mulok-saran" value="${escapeHtml(curName)}" ${!row.isActive ? 'disabled' : ''} onchange="updateMapelCfg('${row.nameKey}', this.value, true)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-medium disabled:bg-slate-100"></td>
+                  <td class="p-1.5"><input type="text" value="${escapeHtml(curShort)}" ${!row.isActive ? 'disabled' : ''} placeholder="${escapeHtml(autoPrev)}" onchange="updateMapelCfg('${row.shortKey}', this.value, true)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-emerald-900 disabled:bg-slate-100"></td>
+                  <td class="p-1.5 text-center text-slate-300">&mdash;</td>
+                </tr>
+              `;
+            }).join('')}
+            ${getExtraMuloksList(cfg).map((ex, idx) => {
+              const mulokNo = 4 + idx;
+              const curName = String(ex.name || '');
+              const curShort = String(ex.short || '');
+              const isAct = !!ex.active;
+              const autoPrev = getMapelShortLabel(ex.key, curName || `Muatan Lokal ${mulokNo}`, `Mulok ${mulokNo}`);
+              return `
+                <tr class="border-b border-slate-100 ${isAct ? 'bg-emerald-50/40' : 'bg-slate-50 opacity-75'}">
+                  <td class="p-2 text-center"><input type="checkbox" ${isAct ? 'checked' : ''} onchange="updateExtraMulok('${ex.key}', 'active', this.checked, true)" class="w-4 h-4 rounded accent-emerald-700 cursor-pointer"></td>
+                  <td class="p-2 font-bold text-emerald-800">Mulok ${mulokNo}</td>
+                  <td class="p-1.5"><input type="text" list="modal-mulok-saran" value="${escapeHtml(curName)}" ${!isAct ? 'disabled' : ''} onchange="updateExtraMulok('${ex.key}', 'name', this.value, true)" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 font-medium disabled:bg-slate-100"></td>
+                  <td class="p-1.5"><input type="text" value="${escapeHtml(curShort)}" ${!isAct ? 'disabled' : ''} placeholder="${escapeHtml(autoPrev)}" onchange="updateExtraMulok('${ex.key}', 'short', this.value, true)" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 font-bold text-emerald-900 disabled:bg-slate-100"></td>
+                  <td class="p-1.5 text-center"><button type="button" onclick="confirmDeleteExtraMulok('${ex.key}', true)" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash-can"></i></button></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+        <input id="modal-new-mulok-name" type="text" list="modal-mulok-saran" onkeydown="if(event.key==='Enter'){event.preventDefault();addExtraMulok(true);}" placeholder="Tambah nama Mapel Mulok baru..." class="flex-1 min-w-[180px] border border-emerald-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-medium">
+        <input id="modal-new-mulok-short" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addExtraMulok(true);}" placeholder="Singkatan" class="w-28 border border-emerald-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+        <button type="button" onclick="addExtraMulok(true)" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i>Tambah Mulok</button>
+      </div>
+    </div>
+  `;
+  openModal(
+    'Pengaturan Mapel Muatan Lokal (Mulok)',
+    bodyHtml,
+    `<button type="button" onclick="closeModal(); navigate('tp');" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"><i class="fa-solid fa-bullseye mr-1"></i>Edit TP Mulok</button>
+     <button type="button" onclick="closeModal(); navigate('nilai');" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"><i class="fa-solid fa-book-open mr-1"></i>Input Nilai Mulok</button>
+     <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Selesai</button>`
+  );
 }
 
 function updateActiveClassWali(key, val) {
@@ -8353,6 +8713,8 @@ function renderUserManagement(container) {
                         ? `<div class="flex flex-wrap items-center gap-1.5">
                              <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-bold"><i class="fa-solid fa-lock text-[9px]"></i> Kelas ${escapeHtml(formatKelasDisplayLabel(u.kelas || '-'))}</span>
                              ${u.niy ? `<span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-lg font-mono font-semibold">NIY: ${escapeHtml(u.niy)}</span>` : '<span class="text-[10px] text-slate-400 italic">NIY belum diisi</span>'}
+                             ${canEditSiswaData(u) ? `<span class="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-user-pen text-[9px]"></i> Edit Data Siswa</span>` : ''}
+                             ${canEditMulokMapel(u) ? `<span class="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-book-open text-[9px]"></i> Edit &amp; Input Mulok</span>` : ''}
                            </div>`
                         : u.role === 'pembina_ekskul'
                           ? `<div>${u.ekskuls && u.ekskuls.length ? u.ekskuls.map(ei => `<span class="inline-block bg-teal-50 border border-teal-200 text-teal-800 px-1.5 py-0.5 rounded mr-1 mb-0.5 font-semibold">${escapeHtml(APP_STATE.ekskulNames[ei] || ('Ekstra '+(ei+1)))}</span>`).join('') : '<span class="text-teal-700 font-semibold">Semua Ekstrakurikuler</span>'}</div>
@@ -8556,10 +8918,22 @@ function toggleUserModalRoleFields(role) {
 
 function syncWaliModalNIYFromClass(kelasNama) {
   const niyInput = document.getElementById('um_niy');
-  if (!niyInput) return;
-  const cls = getClassesList().find(c => c.nama === kelasNama);
-  if (cls && cls.waliNip && !niyInput.value.trim()) {
-    niyInput.value = cls.waliNip;
+  if (niyInput) {
+    const cls = getClassesList().find(c => c.nama === kelasNama);
+    if (cls && cls.waliNip && !niyInput.value.trim()) {
+      niyInput.value = cls.waliNip;
+    }
+  }
+  const isPriv = isPrivilegedWaliClass(kelasNama);
+  const cbSiswa = document.getElementById('um_wali_edit_siswa');
+  const cbMulok = document.getElementById('um_wali_edit_mulok');
+  const noteEl = document.getElementById('um_wali_priv_note');
+  if (cbSiswa && isPriv) cbSiswa.checked = true;
+  if (cbMulok && isPriv) cbMulok.checked = true;
+  if (noteEl) {
+    noteEl.innerHTML = isPriv
+      ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Kelas Prioritas (VII-B / VIII-B / IX-C):</strong> Akses <em>Edit Data Siswa</em> &amp; <em>Edit/Input Mapel Muatan Lokal</em> aktif otomatis.'
+      : '<i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>Secara bawaan, Wali Kelas selain VII-B, VIII-B, &amp; IX-C bersifat hanya-baca pada Data Siswa dan tidak menginput Mapel Mulok (kecuali dicentang manual oleh Admin).';
   }
 }
 
@@ -8627,6 +9001,23 @@ function openUserModal(userId = null) {
           <div>
             <label class="block font-bold text-indigo-700 mb-1"><i class="fa-solid fa-id-badge mr-1"></i> Nomor Induk Yayasan (NIY) / NIP:</label>
             <input id="um_niy" type="text" value="${escapeHtml(initNIY)}" placeholder="Masukkan NIY atau NIP Wali Kelas..." class="w-full border border-indigo-300 bg-indigo-50/30 rounded-lg px-3 py-2 font-mono font-semibold text-slate-800">
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <div id="um_wali_priv_note" class="text-[11px] text-slate-700">
+            ${isPrivilegedWaliClass(u.kelas || getActiveClassName())
+              ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Kelas Prioritas (VII-B / VIII-B / IX-C):</strong> Akses <em>Edit Data Siswa</em> &amp; <em>Edit/Input Mapel Muatan Lokal</em> aktif otomatis.'
+              : '<i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>Secara bawaan, Wali Kelas selain VII-B, VIII-B, &amp; IX-C bersifat hanya-baca pada Data Siswa dan tidak menginput Mapel Mulok (kecuali dicentang manual oleh Admin).'}
+          </div>
+          <div class="flex flex-wrap gap-4 pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-blue-900">
+              <input id="um_wali_edit_siswa" type="checkbox" ${(isPrivilegedWaliClass(u.kelas || getActiveClassName()) || !!u.waliCanEditSiswa) ? 'checked' : ''} class="rounded accent-blue-600">
+              <span>Akses Edit Data Siswa (Tambah / Edit / Import / Hapus)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-amber-900">
+              <input id="um_wali_edit_mulok" type="checkbox" ${(isPrivilegedWaliClass(u.kelas || getActiveClassName()) || !!u.waliCanEditMulok) ? 'checked' : ''} class="rounded accent-amber-600">
+              <span>Akses Edit &amp; Input Mapel Muatan Lokal</span>
+            </label>
           </div>
         </div>
         <p class="text-[11px] text-slate-500">Nomor Induk Yayasan (NIY) dan Nama Wali Kelas ini akan otomatis tersinkron ke kelas terkait serta dicantumkan pada lembar tanda tangan Cetak Rapor.</p>
@@ -8763,6 +9154,11 @@ async function saveUserModal(id, isEdit) {
     ? true
     : (role === 'guru' && keislamanCb ? !!keislamanCb.checked : false);
 
+  const waliEditSiswaCb = document.getElementById('um_wali_edit_siswa');
+  const waliEditMulokCb = document.getElementById('um_wali_edit_mulok');
+  const waliCanEditSiswa = role === 'walikelas' ? (isPrivilegedWaliClass(kelas) || !!(waliEditSiswaCb && waliEditSiswaCb.checked)) : false;
+  const waliCanEditMulok = role === 'walikelas' ? (isPrivilegedWaliClass(kelas) || !!(waliEditMulokCb && waliEditMulokCb.checked)) : false;
+
   const obj = {
     id, nama, role, username, password,
     niy: role === 'walikelas' ? niy : '',
@@ -8771,7 +9167,9 @@ async function saveUserModal(id, isEdit) {
     classes: (role === 'guru' || role === 'koordinator' || role === 'pembina_ekskul') ? classes : [],
     assignments: role === 'guru' ? assignments : {},
     ekskuls: role === 'pembina_ekskul' ? ekskuls : [],
-    keislamanAccess
+    keislamanAccess,
+    waliCanEditSiswa,
+    waliCanEditMulok
   };
 
   if (role === 'walikelas' && kelas) {
@@ -8945,8 +9343,8 @@ async function executeBulkAction(targetType, scope) {
   const b = getSemesterBundle(sKey);
 
   if (targetType === 'siswa') {
-    if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
-      showToast('Akses ditolak! Menghapus data siswa hanya untuk Admin.', 'error');
+    if (!canEditSiswaData()) {
+      showToast('Akses ditolak! Menghapus data siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
       return;
     }
     // Penghapusan hanya berlaku pada daftar Data Siswa saja, data pada menu lain tetap dipertahankan
@@ -9037,18 +9435,24 @@ function renderDataSiswa(container) {
   const classStudents = getActiveClassStudents();
   const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
   const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+  const canEditSiswa = canEditSiswaData();
+  const disEditAttr = canEditSiswa ? '' : 'disabled';
 
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Data Induk Siswa — Jenjang ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(displayActiveCls)} (${classStudents.length} Peserta Didik)</h3>
-          <p class="text-xs text-slate-500">Import Excel otomatis <strong>memperbarui semua kolom terisi &amp; melengkapi kolom kosong</strong> pada siswa yang sudah ada (anti-duplikat) sambil mempertahankan ID nilai siswa.</p>
+          <p class="text-xs text-slate-500">${canEditSiswa
+            ? 'Import Excel otomatis <strong>memperbarui semua kolom terisi &amp; melengkapi kolom kosong</strong> pada siswa yang sudah ada (anti-duplikat) sambil mempertahankan ID nilai siswa.'
+            : 'Mode <strong>Hanya Baca</strong> — pengeditan data siswa khusus <strong>Admin</strong> dan <strong>Wali Kelas VII-B, VIII-B, serta IX-C</strong>.'}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${renderSearchFilterBar('Cari nama, NIS, atau NISN...')}
           ${isAdmin ? `
             <button onclick="openClassModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"><i class="fa-solid fa-layer-group"></i> Tambah Rombel</button>
+          ` : ''}
+          ${canEditSiswa ? `
             <button onclick="openStudentModal()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-user-plus"></i> Tambah Siswa
             </button>
@@ -9059,23 +9463,26 @@ function renderDataSiswa(container) {
           ${canExportSensitiveData() ? `<button onclick="exportSiswaExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-file-excel"></i> Export
           </button>` : ''}
-          ${isAdmin ? `
+          ${canEditSiswa ? `
             <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-file-import"></i> Import
               <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importSiswaExcel(event)">
             </label>
-          ` : `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-[11px] font-semibold"><i class="fa-solid fa-lock text-slate-400"></i> Tambah & Hapus Siswa: Khusus Admin</span>`}
+          ` : `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold"><i class="fa-solid fa-lock text-amber-600"></i> Mode Hanya Baca (Edit Khusus Admin &amp; Wali VII-B/VIII-B/IX-C)</span>`}
         </div>
       </div>
 
-      ${isAdmin ? renderBulkActionToolbar('siswa', 'Siswa', classStudents.length) : ''}
+      ${canEditSiswa ? renderBulkActionToolbar('siswa', 'Siswa', classStudents.length) : ''}
 
       <div class="pt-2 border-t border-slate-100">
         ${isWali ? `
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-            <i class="fa-solid fa-lock text-emerald-600"></i>
-            <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(displayActiveCls)}</span>
-            <span class="text-[11px] font-normal text-emerald-700">(Wali Kelas: ${escapeHtml(activeCls.waliNama || '-')})</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              <i class="fa-solid fa-lock text-emerald-600"></i>
+              <span>Jenjang Kelas ${escapeHtml(activeCls.jenjang)} • Rombel ${escapeHtml(displayActiveCls)}</span>
+              <span class="text-[11px] font-normal text-emerald-700">(Wali Kelas: ${escapeHtml(activeCls.waliNama || '-')})</span>
+            </div>
+            ${canEditSiswa ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-extrabold"><i class="fa-solid fa-user-pen text-blue-600"></i>Akses Khusus Wali Kelas: Edit, Tambah, Import &amp; Hapus Siswa Aktif</span>` : ''}
           </div>
         ` : `
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -9109,7 +9516,7 @@ function renderDataSiswa(container) {
           </div>
         `}
       </div>
-      ${renderSaveActionBar('Data Siswa')}
+      ${canEditSiswa ? renderSaveActionBar('Data Siswa') : ''}
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -9117,11 +9524,11 @@ function renderDataSiswa(container) {
         <table class="excel-table w-full text-xs border-collapse">
           <thead>
             <tr class="bg-slate-800 text-white">
-              ${isAdmin ? `<th class="p-2 border border-slate-700 text-center w-9">
+              ${canEditSiswa ? `<th class="p-2 border border-slate-700 text-center w-9">
                 <input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" title="Pilih Semua Siswa" class="rounded accent-rose-500 cursor-pointer">
               </th>` : ''}
               <th class="p-2 border border-slate-700 text-center w-10">No</th>
-              <th class="p-2 border border-slate-700 text-center w-20">Aksi</th>
+              ${canEditSiswa ? `<th class="p-2 border border-slate-700 text-center w-20">Aksi</th>` : ''}
               ${SISWA_COLUMNS.map(c => `<th class="p-2 border border-slate-700 whitespace-nowrap ${c.key === 'agama' ? 'bg-emerald-700' : ''}">${c.label}</th>`).join('')}
             </tr>
           </thead>
@@ -9131,18 +9538,18 @@ function renderDataSiswa(container) {
               const isChecked = SELECTED_ROW_IDS.has(st.id);
               return `
               <tr data-search="${escapeHtml(searchKey)}" class="hover:bg-blue-50/50 border-b border-slate-200 ${isChecked ? 'bg-rose-50/60' : ''}">
-                ${isAdmin ? `<td class="p-1.5 border border-slate-200 text-center bg-slate-50">
+                ${canEditSiswa ? `<td class="p-1.5 border border-slate-200 text-center bg-slate-50">
                   <input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${st.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${st.id}', this.checked)">
                 </td>` : ''}
                 <td class="p-1.5 border border-slate-200 text-center font-bold bg-slate-50">${idx + 1}</td>
-                <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
+                ${canEditSiswa ? `<td class="p-1.5 border border-slate-200 text-center whitespace-nowrap">
                   <button onclick="openStudentModal('${st.id}')" title="Edit Detail" class="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg"><i class="fa-solid fa-pen"></i></button>
-                  ${isAdmin ? `<button onclick="confirmDeleteStudent('${st.id}')" title="Hapus" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg"><i class="fa-solid fa-trash"></i></button>` : ''}
-                </td>
+                  <button onclick="confirmDeleteStudent('${st.id}')" title="Hapus" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                </td>` : ''}
                 ${SISWA_COLUMNS.map(c => {
                   if (c.key === 'kelas') {
                     return `<td class="p-1 border border-slate-200 min-w-[95px]">
-                      ${isWali
+                      ${(isWali || !canEditSiswa)
                         ? `<div class="px-2 py-1 text-center font-bold text-emerald-800 bg-emerald-50 rounded">${escapeHtml(formatKelasDisplayLabel(st.kelas))}</div>`
                         : `<select onchange="updateSiswaField('${st.id}','kelas',this.value); navigate('siswa');" class="excel-input bg-indigo-50/60 font-bold text-indigo-900">
                             ${buildClassOptionsHTML(st.kelas)}
@@ -9151,14 +9558,14 @@ function renderDataSiswa(container) {
                   }
                   if (c.key === 'agama') {
                     return `<td class="p-1 border border-slate-200 min-w-[100px]">
-                      <select onchange="updateSiswaField('${st.id}','agama',this.value)" class="excel-input bg-emerald-50/60 font-semibold text-emerald-900">
+                      <select ${disEditAttr} onchange="updateSiswaField('${st.id}','agama',this.value)" class="excel-input bg-emerald-50/60 font-semibold text-emerald-900">
                         ${AGAMA_LIST.map(ag => `<option value="${ag}" ${st.agama === ag ? 'selected' : ''}>${ag}</option>`).join('')}
                       </select>
                     </td>`;
                   }
                   if (c.key === 'jk') {
                     return `<td class="p-1 border border-slate-200 min-w-[60px]">
-                      <select onchange="updateSiswaField('${st.id}','jk',this.value)" class="excel-input text-center font-semibold">
+                      <select ${disEditAttr} onchange="updateSiswaField('${st.id}','jk',this.value)" class="excel-input text-center font-semibold">
                         <option value="L" ${st.jk === 'L' ? 'selected' : ''}>L</option>
                         <option value="P" ${st.jk === 'P' ? 'selected' : ''}>P</option>
                       </select>
@@ -9167,7 +9574,7 @@ function renderDataSiswa(container) {
                   const type = c.key === 'tanggalLahir' ? 'date' : 'text';
                   const minW = c.key === 'nama' ? 'min-w-[180px]' : (c.key === 'nisn' || c.key === 'tanggalLahir' ? 'min-w-[120px]' : 'min-w-[95px]');
                   return `<td class="p-1 border border-slate-200 ${minW}">
-                    <input type="${type}" data-siswa-id="${st.id}" data-siswa-key="${c.key}" value="${escapeHtml(st[c.key] || '')}" oninput="markUnsaved()" onchange="updateSiswaField('${st.id}','${c.key}',this.value)" class="excel-input">
+                    <input type="${type}" ${disEditAttr} data-siswa-id="${st.id}" data-siswa-key="${c.key}" value="${escapeHtml(st[c.key] || '')}" oninput="markUnsaved()" onchange="updateSiswaField('${st.id}','${c.key}',this.value)" class="excel-input">
                   </td>`;
                 }).join('')}
               </tr>
@@ -9205,8 +9612,16 @@ function syncStudentJenjangDefaults(st, oldKelas, newKelas) {
 }
 
 function updateSiswaField(id, key, val) {
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Edit Data Siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
+    return;
+  }
   const st = APP_STATE.students.find(s => s.id === id);
   if (!st) return;
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas' && (st.kelas !== getActiveClassName() || key === 'kelas')) {
+    showToast('Wali Kelas hanya dapat mengedit data siswa pada rombel tugasnya.', 'error');
+    return;
+  }
   const oldKelas = st.kelas;
   st[key] = typeof val === 'string' ? val.trim() : val;
   if (key === 'kelas') syncStudentJenjangDefaults(st, oldKelas, st[key]);
@@ -9218,9 +9633,8 @@ function updateSiswaField(id, key, val) {
 }
 
 function openStudentModal(studentId = null) {
-  const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
-  if (!studentId && !isAdmin) {
-    showToast('Akses ditolak! Menambah data siswa baru hanya dapat dilakukan oleh Admin.', 'error');
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Edit & Tambah Data Siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
     return;
   }
   const existing = studentId ? APP_STATE.students.find(s => s.id === studentId) : null;
@@ -9275,6 +9689,10 @@ function openStudentModal(studentId = null) {
 }
 
 function saveStudentModal(id, isEdit) {
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Edit Data Siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
+    return;
+  }
   const obj = { id };
   SISWA_COLUMNS.forEach(c => {
     const el = document.getElementById('mf_' + c.key);
@@ -9297,8 +9715,8 @@ function saveStudentModal(id, isEdit) {
       syncStudentJenjangDefaults(obj, oldKelas, obj.kelas);
     }
   } else {
-    if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
-      showToast('Akses ditolak! Menambah data siswa baru hanya untuk Admin.', 'error');
+    if (!canEditSiswaData()) {
+      showToast('Akses ditolak! Menambah data siswa baru khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
       return;
     }
     APP_STATE.students.push(obj);
@@ -9311,12 +9729,16 @@ function saveStudentModal(id, isEdit) {
 }
 
 function confirmDeleteStudent(id) {
-  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
-    showToast('Akses ditolak! Menghapus data siswa hanya untuk Admin.', 'error');
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Menghapus data siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
     return;
   }
   const st = APP_STATE.students.find(s => s.id === id);
   if (!st) return;
+  if (CURRENT_USER && CURRENT_USER.role === 'walikelas' && st.kelas !== getActiveClassName()) {
+    showToast('Wali Kelas hanya dapat menghapus siswa pada kelas tugasnya.', 'error');
+    return;
+  }
   openModal(
     'Hapus Siswa (Menu Data Siswa)',
     `<p class="text-xs">Yakin ingin menghapus <strong>${escapeHtml(st.nama)}</strong> dari daftar <strong>Data Siswa</strong>? Data pada menu lainnya tetap aman dan tidak ikut dihapus.</p>`,
@@ -9326,8 +9748,13 @@ function confirmDeleteStudent(id) {
 }
 
 async function doDeleteStudent(id) {
-  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
-    showToast('Akses ditolak! Menghapus data siswa hanya untuk Admin.', 'error');
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Menghapus data siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
+    return;
+  }
+  const stDel = APP_STATE.students.find(s => s.id === id);
+  if (stDel && CURRENT_USER && CURRENT_USER.role === 'walikelas' && stDel.kelas !== getActiveClassName()) {
+    showToast('Wali Kelas hanya dapat menghapus siswa pada kelas tugasnya.', 'error');
     return;
   }
   APP_STATE.students = APP_STATE.students.filter(s => s.id !== id);
@@ -9419,8 +9846,8 @@ function findMatchingExistingStudent(incoming, classStudents, rowOrderIdx) {
 }
 
 function importSiswaExcel(event) {
-  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
-    showToast('Akses ditolak! Import & input data siswa hanya untuk Admin.', 'error');
+  if (!canEditSiswaData()) {
+    showToast('Akses ditolak! Import & input data siswa khusus Admin & Wali Kelas VII-B, VIII-B, IX-C.', 'error');
     if (event && event.target) event.target.value = '';
     return;
   }
@@ -9550,8 +9977,12 @@ function importSiswaExcel(event) {
    ========================================================================= */
 function renderDataTP(container) {
   const allowedMapels = getAllowedMapels();
+  const isWaliMulok = CURRENT_USER && CURRENT_USER.role === 'walikelas' && canEditMulokMapel();
   if (!allowedMapels.length) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200 space-y-3">
+      <div>${isWaliMulok ? 'Belum ada Mata Pelajaran Muatan Lokal yang diaktifkan.' : 'Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.'}</div>
+      ${isWaliMulok ? `<button type="button" onclick="openMulokManagerModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"><i class="fa-solid fa-sliders mr-1"></i> Aktifkan / Tambah Mapel Muatan Lokal</button>` : ''}
+    </div>`;
     return;
   }
   if (!allowedMapels.some(m => m.key === ACTIVE_TP_MAPEL)) {
@@ -9587,6 +10018,10 @@ function renderDataTP(container) {
             <i class="fa-solid fa-broom"></i> Hapus Semua TP (Admin)
           </button>
           ` : ''}
+          ${isWaliMulok ? `
+          <button type="button" onclick="openMulokManagerModal()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-sliders"></i> Atur Daftar Mulok
+          </button>` : ''}
           <button type="button" onclick="ACTIVE_NILAI_MAPEL='${ACTIVE_TP_MAPEL}'; navigate('nilai');" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-right"></i> Input Nilai
           </button>
@@ -9715,6 +10150,10 @@ function updateTPBulkUI() {
 }
 
 async function deleteSelectedTPs(mapelKey, jenjang) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin menghapus TP mata pelajaran ini.', 'error');
+    return;
+  }
   if (SELECTED_TP_INDICES.size === 0) return;
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
@@ -9737,6 +10176,10 @@ async function deleteSelectedTPs(mapelKey, jenjang) {
 }
 
 async function clearSingleTP(mapelKey, idx) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin menghapus TP mata pelajaran ini.', 'error');
+    return;
+  }
   const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
@@ -9768,6 +10211,10 @@ function confirmClearAllTP(mapelKey, jenjang) {
 }
 
 async function doClearAllTP(mapelKey, jenjang) {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Akses ditolak! Fitur hapus semua hanya untuk Admin.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
@@ -9786,6 +10233,10 @@ async function doClearAllTP(mapelKey, jenjang) {
 }
 
 function copyTPFromJenjang(mapelKey, fromJenjang, toJenjang) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin menyalin TP mata pelajaran ini.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   const src = getTPListForJenjang(mapelKey, fromJenjang);
@@ -9797,12 +10248,15 @@ function copyTPFromJenjang(mapelKey, fromJenjang, toJenjang) {
   b.tpByJenjang[toJenjang][mapelKey] = [...src];
   APP_STATE.tp[mapelKey] = [...src];
   DIRTY_KEYS.add(`sem.${sKey}.tp.${toJenjang}.${mapelKey}`);
+  if (isFPAIMapelKey(mapelKey) && getKeislamanConfig().syncFpaiUmumAuto) {
+    syncBankTPFpaiWithMapelUmum('umum_to_bank', toJenjang, true);
+  }
   saveState();
   navigate('tp');
   showToast(`Berhasil menyalin TP dari Jenjang ${fromJenjang} ke Jenjang ${toJenjang}!`);
 }
 
-function syncSingleFpaiBankTPToUmum(group, elemIdx, textVal) {
+function syncSingleFpaiBankTPToUmum(group, elemIdx, textVal, targetJenjang = null) {
   const cfg = getKeislamanConfig();
   if (!cfg.syncFpaiUmumAuto) return;
   const { fpaiKey } = detectKeislamanSourceMapels();
@@ -9810,17 +10264,23 @@ function syncSingleFpaiBankTPToUmum(group, elemIdx, textVal) {
   const fLen = getFiqihElems().length;
   const tpIdx = group === 'fiqih' ? elemIdx : (fLen + elemIdx);
   if (tpIdx < 0 || tpIdx >= 10) return;
-  const jenjang = getActiveClassObj().jenjang || 'VII';
+  const jenjang = JENJANG_LIST.includes(targetJenjang) ? targetJenjang : (getActiveClassObj().jenjang || 'VII');
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
   if (!Array.isArray(b.tpByJenjang[jenjang][fpaiKey])) b.tpByJenjang[jenjang][fpaiKey] = Array(10).fill('');
   b.tpByJenjang[jenjang][fpaiKey][tpIdx] = cleanTpFragment(textVal || '');
-  APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
+  if (jenjang === (getActiveClassObj().jenjang || 'VII')) {
+    APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
+  }
   DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${fpaiKey}`);
 }
 
 function handleTPInput(mapelKey, idx, val) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengedit TP mata pelajaran ini.', 'error');
+    return;
+  }
   const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
@@ -9834,8 +10294,13 @@ function handleTPInput(mapelKey, idx, val) {
     const meta = getFpaiElemMetaForTP(idx);
     if (meta) {
       const kCfg = getKeislamanConfig();
-      if (meta.group === 'fiqih') kCfg.tpFiqih[meta.idx] = clean;
-      else if (meta.group === 'adab') kCfg.tpAdab[meta.idx] = clean;
+      if (meta.group === 'fiqih') {
+        kCfg.tpFiqihByJenjang[jenjang][meta.idx] = clean;
+        kCfg.tpFiqih[meta.idx] = clean;
+      } else if (meta.group === 'adab') {
+        kCfg.tpAdabByJenjang[jenjang][meta.idx] = clean;
+        kCfg.tpAdab[meta.idx] = clean;
+      }
       DIRTY_KEYS.add('keislamanConfig');
     }
   }
@@ -9843,11 +10308,19 @@ function handleTPInput(mapelKey, idx, val) {
 }
 
 function updateTP(mapelKey, idx, val) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengedit TP mata pelajaran ini.', 'error');
+    return;
+  }
   handleTPInput(mapelKey, idx, val);
   saveState();
 }
 
 function updateTPStage(mapelKey, idx, stageVal) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengubah tahap TP mata pelajaran ini.', 'error');
+    return;
+  }
   const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
@@ -10059,6 +10532,15 @@ function propagateDefaultKKTPToNonCustomMapels() {
 }
 
 function updateKKTP(idx, key, val) {
+  if (ACTIVE_KKTP_MAPEL === 'default') {
+    if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+      showToast('Akses ditolak! Standar Awal KKTP Sekolah hanya dapat diubah oleh Admin.', 'error');
+      return;
+    }
+  } else if (!isMapelKeyAllowedForUser(ACTIVE_KKTP_MAPEL)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengubah KKTP mata pelajaran ini.', 'error');
+    return;
+  }
   const cleanVal = key === 'predikat' ? val.trim() : (key === 'tuntas' ? !!val : Math.min(100, Math.max(0, Number(val) || 0)));
   if (ACTIVE_KKTP_MAPEL === 'default') {
     if (!APP_STATE.kktp[idx]) return;
@@ -10079,6 +10561,10 @@ function updateKKTP(idx, key, val) {
 }
 
 function applyDefaultKKTPToAllMapels() {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Akses ditolak! Fitur ini khusus Admin.', 'error');
+    return;
+  }
   openModal(
     'Seragamkan KKTP ke Semua Mata Pelajaran',
     `<p class="text-xs">Apakah Anda yakin ingin menerapkan rentang nilai <strong>Standar Awal Sekolah</strong> ini ke <strong>seluruh mata pelajaran</strong>? Pengaturan KKTP khusus tiap mapel sebelumnya akan disesuaikan dengan standar ini.</p>`,
@@ -10088,6 +10574,10 @@ function applyDefaultKKTPToAllMapels() {
 }
 
 function doApplyDefaultKKTPToAll() {
+  if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
+    showToast('Akses ditolak! Fitur ini khusus Admin.', 'error');
+    return;
+  }
   const base = cloneObj(APP_STATE.kktp);
   if (!APP_STATE.kktpByMapel) APP_STATE.kktpByMapel = {};
   APP_STATE.kktpCustomizedMapels = {};
@@ -10120,8 +10610,12 @@ function handleScoreKeyNav(event, rowIdx, colKey) {
 
 function renderNilaiMapel(container) {
   const allowedMapels = getAllowedMapels();
+  const isWaliMulok = CURRENT_USER && CURRENT_USER.role === 'walikelas' && canEditMulokMapel();
   if (!allowedMapels.length) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200">Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.</div>`;
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-amber-700 border border-amber-200 space-y-3">
+      <div>${isWaliMulok ? 'Belum ada Mata Pelajaran Muatan Lokal yang diaktifkan.' : 'Belum ada mata pelajaran yang ditugaskan untuk akun Anda. Hubungi Admin Sekolah.'}</div>
+      ${isWaliMulok ? `<button type="button" onclick="openMulokManagerModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"><i class="fa-solid fa-sliders mr-1"></i> Aktifkan / Tambah Mapel Muatan Lokal</button>` : ''}
+    </div>`;
     return;
   }
   if (!allowedMapels.some(m => m.key === ACTIVE_NILAI_MAPEL)) {
@@ -10168,6 +10662,10 @@ function renderNilaiMapel(container) {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${renderSearchFilterBar('Cari nama siswa...')}
+          ${isWaliMulok ? `
+          <button type="button" onclick="openMulokManagerModal()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-sliders"></i> Atur Mulok
+          </button>` : ''}
           <button type="button" onclick="openLihatTPModal('${ACTIVE_NILAI_MAPEL}')" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-eye"></i> LIHAT TP (${escapeHtml(activeClsObj.jenjang)})
           </button>
@@ -10309,6 +10807,10 @@ function renderNilaiMapel(container) {
 }
 
 function previewNilaiLive(mapelKey, studentId, field, tpIdx, val) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengubah nilai mata pelajaran ini.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.scores[mapelKey]) b.scores[mapelKey] = {};
@@ -10356,6 +10858,10 @@ function getScoreFieldLabel(field, tpIdx) {
 }
 
 function updateNilaiCell(mapelKey, studentId, field, tpIdx, val) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengubah nilai mata pelajaran ini.', 'error');
+    return;
+  }
   const sKey = getActiveSemesterNum();
   const baseKey = `${sKey}:${mapelKey}:${studentId}:${field}:${tpIdx}`;
   const oldVal = Object.prototype.hasOwnProperty.call(SCORE_EDIT_BASELINE, baseKey) ? SCORE_EDIT_BASELINE[baseKey] : '';
@@ -10474,6 +10980,11 @@ function exportNilaiMapelExcel(mapelKey) {
 }
 
 function importNilaiMapelExcel(event, mapelKey) {
+  if (!isMapelKeyAllowedForUser(mapelKey)) {
+    showToast('Akses ditolak! Anda tidak memiliki izin mengimpor nilai mata pelajaran ini.', 'error');
+    if (event && event.target) event.target.value = '';
+    return;
+  }
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -11257,7 +11768,7 @@ function renderAuditLog(container) {
     return true;
   });
 
-  const allowedMapels = getAllowedMapels();
+  const allowedMapels = isWali ? MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key)) : getAllowedMapels();
   const allowedClasses = getAllowedClasses();
 
   container.innerHTML = `
@@ -13580,25 +14091,43 @@ function renderPenilaianKeislaman(container) {
           </div>
         </div>
 
-        <div class="bg-emerald-50/80 border border-emerald-300 rounded-2xl p-3.5 text-xs space-y-2">
+        ${(() => {
+          const fpaiJ = JENJANG_LIST.includes(KEISLAMAN_FPAI_TP_JENJANG) ? KEISLAMAN_FPAI_TP_JENJANG : (activeCls.jenjang || 'VII');
+          const fiqihTPList = getFpaiBankTPList('fiqih', fpaiJ);
+          const adabTPList = getFpaiBankTPList('adab', fpaiJ);
+          const otherFpaiJ = JENJANG_LIST.filter(j => j !== fpaiJ);
+          return `
+        <div class="bg-emerald-50/80 border border-emerald-300 rounded-2xl p-3.5 text-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <div class="font-extrabold text-emerald-950"><i class="fa-solid fa-shield-check text-emerald-700 mr-1.5"></i>Elemen Manual FPAI &amp; Sinkronisasi 2 Arah (TP Umum &harr; TP Keislaman)</div>
-              <p class="text-[11px] text-emerald-800 mt-0.5">Ubah nama elemen, tambah/hapus elemen Fikih Praktis &amp; Adab Islami (maks. total 10 elemen = TP1–TP10 Mapel FPAI), serta kegiatan Pembiasaan Ibadah Harian di bawah. Cetak Rapor Kekhasan Keislaman selalu memprioritaskan Bank TP Keislaman.</p>
+              <div class="font-extrabold text-emerald-950"><i class="fa-solid fa-shield-check text-emerald-700 mr-1.5"></i>Elemen Manual FPAI &amp; Bank TP Per Jenjang (VII / VIII / IX — Anti-Tertimpa Lintas Jenjang)</div>
+              <p class="text-[11px] text-emerald-800 mt-0.5">Redaksi Bank TP Fikih Praktis &amp; Adab Islami kini tersimpan <strong>terpisah per Jenjang</strong>. Edit TP FPAI di Jenjang ${escapeHtml(fpaiJ)} hanya menyinkronkan ke Jenjang ${escapeHtml(fpaiJ)} tanpa menimpa jenjang lain.</p>
             </div>
             ${perms.fiqihAdab ? `<div class="flex flex-wrap gap-1.5 shrink-0">
-              <button type="button" onclick="syncBankTPFpaiWithMapelUmum('bank_to_umum')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shadow-xs">
-                <i class="fa-solid fa-arrows-left-right mr-1"></i> Salin Bank TP FPAI &rarr; TP Umum (${escapeHtml(activeCls.jenjang)})
+              <button type="button" onclick="syncBankTPFpaiWithMapelUmum('bank_to_umum','${fpaiJ}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shadow-xs">
+                <i class="fa-solid fa-arrows-left-right mr-1"></i> Salin Bank TP &rarr; TP Umum (${escapeHtml(fpaiJ)})
               </button>
-              <button type="button" onclick="syncBankTPFpaiWithMapelUmum('umum_to_bank')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold">
-                <i class="fa-solid fa-download mr-1"></i> Tarik TP Umum FPAI &rarr; Bank TP
+              <button type="button" onclick="syncBankTPFpaiWithMapelUmum('umum_to_bank','${fpaiJ}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold">
+                <i class="fa-solid fa-download mr-1"></i> Tarik TP Umum (${escapeHtml(fpaiJ)}) &rarr; Bank TP
               </button>
             </div>` : ''}
           </div>
-          ${perms.fiqihAdab ? `<label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-emerald-950">
-            <input type="checkbox" ${cfg.syncFpaiUmumAuto ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.syncFpaiUmumAuto=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); showToast('Sinkronisasi otomatis TP Umum FPAI ↔ Bank TP Keislaman ' + (this.checked ? 'DIAKTIFKAN' : 'DINONAKTIFKAN') + '.');" class="rounded accent-emerald-700">
-            <span>Sinkronkan otomatis saat mengedit TP FPAI di sini maupun di Menu 3 (Tujuan Pembelajaran Umum)</span>
-          </label>` : ''}
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-200/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-emerald-900">Pilih Jenjang Bank TP FPAI:</span>
+              ${JENJANG_LIST.map(j => `
+                <button type="button" onclick="collectVisibleInputsIntoState(); KEISLAMAN_FPAI_TP_JENJANG='${j}'; navigate('keislaman');" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${fpaiJ === j ? 'bg-teal-700 text-white border-teal-700 shadow-xs' : 'bg-white text-teal-900 border-teal-300 hover:bg-teal-50'}">Kelas ${j}</button>
+              `).join('')}
+              ${perms.fiqihAdab ? `
+                <span class="text-[10px] text-slate-500 ml-1">Salin dari:</span>
+                ${otherFpaiJ.map(oj => `<button type="button" onclick="copyFpaiBankTPFromJenjang('${oj}','${fpaiJ}')" class="px-2 py-0.5 rounded-md bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-[10px] font-bold">Kelas ${oj}</button>`).join('')}
+              ` : ''}
+            </div>
+            ${perms.fiqihAdab ? `<label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-emerald-950">
+              <input type="checkbox" ${cfg.syncFpaiUmumAuto ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.syncFpaiUmumAuto=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); showToast('Sinkronisasi otomatis TP Umum FPAI ↔ Bank TP Keislaman ' + (this.checked ? 'DIAKTIFKAN' : 'DINONAKTIFKAN') + '.');" class="rounded accent-emerald-700">
+              <span>Sinkron otomatis 2 arah per jenjang</span>
+            </label>` : ''}
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
@@ -13606,7 +14135,7 @@ function renderPenilaianKeislaman(container) {
           <div class="bg-white rounded-2xl shadow-sm border border-teal-200 p-4 space-y-3 ${!perms.fiqihAdab ? 'opacity-70' : ''}">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="font-bold text-teal-900 text-sm"><i class="fa-solid fa-hands-praying text-teal-700 mr-1.5"></i>Elemen &amp; Bank TP Fikih Praktis</div>
+                <div class="font-bold text-teal-900 text-sm"><i class="fa-solid fa-hands-praying text-teal-700 mr-1.5"></i>Elemen &amp; Bank TP Fikih Praktis <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-extrabold ml-1">Jenjang ${escapeHtml(fpaiJ)}</span></div>
                 <div class="text-[10px] text-slate-500">Tersambung ke <strong>TP1 – TP${getFiqihElems().length}</strong> Mapel FPAI</div>
               </div>
               ${perms.fiqihAdab ? `<div class="flex items-center gap-1.5">
@@ -13636,8 +14165,8 @@ function renderPenilaianKeislaman(container) {
                     </div>
                   </div>
                   <div>
-                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Redaksi TP Keislaman (Prioritas #1 Rapor Keislaman)</label>
-                    <textarea rows="2" ${!perms.fiqihAdab ? 'disabled' : ''} data-keis-bank-path="tpFiqih.${i}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpFiqih[${i}]=this.value.trim(); syncSingleFpaiBankTPToUmum('fiqih', ${i}, this.value.trim()); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpFiqih[i] || '')}</textarea>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Redaksi TP Keislaman Kelas ${escapeHtml(fpaiJ)} (Prioritas #1 Rapor Keislaman)</label>
+                    <textarea rows="2" ${!perms.fiqihAdab ? 'disabled' : ''} data-keis-bank-path="tpFiqihByJenjang.${fpaiJ}.${i}" oninput="markUnsaved()" onchange="setFpaiBankTPItem('fiqih','${fpaiJ}',${i},this.value,true)" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(fiqihTPList[i] || '')}</textarea>
                   </div>
                 </div>
               `).join('')}
@@ -13648,7 +14177,7 @@ function renderPenilaianKeislaman(container) {
           <div class="bg-white rounded-2xl shadow-sm border border-indigo-200 p-4 space-y-3 ${!perms.fiqihAdab ? 'opacity-70' : ''}">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="font-bold text-indigo-900 text-sm"><i class="fa-solid fa-heart text-indigo-700 mr-1.5"></i>Elemen &amp; Bank TP Adab Islami</div>
+                <div class="font-bold text-indigo-900 text-sm"><i class="fa-solid fa-heart text-indigo-700 mr-1.5"></i>Elemen &amp; Bank TP Adab Islami <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-extrabold ml-1">Jenjang ${escapeHtml(fpaiJ)}</span></div>
                 <div class="text-[10px] text-slate-500">Tersambung ke <strong>TP${getFiqihElems().length + 1} – TP${getFiqihElems().length + getAdabElems().length}</strong> Mapel FPAI</div>
               </div>
               ${perms.fiqihAdab ? `<div class="flex items-center gap-1.5">
@@ -13668,14 +14197,16 @@ function renderPenilaianKeislaman(container) {
                     <input type="text" ${!perms.fiqihAdab ? 'disabled' : ''} data-keis-elem-group="adab" data-keis-elem-idx="${i}" data-keis-elem-field="label" value="${escapeHtml(item.label)}" placeholder="Nama elemen Adab Islami..." oninput="markUnsaved()" onchange="updateKeislamanElem('adab',${i},'label',this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800">
                   </div>
                   <div>
-                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Redaksi TP Keislaman (Prioritas #1 Rapor Keislaman)</label>
-                    <textarea rows="2" ${!perms.fiqihAdab ? 'disabled' : ''} data-keis-bank-path="tpAdab.${i}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.tpAdab[${i}]=this.value.trim(); syncSingleFpaiBankTPToUmum('adab', ${i}, this.value.trim()); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(cfg.tpAdab[i] || '')}</textarea>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Redaksi TP Keislaman Kelas ${escapeHtml(fpaiJ)} (Prioritas #1 Rapor Keislaman)</label>
+                    <textarea rows="2" ${!perms.fiqihAdab ? 'disabled' : ''} data-keis-bank-path="tpAdabByJenjang.${fpaiJ}.${i}" oninput="markUnsaved()" onchange="setFpaiBankTPItem('adab','${fpaiJ}',${i},this.value,true)" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px]">${escapeHtml(adabTPList[i] || '')}</textarea>
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
         </div>
+        `;
+        })()}
 
         <!-- ELEMEN PEMBIASAAN IBADAH HARIAN / MUTABA'AH (INPUT MANUAL) -->
         <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-3 text-xs ${!perms.ibadah ? 'opacity-70' : ''}">
@@ -14748,14 +15279,104 @@ function importKeislamanExcel(event) {
         showToast('File Excel kosong atau tidak memiliki baris data.', 'error');
         return;
       }
-      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
-      const hasKlasterCol = headerRow[3] && headerRow[3].includes('klaster');
-      const kShift = hasKlasterCol ? 1 : 0;
-      const hasMurajaahCol = headerRow[8 + kShift] && headerRow[8 + kShift].includes('murajaah');
-      const offset = kShift + (hasMurajaahCol ? 0 : -1);
+      const rawHeaders = (rows[0] || []).map(h => String(h || '').trim());
+      const normHdr = (h) => String(h || '').toLowerCase()
+        .replace(/\(%\)|%/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const headerNorms = rawHeaders.map(normHdr);
+      const usedCols = new Set();
+
+      const findColByAliases = (aliases, excludeWords = []) => {
+        const cleanAliases = aliases.map(normHdr).filter(Boolean);
+        // Pass 1: exact match
+        for (const al of cleanAliases) {
+          const idx = headerNorms.findIndex((h, ci) => !usedCols.has(ci) && h === al);
+          if (idx !== -1) { usedCols.add(idx); return idx; }
+        }
+        // Pass 2: substring match
+        for (const al of cleanAliases) {
+          if (al.length < 3) continue;
+          const idx = headerNorms.findIndex((h, ci) => !usedCols.has(ci) && h && (h.includes(al) || al.includes(h)) && !excludeWords.some(ex => h.includes(ex)));
+          if (idx !== -1) { usedCols.add(idx); return idx; }
+        }
+        return -1;
+      };
+
+      const nisCol = (() => { const c = findColByAliases(['nis']); return c !== -1 ? c : 1; })();
+      const namaCol = (() => { const c = findColByAliases(['nama siswa', 'nama']); return c !== -1 ? c : 2; })();
+      const klasterCol = findColByAliases(['klaster kqt', 'klaster']);
+      const kqtCols = [
+        findColByAliases(['kitabah al quran', 'kitabah']),
+        findColByAliases(['tahsin dan tajwid', 'tahsin']),
+        findColByAliases(['tahfidz al quran', 'tahfidz'])
+      ];
+      const capaianCol = findColByAliases(['capaian hafalan', 'capaian surah', 'capaian']);
+      const tasmiCol = findColByAliases(['status tasmi', 'tasmi']);
+      const murajaahCol = findColByAliases(['catatan murajaah', 'murajaah']);
+
+      const fElemsImp = getFiqihElems();
+      const aElemsImp = getAdabElems();
+      const iElemsImp = getIbadahElems();
+
+      const legacyFiqihAliases = {
+        thaharah: ['fikih thaharah', 'thaharah'],
+        shalat: ['fikih shalat', 'fikih ibadah shalat', 'shalat', 'salat fardu'],
+        tahlil: ['tawasul tahlil', 'amaliyah tawasul dan tahlil', 'tahlil', 'tawasul'],
+        janaiz: ['fikih janaiz', 'janaiz', 'jenazah']
+      };
+      const legacyAdabAliases = {
+        ortu: ['adab ortu', 'adab kepada orang tua', 'orang tua'],
+        guru: ['adab guru', 'adab kepada guru'],
+        sebaya: ['adab sebaya', 'adab pergaulan sebaya', 'sebaya']
+      };
+      const legacyIbadahAliases = {
+        zuhur: ['salat zuhur', 'shalat zuhur', 'zuhur', 'dzuhur'],
+        duha: ['salat duha', 'shalat duha', 'duha', 'dhuha'],
+        tadarus: ['tadarus al quran', 'tadarus']
+      };
+
+      const fiqihCols = fElemsImp.map(el => {
+        const lbl = el.label || '';
+        const stripped = lbl.replace(/^(fikih|fiqih)\s+/i, '').trim();
+        return findColByAliases([lbl, stripped, ...(legacyFiqihAliases[el.key] || [])], ['catatan']);
+      });
+      const adabCols = aElemsImp.map(el => {
+        const lbl = el.label || '';
+        const stripped = lbl.replace(/^adab\s+(kepada\s+)?/i, 'adab ').trim();
+        return findColByAliases([lbl, stripped, ...(legacyAdabAliases[el.key] || [])], ['catatan']);
+      });
+      const ibadahCols = iElemsImp.map(el => {
+        const lbl = el.label || '';
+        const stripped = lbl.replace(/^(salat|shalat)\s+/i, '').trim();
+        return findColByAliases([lbl, stripped, ...(legacyIbadahAliases[el.key] || [])], ['catatan']);
+      });
+      const catatanCol = findColByAliases(['catatan pembimbing', 'catatan wali kelas', 'catatan'], ['murajaah']);
+
+      // Fallback posisional HANYA jika jumlah kolom Excel persis sama dengan template terkini (mencegah pergeseran kolom)
+      const expectedHeaders = getKeislamanExcelHeaders();
+      const canUsePosFallback = rawHeaders.length === expectedHeaders.length;
+      if (canUsePosFallback) {
+        [0, 1, 2].forEach(k => { if (kqtCols[k] === -1) kqtCols[k] = 4 + k; });
+        const fStart = 10;
+        const aStart = fStart + fElemsImp.length;
+        const iStart = aStart + aElemsImp.length;
+        fiqihCols.forEach((c, k) => { if (c === -1) fiqihCols[k] = fStart + k; });
+        adabCols.forEach((c, k) => { if (c === -1) adabCols[k] = aStart + k; });
+        ibadahCols.forEach((c, k) => { if (c === -1) ibadahCols[k] = iStart + k; });
+      }
+
+      const unmatchedElemNames = [];
+      if (perms.fiqihAdab) {
+        fElemsImp.forEach((el, k) => { if (fiqihCols[k] === -1) unmatchedElemNames.push(el.label); });
+        aElemsImp.forEach((el, k) => { if (adabCols[k] === -1) unmatchedElemNames.push(el.label); });
+      }
+      if (perms.ibadah) {
+        iElemsImp.forEach((el, k) => { if (ibadahCols[k] === -1) unmatchedElemNames.push(el.label); });
+      }
 
       const sKey = getActiveSemesterNum();
-      const cfg = getKeislamanConfig();
       const activeList = getActiveClassStudents();
       let importedCount = 0;
       let skippedCount = 0;
@@ -14767,9 +15388,9 @@ function importKeislamanExcel(event) {
 
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        if (!r || (!r[1] && !r[2])) continue;
-        const nisCell = normalizeMatchText(r[1]);
-        const namaCell = normalizeMatchText(r[2]);
+        if (!r || (!r[nisCol] && !r[namaCol])) continue;
+        const nisCell = normalizeMatchText(r[nisCol]);
+        const namaCell = normalizeMatchText(r[namaCol]);
         let st = null;
         if (nisCell && nisCell !== '-') {
           st = activeList.find(s => normalizeMatchText(s.nis) === nisCell);
@@ -14786,15 +15407,17 @@ function importKeislamanExcel(event) {
         const j = getStudentJenjang(st);
 
         if (perms.kqt) {
-          if (hasKlasterCol && r[3] !== undefined && String(r[3]).trim() !== '') {
-            rec.klaster = normalizeKQTKlaster(r[3]);
+          if (klasterCol !== -1 && r[klasterCol] !== undefined && String(r[klasterCol]).trim() !== '') {
+            rec.klaster = normalizeKQTKlaster(r[klasterCol]);
             rec.hafalan.target = getTargetHafalanForKlaster(rec.klaster, j);
             st.klasterKQT = rec.klaster;
             DIRTY_KEYS.add(`student.${st.id}`);
           }
           const kl = normalizeKQTKlaster(rec.klaster);
           [0, 1, 2].forEach(k => {
-            const val = parseCellScore(r[3 + kShift + k]);
+            const colIdx = kqtCols[k];
+            if (colIdx === -1) return;
+            const val = parseCellScore(r[colIdx]);
             if (val !== '') {
               const prevV = rec.kqt[k].nilai;
               rec.kqt[k].nilai = val;
@@ -14805,22 +15428,16 @@ function importKeislamanExcel(event) {
               if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('kqt', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
             }
           });
-          if (r[6 + kShift] !== undefined && String(r[6 + kShift]).trim() !== '') rec.hafalan.capaian = String(r[6 + kShift]).trim();
-          if (r[7 + kShift] !== undefined && String(r[7 + kShift]).trim() !== '') rec.hafalan.tasmi = String(r[7 + kShift]).trim();
-          if (hasMurajaahCol && r[8 + kShift] !== undefined && String(r[8 + kShift]).trim() !== '') rec.hafalan.murajaah = String(r[8 + kShift]).trim();
+          if (capaianCol !== -1 && r[capaianCol] !== undefined && String(r[capaianCol]).trim() !== '') rec.hafalan.capaian = String(r[capaianCol]).trim();
+          if (tasmiCol !== -1 && r[tasmiCol] !== undefined && String(r[tasmiCol]).trim() !== '') rec.hafalan.tasmi = String(r[tasmiCol]).trim();
+          if (murajaahCol !== -1 && r[murajaahCol] !== undefined && String(r[murajaahCol]).trim() !== '') rec.hafalan.murajaah = String(r[murajaahCol]).trim();
         }
-
-        const fElemsImp = getFiqihElems();
-        const aElemsImp = getAdabElems();
-        const iElemsImp = getIbadahElems();
-        const fStart = 9 + offset;
-        const aStart = fStart + fElemsImp.length;
-        const iStart = aStart + aElemsImp.length;
-        const catColIdx = iStart + iElemsImp.length;
 
         if (perms.fiqihAdab) {
           fElemsImp.forEach((_, k) => {
-            const val = parseCellScore(r[fStart + k]);
+            const colIdx = fiqihCols[k];
+            if (colIdx === -1) return;
+            const val = parseCellScore(r[colIdx]);
             if (val !== '') {
               const prevV = rec.fiqih[k].nilai;
               rec.fiqih[k].nilai = val;
@@ -14832,7 +15449,9 @@ function importKeislamanExcel(event) {
             }
           });
           aElemsImp.forEach((_, k) => {
-            const val = parseCellScore(r[aStart + k]);
+            const colIdx = adabCols[k];
+            if (colIdx === -1) return;
+            const val = parseCellScore(r[colIdx]);
             if (val !== '') {
               const prevV = rec.adab[k].nilai;
               rec.adab[k].nilai = val;
@@ -14847,7 +15466,9 @@ function importKeislamanExcel(event) {
 
         if (perms.ibadah) {
           iElemsImp.forEach((el, k) => {
-            const val = parseCellScore(r[iStart + k]);
+            const colIdx = ibadahCols[k];
+            if (colIdx === -1) return;
+            const val = parseCellScore(r[colIdx]);
             if (val !== '') {
               const prevV = rec.ibadah[k].nilai;
               rec.ibadah[k].nilai = val;
@@ -14857,8 +15478,8 @@ function importKeislamanExcel(event) {
           });
         }
 
-        if (perms.catatan) {
-          const catVal = r[catColIdx];
+        if (perms.catatan && catatanCol !== -1) {
+          const catVal = r[catatanCol];
           if (catVal !== undefined && String(catVal).trim() !== '') {
             rec.catatan = String(catVal).trim();
           }
@@ -14872,10 +15493,11 @@ function importKeislamanExcel(event) {
       saveState();
       flushCloudPushNow();
       navigate('keislaman');
+      const unmatchedNote = unmatchedElemNames.length > 0 ? ` (${unmatchedElemNames.length} elemen baru tidak ditemukan di header Excel: ${unmatchedElemNames.slice(0, 3).join(', ')})` : '';
       if (skippedCount > 0) {
-        showToast(`Impor selesai: ${importedCount} siswa cocok (${perms.label}). ${skippedCount} baris dilewati karena NIS/Nama tidak ditemukan di kelas aktif.`, importedCount > 0 ? 'info' : 'error');
+        showToast(`Impor selesai: ${importedCount} siswa cocok (${perms.label}). ${skippedCount} baris dilewati.${unmatchedNote}`, importedCount > 0 ? 'info' : 'error');
       } else {
-        showToast(`Berhasil mengimpor kolom sesuai hak akses Anda (${perms.label}) untuk ${importedCount} siswa!`);
+        showToast(`Berhasil mengimpor kolom sesuai header & hak akses Anda (${perms.label}) untuk ${importedCount} siswa!${unmatchedNote}`);
       }
     } catch (err) {
       console.error('Import Keislaman Excel error:', err);
