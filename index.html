@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAPOR KMPM SMP Pro v14.4 — ASLAM DigiArtha Education Suite</title>
+  <title>RAPOR KMPM SMP Pro v14.5 — ASLAM DigiArtha Education Suite</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome CDN -->
@@ -816,7 +816,7 @@
       <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-amber-500/25 border border-amber-300/40 backdrop-blur flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg">
         <i class="fa-solid fa-graduation-cap text-amber-300"></i>
       </div>
-      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14.4</span></h1>
+      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14.5</span></h1>
       <p id="login-school-name" class="text-[11px] text-emerald-100/90 mt-1">Kurikulum Merdeka, Pembelajaran Mendalam &amp; Rapor Kekhasan Keislaman</p>
       <div class="mt-3 flex items-center justify-center gap-2">
         <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-emerald-100 border border-white/20">
@@ -906,7 +906,7 @@
           <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L14.8 6.2L19.8 5.2L18.8 10.2L22 14L17.4 16.2L17.2 21.2L12 19L6.8 21.2L6.6 16.2L2 14L5.2 10.2L4.2 5.2L9.2 6.2L12 2Z" stroke="currentColor" stroke-width="1.8" fill="rgba(251,191,36,0.22)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
           <span>ASLAM DigiArtha</span>
         </div>
-        <span class="text-slate-500 font-semibold">&copy;2026 v14.4 Pro</span>
+        <span class="text-slate-500 font-semibold">&copy;2026 v14.5 Pro</span>
       </div>
     </div>
   </aside>
@@ -2159,8 +2159,10 @@ function getKQTTPArrayForStudent(st, semNum = null, mapelKey = null) {
 }
 
 function setStudentKQTKlaster(studentId, rawKlaster, refreshContext = 'auto') {
-  if (CURRENT_VIEW === 'keislaman' && !getKeislamanSectionPerms().kqt) {
-    showToast('Klaster KQT hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
+  const perms = getKeislamanSectionPerms();
+  const canEditInNilai = CURRENT_VIEW === 'nilai' && isKQTMapelKey(ACTIVE_NILAI_MAPEL) && isMapelKeyAllowedForUser(ACTIVE_NILAI_MAPEL);
+  if (!perms.kqt && !canEditInNilai) {
+    showToast('Akses ditolak! Klaster KQT hanya dapat diubah oleh Admin atau Guru KQT.', 'error');
     return;
   }
   const klaster = normalizeKQTKlaster(rawKlaster);
@@ -2216,6 +2218,12 @@ function setStudentKQTKlaster(studentId, rawKlaster, refreshContext = 'auto') {
 }
 
 function setClassKQTKlasterBulk(rawKlaster) {
+  const perms = getKeislamanSectionPerms();
+  const canEditInNilai = CURRENT_VIEW === 'nilai' && isKQTMapelKey(ACTIVE_NILAI_MAPEL) && isMapelKeyAllowedForUser(ACTIVE_NILAI_MAPEL);
+  if (!perms.kqt && !canEditInNilai) {
+    showToast('Akses ditolak! Pengaturan Klaster KQT khusus Admin & Guru KQT.', 'error');
+    return;
+  }
   const klaster = normalizeKQTKlaster(rawKlaster);
   const sKey = getActiveSemesterNum();
   const cfg = getKeislamanConfig();
@@ -2241,6 +2249,10 @@ function setClassKQTKlasterBulk(rawKlaster) {
 }
 
 function resetTPKQTKlasterToDefault() {
+  if (!getKeislamanSectionPerms().kqt) {
+    showToast('Akses ditolak! Pengaturan Bank TP Klaster KQT khusus Admin & Guru KQT.', 'error');
+    return;
+  }
   const cfg = getKeislamanConfig();
   cfg.tpKQTKlaster = getDefaultTPKQTKlaster();
   cfg.targetHafalanKlaster = getDefaultTargetHafalanKlaster();
@@ -2315,16 +2327,19 @@ function getKeislamanSectionPerms(user = CURRENT_USER) {
   if (role === 'guru' && isAutoKeislamanGuru(user)) {
     const { kqtKey, fpaiKey } = detectKeislamanSourceMapels();
     const mList = Array.isArray(user.mapels) ? user.mapels : [];
-    const txt = `${user.username || ''} ${user.nama || ''}`.toLowerCase();
+    const mNamesTxt = mList.map(mk => String(typeof getMapelDisplayName === 'function' ? getMapelDisplayName(mk) : mk).toLowerCase()).join(' ');
+    const txt = `${user.username || ''} ${user.nama || ''} ${mNamesTxt}`.toLowerCase();
     let kqt = (kqtKey && mList.includes(kqtKey)) || /(kqt|qur'?an|quran|tahfidz|tahsin|kitabah)/.test(txt);
     let fiqihAdab = (fpaiKey && mList.includes(fpaiKey)) || /(fpai|fiqih|fikih|adab)/.test(txt);
     let ibadah = /(osis|ibadah)/.test(txt);
-    if (!kqt && !fiqihAdab && !ibadah) { kqt = true; fiqihAdab = true; }
+    if (!kqt && !fiqihAdab && !ibadah) {
+      kqt = true; fiqihAdab = true;
+    }
     const parts = [];
     if (kqt) parts.push('KQT');
     if (fiqihAdab) parts.push('Fikih & Adab');
     if (ibadah) parts.push('Ibadah');
-    return { kqt, fiqihAdab, ibadah, catatan: false, bankTp: (kqt || fiqihAdab), label: `Guru Merangkap (${parts.join(' & ')})` };
+    return { kqt, fiqihAdab, ibadah, catatan: false, bankTp: (kqt || fiqihAdab || ibadah), label: `Guru Merangkap (${parts.join(' & ')})` };
   }
   return { kqt: false, fiqihAdab: false, ibadah: false, catatan: false, bankTp: false, label: 'Hanya Baca' };
 }
@@ -2411,6 +2426,15 @@ function shouldUseAllTPDescription(mapelKey) {
 }
 
 function toggleAllTpDescConfig(fieldKey, checked, returnView = null) {
+  const perms = getKeislamanSectionPerms();
+  if (fieldKey === 'allTpDescKQT' && !perms.kqt) {
+    showToast('Akses ditolak! Pengaturan KQT khusus Admin & Guru KQT.', 'error');
+    return;
+  }
+  if (fieldKey === 'allTpDescFPAI' && !perms.fiqihAdab) {
+    showToast('Akses ditolak! Pengaturan FPAI khusus Admin & Guru FPAI.', 'error');
+    return;
+  }
   const cfg = getKeislamanConfig();
   cfg[fieldKey] = !!checked;
   DIRTY_KEYS.add('keislamanConfig');
@@ -2491,6 +2515,10 @@ function getEffectiveAdabTPText(idx, jenjang, semNum = null) {
 }
 
 function syncBankTPFpaiWithMapelUmum(direction = 'bank_to_umum', targetJenjang = null, silent = false) {
+  if (!getKeislamanSectionPerms().fiqihAdab) {
+    if (!silent) showToast('Akses ditolak! Sinkronisasi Bank TP FPAI khusus Admin & Guru FPAI.', 'error');
+    return;
+  }
   const { fpaiKey } = detectKeislamanSourceMapels();
   if (!fpaiKey) {
     if (!silent) showToast('Sumber Mapel FPAI belum terdeteksi. Pilih dulu di dropdown Sumber Mapel FPAI.', 'error');
@@ -3977,6 +4005,16 @@ function collectVisibleInputsIntoState() {
       if (tpChanged) {
         APP_STATE.tp[ACTIVE_TP_MAPEL] = [...b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]];
         DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${ACTIVE_TP_MAPEL}`);
+        if (isFPAIMapelKey(ACTIVE_TP_MAPEL) && getKeislamanConfig().syncFpaiUmumAuto) {
+          const kCfg = getKeislamanConfig();
+          b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL].forEach((txt, tIdx) => {
+            const meta = getFpaiElemMetaForTP(tIdx);
+            if (!meta) return;
+            if (meta.group === 'fiqih') { kCfg.tpFiqihByJenjang[jenjang][meta.idx] = txt; kCfg.tpFiqih[meta.idx] = txt; }
+            else if (meta.group === 'adab') { kCfg.tpAdabByJenjang[jenjang][meta.idx] = txt; kCfg.tpAdab[meta.idx] = txt; }
+          });
+          DIRTY_KEYS.add('keislamanConfig');
+        }
       }
     }
   } else if (CURRENT_VIEW === 'kktp') {
@@ -4143,10 +4181,15 @@ function collectVisibleInputsIntoState() {
     const keisBankEls = document.querySelectorAll('[data-keis-bank-path]');
     if (keisBankEls.length > 0) {
       const kCfg = getKeislamanConfig();
+      const kPerms = getKeislamanSectionPerms();
       let bankChanged = false;
       keisBankEls.forEach(el => {
+        if (el.disabled) return;
         const path = el.getAttribute('data-keis-bank-path');
         if (!path) return;
+        if ((path.startsWith('tpKQT') || path.startsWith('targetHafalan')) && !kPerms.kqt) return;
+        if ((path.startsWith('tpFiqih') || path.startsWith('tpAdab')) && !kPerms.fiqihAdab) return;
+        if (path === 'subtitle' && (!CURRENT_USER || CURRENT_USER.role !== 'admin')) return;
         const parts = path.split('.');
         let ref = kCfg;
         for (let pi = 0; pi < parts.length - 1; pi++) {
@@ -4810,6 +4853,12 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
 
 function mergeCloudWithLocal(cloudRaw, localState) {
   const cloud = normalizeState(cloudRaw);
+  // Jika baru melakukan Restore JSON / Kenaikan Kelas / Reset Data, pakai state lokal penuh agar Cloud tersinkron bersih
+  if (DIRTY_KEYS.has('__FULL_REPLACE__')) {
+    const localFull = normalizeState(localState);
+    syncExtraMuloksToMaster(localFull.mapelConfig && localFull.mapelConfig.extraMuloks);
+    return localFull;
+  }
   // Jika perangkat ini tidak memiliki perubahan lokal yang belum terkirim,
   // gunakan data Cloud 100% utuh agar perubahan dari laptop/HP lain langsung tampil persis tanpa tertimpa cache lokal.
   if (DIRTY_KEYS.size === 0 && DELETED_STUDENT_IDS.size === 0) {
@@ -5710,11 +5759,11 @@ function restoreJSON(event) {
         return;
       }
       APP_STATE = normalizeState(parsed);
-      DIRTY_KEYS.add('sekolah');
-      DIRTY_KEYS.add('periodik');
-      DIRTY_KEYS.add('mapelConfig');
-      DIRTY_KEYS.add('students');
+      DIRTY_KEYS.clear();
+      DELETED_STUDENT_IDS.clear();
+      DIRTY_KEYS.add('__FULL_REPLACE__');
       saveState();
+      flushCloudPushNow();
       SELECTED_STUDENT_IDX = 0;
       navigate(CURRENT_VIEW);
       showToast('Data berhasil di-restore dari file JSON!');
@@ -5743,8 +5792,10 @@ function doResetData() {
   APP_STATE = getDefaultState();
   DIRTY_KEYS.clear();
   DELETED_STUDENT_IDS.clear();
+  DIRTY_KEYS.add('__FULL_REPLACE__');
   persistPendingSyncMeta();
   saveState();
+  flushCloudPushNow();
   SELECTED_STUDENT_IDX = 0;
   closeModal();
   navigate('dashboard');
@@ -7262,22 +7313,22 @@ function renderDashboard(container) {
           <button onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="bg-white hover:border-emerald-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-user-pen"></i></div>
             <div class="font-bold text-slate-800 text-xs">1. Input Per Siswa</div>
-            <p class="text-[11px] text-slate-500 mt-1">Input KQT, Hafalan Juz 30, Fikih Praktis, Adab Islami & Mutaba'ah Ibadah.</p>
+            <p class="text-[11px] text-slate-500 mt-1">${role === 'guru_kqt' ? 'Input Klaster KQT, Kitabah, Tahsin, Tahfidz & Checklist 37 Surah Juz 30.' : role === 'guru_fiqih' ? 'Input nilai & capaian Elemen Fikih Praktis serta Adab Islami.' : "Input persentase & deskripsi Pembiasaan Ibadah Harian (Mutaba'ah)."}</p>
           </button>
           <button onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="bg-white hover:border-teal-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-table"></i></div>
-            <div class="font-bold text-slate-800 text-xs">2. Input Per Kelas & Excel</div>
-            <p class="text-[11px] text-slate-500 mt-1">Input semua siswa sekelas sekaligus, Template, Export & Import .xlsx.</p>
+            <div class="font-bold text-slate-800 text-xs">2. Input Per Kelas &amp; Excel</div>
+            <p class="text-[11px] text-slate-500 mt-1">Input semua siswa sekelas sekaligus, Template, Export &amp; Import .xlsx khusus bidang Anda.</p>
           </button>
           <button onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="bg-white hover:border-indigo-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-sliders"></i></div>
-            <div class="font-bold text-slate-800 text-xs">3. Bank TP Keislaman</div>
-            <p class="text-[11px] text-slate-500 mt-1">Sesuaikan redaksi TP KQT (VII/VIII/IX), Fikih Praktis, & Adab Islami.</p>
+            <div class="font-bold text-slate-800 text-xs">3. Bank TP &amp; Elemen</div>
+            <p class="text-[11px] text-slate-500 mt-1">${role === 'guru_kqt' ? 'Kelola Bank TP Klaster KQT (Ibtida, Wustho, Ulya), Kitabah & Ambang KQT.' : role === 'guru_fiqih' ? 'Kelola Elemen Manual & Bank TP Fikih Praktis serta Adab Islami per jenjang.' : "Kelola daftar Kegiatan Pembiasaan Ibadah Harian (Mutaba'ah) & ambang predikat."}</p>
           </button>
           <button onclick="navigate('raporkeislaman')" class="bg-white hover:border-amber-500 border-2 border-slate-200 rounded-2xl p-4 text-left transition shadow-sm">
             <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-2.5"><i class="fa-solid fa-star-and-crescent"></i></div>
             <div class="font-bold text-slate-800 text-xs">4. Cetak Rapor (2 Hal A4)</div>
-            <p class="text-[11px] text-slate-500 mt-1">Pratinjau & cetak Rapor Kekhasan Keislaman Semester 1 / 2.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Pratinjau &amp; cetak Rapor Kekhasan Keislaman Semester 1 / 2.</p>
           </button>
         </div>
       </div>
@@ -8898,11 +8949,13 @@ function executeYearEndPromotion() {
     naikKeIX: count8,
     diprosesOleh: CURRENT_USER ? CURRENT_USER.nama : 'Admin'
   });
+  DIRTY_KEYS.add('__FULL_REPLACE__');
   DIRTY_KEYS.add('archiveHistory');
   DIRTY_KEYS.add('students');
   DIRTY_KEYS.add('periodik');
   DIRTY_KEYS.add('lockedClasses');
   saveState();
+  flushCloudPushNow();
   closeModal();
   navigate('dashboard');
   showToast(`Kenaikan kelas & Tahun Pelajaran ${nextTP} berhasil diproses!`);
@@ -9803,45 +9856,175 @@ function normalizeMatchText(v) {
   return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function isEmptyStudentCell(val) {
-  const s = String(val ?? '').trim();
-  return s === '' || s === '-';
+function normalizeIdCode(v) {
+  let s = String(v ?? '').trim();
+  if (!s || s === '-') return '';
+  s = s.replace(/^'+/, '').replace(/\.0+$/, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  return s;
 }
 
-function findMatchingExistingStudent(incoming, classStudents, rowOrderIdx) {
-  const incNisn = normalizeMatchText(incoming.nisn);
-  const incNis = normalizeMatchText(incoming.nis);
-  const incNama = normalizeMatchText(incoming.nama);
+function isSameStudentIdCode(a, b, allowLeadingZeroTrim = false) {
+  const na = normalizeIdCode(a);
+  const nb = normalizeIdCode(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (allowLeadingZeroTrim) {
+    const za = na.replace(/^0+/, '');
+    const zb = nb.replace(/^0+/, '');
+    if (za.length >= 6 && za === zb) return true;
+  }
+  return false;
+}
 
-  // 1. Cocokkan berdasarkan NISN jika ada
-  if (incNisn && incNisn !== '-') {
-    const byNisn = classStudents.find(s => normalizeMatchText(s.nisn) === incNisn);
+function normalizeNameLoose(v) {
+  return String(v || '')
+    .toLowerCase()
+    .replace(/['’`.,\-_\/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function calcNameSimilarity(a, b) {
+  const s1 = normalizeNameLoose(a);
+  const s2 = normalizeNameLoose(b);
+  if (!s1 || !s2) return 0;
+  if (s1 === s2) return 1;
+  const m = s1.length;
+  const n = s2.length;
+  const maxLen = Math.max(m, n);
+  if (Math.abs(m - n) > Math.max(3, Math.floor(maxLen * 0.25))) return 0;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  let curr = new Array(n + 1);
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev; prev = curr; curr = tmp;
+  }
+  return 1 - (prev[n] / maxLen);
+}
+
+function formatExcelDateToISO(rawVal) {
+  if (rawVal === undefined || rawVal === null) return '';
+  if (typeof rawVal === 'number' && rawVal > 10000 && rawVal < 80000) {
+    try {
+      if (typeof XLSX !== 'undefined' && XLSX.SSF && typeof XLSX.SSF.parse_date_code === 'function') {
+        const d = XLSX.SSF.parse_date_code(rawVal);
+        if (d && d.y && d.m && d.d) {
+          return `${String(d.y).padStart(4, '0')}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        }
+      }
+      const utcDays = Math.floor(rawVal - 25569);
+      const dt = new Date(utcDays * 86400 * 1000);
+      if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+    } catch (e) {}
+  }
+  const s = String(rawVal).trim();
+  if (!s || s === '-') return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+  }
+  return s;
+}
+
+function cleanExcelCellString(rawVal, colKey = '') {
+  if (rawVal === undefined || rawVal === null) return '';
+  if (colKey === 'tanggalLahir') return formatExcelDateToISO(rawVal);
+  let s = String(rawVal).trim();
+  if (colKey === 'nis' || colKey === 'nisn' || colKey === 'noTelp' || colKey === 'waliTelp' || colKey === 'rt' || colKey === 'rw' || colKey === 'ortuRt' || colKey === 'ortuRw' || colKey === 'waliRt' || colKey === 'waliRw') {
+    s = s.replace(/^'+/, '').replace(/\.0+$/, '').trim();
+  }
+  if (colKey === 'jk') {
+    const up = s.toUpperCase();
+    if (up === 'LAKI-LAKI' || up === 'LAKI LAKI' || up === 'LK' || up === 'L') return 'L';
+    if (up === 'PEREMPUAN' || up === 'PR' || up === 'P') return 'P';
+  }
+  return s.replace(/\s+/g, ' ');
+}
+
+function isEmptyStudentCell(val) {
+  const s = String(val ?? '').trim();
+  return s === '' || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined';
+}
+
+function findStudentInPoolSmart(inc, pool, rowOrderIdx = -1, allowOrderFallback = false) {
+  const incNisn = normalizeIdCode(inc.nisn);
+  const incNis = normalizeIdCode(inc.nis);
+  const incNamaLoose = normalizeNameLoose(inc.nama);
+
+  // 1. Cocokkan berdasarkan NISN (termasuk toleransi angka 0 di depan)
+  if (incNisn) {
+    const byNisn = pool.find(s => isSameStudentIdCode(s.nisn, incNisn, true));
     if (byNisn) return byNisn;
   }
 
-  // 2. Cocokkan berdasarkan NIS + Nama (jika keduanya ada), atau NIS saja jika Nama tidak bentrok
-  if (incNis && incNis !== '-') {
-    const byNis = classStudents.find(s => normalizeMatchText(s.nis) === incNis);
-    if (byNis) {
-      const exNama = normalizeMatchText(byNis.nama);
-      if (!incNama || !exNama || exNama === incNama) return byNis;
-    }
+  // 2. Cocokkan berdasarkan NIS (jika NISN tidak bentrok dengan siswa lain)
+  if (incNis) {
+    const byNis = pool.find(s => {
+      if (!isSameStudentIdCode(s.nis, incNis, false)) return false;
+      const exNisn = normalizeIdCode(s.nisn);
+      if (incNisn && exNisn && !isSameStudentIdCode(exNisn, incNisn, true)) return false;
+      return true;
+    });
+    if (byNis) return byNis;
   }
 
-  // 3. Cocokkan berdasarkan Nama Siswa yang sama persis di kelas tersebut
-  if (incNama) {
-    const byNama = classStudents.find(s => normalizeMatchText(s.nama) === incNama);
-    if (byNama) return byNama;
+  // 3. Cocokkan berdasarkan Nama ternormalisasi (abaikan kapital, tanda baca, spasi ganda)
+  if (incNamaLoose) {
+    const byNamaExact = pool.find(s => normalizeNameLoose(s.nama) === incNamaLoose);
+    if (byNamaExact) return byNamaExact;
   }
 
-  // 4. Fallback urutan baris (No) apabila Nama di Excel dikosongkan dan hanya mengisi kolom tambahan
-  if (!incNama && rowOrderIdx >= 0 && rowOrderIdx < classStudents.length) {
-    const byPos = classStudents[rowOrderIdx];
-    if (byPos && (!incNis || isEmptyStudentCell(byPos.nis) || normalizeMatchText(byPos.nis) === incNis)) {
+  // 4. Pencocokan cerdas untuk perbaikan typo 1-2 huruf / kata pada nama di kelas yang sama (anti-duplikat)
+  if (incNamaLoose && incNamaLoose.length >= 5) {
+    let bestMatch = null;
+    let bestScore = 0;
+    pool.forEach(s => {
+      const exNisn = normalizeIdCode(s.nisn);
+      const exNis = normalizeIdCode(s.nis);
+      if (incNisn && exNisn && !isSameStudentIdCode(exNisn, incNisn, true)) return;
+      if (incNis && exNis && !isSameStudentIdCode(exNis, incNis, false)) return;
+      const sim = calcNameSimilarity(incNamaLoose, s.nama);
+      if (sim >= 0.85 && sim > bestScore) {
+        bestScore = sim;
+        bestMatch = s;
+      }
+    });
+    if (bestMatch) return bestMatch;
+  }
+
+  // 5. Fallback urutan baris (No) apabila Nama di Excel dikosongkan dan hanya mengisi kolom tambahan
+  if (allowOrderFallback && !incNamaLoose && rowOrderIdx >= 0 && rowOrderIdx < pool.length) {
+    const byPos = pool[rowOrderIdx];
+    if (byPos && (!incNis || isEmptyStudentCell(byPos.nis) || isSameStudentIdCode(byPos.nis, incNis, false))) {
       return byPos;
     }
   }
 
+  return null;
+}
+
+function findMatchingExistingStudent(incoming, classStudents, rowOrderIdx, allStudents = null, isWali = false) {
+  const inClass = findStudentInPoolSmart(incoming, classStudents, rowOrderIdx, true);
+  if (inClass) return inClass;
+  // Untuk Admin: cek juga lintas rombel berdasarkan NISN / (NIS + Nama) agar tidak terjadi duplikat antar kelas
+  if (!isWali && Array.isArray(allStudents)) {
+    const incNisn = normalizeIdCode(incoming.nisn);
+    const incNis = normalizeIdCode(incoming.nis);
+    const incNamaLoose = normalizeNameLoose(incoming.nama);
+    if (incNisn) {
+      const byGlobalNisn = allStudents.find(s => isSameStudentIdCode(s.nisn, incNisn, true));
+      if (byGlobalNisn) return byGlobalNisn;
+    }
+    if (incNis && incNamaLoose) {
+      const byGlobalNisNama = allStudents.find(s => isSameStudentIdCode(s.nis, incNis, false) && calcNameSimilarity(s.nama, incNamaLoose) >= 0.85);
+      if (byGlobalNisNama) return byGlobalNisNama;
+    }
+  }
   return null;
 }
 
@@ -9858,11 +10041,82 @@ function importSiswaExcel(event) {
     try {
       const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+      if (!rows || rows.length < 2) {
+        showToast('File Excel kosong atau tidak memiliki baris data.', 'error');
+        return;
+      }
       const activeClsName = getActiveClassName();
       const isWali = CURRENT_USER && CURRENT_USER.role === 'walikelas';
-      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
-      const hasKelasCol = headerRow[1] === 'kelas';
+      const allClasses = getClassesList();
+      const normHdr = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const headerNorms = (rows[0] || []).map(normHdr);
+
+      // Pemetaan kolom berbasis Nama Header (aman meskipun urutan kolom berbeda atau hanya sebagian kolom)
+      const colAliases = {
+        kelas: ['kelas', 'rombel'],
+        nis: ['nis', 'noinduk', 'nomorinduk'],
+        nisn: ['nisn'],
+        nama: ['namasiswa', 'namalengkap', 'namapesertadidik', 'nama'],
+        panggilan: ['namapanggilan', 'panggilan'],
+        tempatLahir: ['tempatlahir', 'tmplahir'],
+        tanggalLahir: ['tanggallahir', 'tgllahir'],
+        jk: ['lp', 'jk', 'jeniskelamin', 'kelamin'],
+        agama: ['agama'],
+        statusKeluarga: ['statusdalamkeluarga', 'statuskeluarga'],
+        anakKe: ['anakke'],
+        dusun: ['alamatdusun', 'dusun', 'alamatsiswa', 'alamat'],
+        rt: ['rt'],
+        rw: ['rw'],
+        desa: ['desa', 'kelurahan', 'desakelurahan'],
+        kecamatan: ['kecamatan'],
+        kabKota: ['kabkota', 'kabupaten', 'kota', 'kotakabupaten'],
+        namaAyah: ['namaayah', 'ayah'],
+        namaIbu: ['namaibu', 'ibu'],
+        ortuDusun: ['alamatortudusun', 'dusunortu', 'alamatortu'],
+        ortuRt: ['rtortu'],
+        ortuRw: ['rwortu'],
+        ortuDesa: ['desaortu', 'kelurahanortu'],
+        ortuKec: ['kecortu', 'kecamatanortu'],
+        ortuKab: ['kabkotaortu', 'kabupatenortu'],
+        noTelp: ['notelpmuridrumah', 'notelp', 'nohportu', 'nohp', 'telepon', 'nowa'],
+        kerjaAyah: ['pekerjaanayah'],
+        kerjaIbu: ['pekerjaanibu'],
+        namaWali: ['namawali'],
+        waliDusun: ['alamatwalidusun', 'alamatwali'],
+        waliRt: ['rtwali'],
+        waliRw: ['rwwali'],
+        waliDesa: ['desawali'],
+        waliTelp: ['notelpwali', 'nohpwali'],
+        waliKerja: ['pekerjaanwali']
+      };
+      const colIdxMap = {};
+      const usedHdrCols = new Set();
+      SISWA_COLUMNS.forEach(col => {
+        const aliases = [normHdr(col.label), ...(colAliases[col.key] || [])];
+        let foundIdx = -1;
+        for (const al of aliases) {
+          const idx = headerNorms.findIndex((h, ci) => !usedHdrCols.has(ci) && h === al);
+          if (idx !== -1) { foundIdx = idx; break; }
+        }
+        if (foundIdx !== -1) {
+          colIdxMap[col.key] = foundIdx;
+          usedHdrCols.add(foundIdx);
+        }
+      });
+
+      const hasHeaderMapping = colIdxMap.nama !== undefined || colIdxMap.nis !== undefined || colIdxMap.nisn !== undefined;
+      const hasKelasCol = hasHeaderMapping ? (colIdxMap.kelas !== undefined) : (headerNorms[1] === 'kelas');
+
+      const resolveClassName = (rawCls) => {
+        const clean = String(rawCls || '').trim();
+        if (!clean) return activeClsName;
+        const exact = allClasses.find(c => c.nama.toLowerCase() === clean.toLowerCase());
+        if (exact) return exact.nama;
+        const normCode = normalizeClassCode(clean);
+        const byCode = allClasses.find(c => normalizeClassCode(c.nama) === normCode);
+        return byCode ? byCode.nama : activeClsName;
+      };
 
       const parsedRows = [];
       for (let i = 1; i < rows.length; i++) {
@@ -9870,19 +10124,22 @@ function importSiswaExcel(event) {
         if (!r || !r.some((cell, idx) => idx > 0 && cell !== undefined && String(cell).trim() !== '')) continue;
 
         const st = { id: 's_' + Date.now() + '_' + i };
-        if (hasKelasCol) {
+        if (hasHeaderMapping) {
+          SISWA_COLUMNS.forEach(col => {
+            const ci = colIdxMap[col.key];
+            st[col.key] = (ci !== undefined && r[ci] !== undefined) ? cleanExcelCellString(r[ci], col.key) : '';
+          });
+        } else if (hasKelasCol) {
           SISWA_COLUMNS.forEach((col, cIdx) => {
-            st[col.key] = r[cIdx + 1] !== undefined ? String(r[cIdx + 1]).trim() : '';
+            st[col.key] = r[cIdx + 1] !== undefined ? cleanExcelCellString(r[cIdx + 1], col.key) : '';
           });
         } else {
           st.kelas = activeClsName;
           SISWA_COLUMNS.filter(c => c.key !== 'kelas').forEach((col, cIdx) => {
-            st[col.key] = r[cIdx + 1] !== undefined ? String(r[cIdx + 1]).trim() : '';
+            st[col.key] = r[cIdx + 1] !== undefined ? cleanExcelCellString(r[cIdx + 1], col.key) : '';
           });
         }
-        if (isWali || !st.kelas || !getClassesList().some(c => c.nama === st.kelas)) {
-          st.kelas = activeClsName;
-        }
+        st.kelas = isWali ? activeClsName : resolveClassName(st.kelas);
         parsedRows.push({ data: st, rowOrderIdx: i - 1 });
       }
 
@@ -9893,30 +10150,23 @@ function importSiswaExcel(event) {
 
       let addedCount = 0;
       let enrichedCount = 0;
+      let totalFieldsUpdated = 0;
       let skippedDuplicateCount = 0;
-      const seenBatchKeys = new Set();
+      const processedIds = new Set();
 
       parsedRows.forEach(({ data: inc, rowOrderIdx }) => {
         const targetKelas = inc.kelas || activeClsName;
         const classStudents = APP_STATE.students.filter(s => s.kelas === targetKelas);
 
-        // Cegah duplikat baris identik di dalam file Excel yang sama
-        const batchSig = `${normalizeMatchText(targetKelas)}|${normalizeMatchText(inc.nisn)}|${normalizeMatchText(inc.nis)}|${normalizeMatchText(inc.nama)}`;
-        if (inc.nama && seenBatchKeys.has(batchSig)) {
-          skippedDuplicateCount++;
-          return;
-        }
-        if (inc.nama) seenBatchKeys.add(batchSig);
-
-        const existing = findMatchingExistingStudent(inc, classStudents, rowOrderIdx);
+        const existing = findMatchingExistingStudent(inc, classStudents, rowOrderIdx, APP_STATE.students, isWali);
         if (existing) {
-          // Mode Update Penuh (Smart Upsert): memperbarui SEMUA kolom yang terisi di Excel terbaru
-          // (baik kolom lama yang masih kosong maupun yang sudah terisi sebelumnya), tanpa duplikat & tanpa memutus ID nilai siswa.
+          // Smart Upsert: HANYA mengisi kolom kosong & memperbaiki huruf/kata yang tidak sesuai.
+          // Sel kosong di Excel TIDAK pernah menghapus data yang sudah tersimpan!
           let updatedFields = 0;
           const oldKelas = existing.kelas;
           SISWA_COLUMNS.forEach(col => {
             if (col.key === 'kelas') {
-              if (!isWali && hasKelasCol && !isEmptyStudentCell(inc.kelas) && getClassesList().some(c => c.nama === inc.kelas) && existing.kelas !== inc.kelas) {
+              if (!isWali && hasKelasCol && !isEmptyStudentCell(inc.kelas) && allClasses.some(c => c.nama === inc.kelas) && existing.kelas !== inc.kelas) {
                 existing.kelas = inc.kelas;
                 updatedFields++;
               }
@@ -9933,16 +10183,19 @@ function importSiswaExcel(event) {
             syncStudentJenjangDefaults(existing, oldKelas, existing.kelas);
           }
           if (updatedFields > 0) {
-            enrichedCount++;
+            if (!processedIds.has(existing.id)) enrichedCount++;
+            totalFieldsUpdated += updatedFields;
+            processedIds.add(existing.id);
             DIRTY_KEYS.add(`student.${existing.id}`);
           } else {
             skippedDuplicateCount++;
           }
-        } else if (inc.nama) {
-          // Siswa benar-benar baru -> tambahkan ke daftar tanpa menghapus siswa lama
+        } else if (!isEmptyStudentCell(inc.nama)) {
+          // Siswa benar-benar baru -> tambahkan ke daftar tanpa menghapus/menggandakan siswa lama
           if (!inc.agama) inc.agama = 'Islam';
           if (!inc.jk) inc.jk = 'L';
           APP_STATE.students.push(inc);
+          processedIds.add(inc.id);
           addedCount++;
           DIRTY_KEYS.add(`student.${inc.id}`);
         }
@@ -9954,18 +10207,19 @@ function importSiswaExcel(event) {
       navigate('siswa');
 
       const summaryParts = [];
-      if (enrichedCount > 0) summaryParts.push(`${enrichedCount} siswa diperbarui datanya`);
+      if (enrichedCount > 0) summaryParts.push(`${enrichedCount} siswa diperbarui (${totalFieldsUpdated} kolom dilengkapi/diperbaiki)`);
       if (addedCount > 0) summaryParts.push(`${addedCount} siswa baru ditambahkan`);
-      if (skippedDuplicateCount > 0) summaryParts.push(`${skippedDuplicateCount} baris identik tidak berubah`);
+      if (skippedDuplicateCount > 0) summaryParts.push(`${skippedDuplicateCount} baris identik/duplikat dilewati`);
 
       showToast(
         summaryParts.length > 0
-          ? `Import Selesai: ${summaryParts.join(', ')} (tanpa data ganda).`
-          : 'Data Excel sudah sama persis dengan data saat ini.',
+          ? `Import Selesai: ${summaryParts.join(', ')} — anti-duplikat aktif.`
+          : 'Seluruh data di file Excel sudah sama persis dengan data saat ini.',
         'success'
       );
     } catch (err) {
-      showToast('Gagal membaca file Excel.', 'error');
+      console.error('Import Siswa error:', err);
+      showToast('Gagal membaca file Excel Data Siswa.', 'error');
     }
   };
   reader.readAsArrayBuffer(file);
@@ -10996,81 +11250,122 @@ function importNilaiMapelExcel(event, mapelKey) {
       const sKey = getActiveSemesterNum();
       const b = getSemesterBundle(sKey);
       if (!b.scores[mapelKey]) b.scores[mapelKey] = {};
-      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
-      const hasKlasterCol = headerRow[3] && headerRow[3].includes('klaster');
-      const colShift = hasKlasterCol ? 1 : 0;
-      const hasAbsensiCol = headerRow[13 + colShift] === 'absensi';
+      const headerRow = (rows[0] || []).map(h => String(h || '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const findIdx = (cands, fallback = -1) => {
+        for (const c of cands) {
+          const i = headerRow.findIndex(h => h === c);
+          if (i !== -1) return i;
+        }
+        return fallback;
+      };
+      const nisCol = findIdx(['nis', 'noinduk'], 1);
+      const namaCol = findIdx(['namasiswa', 'nama', 'namalengkap'], 2);
+      const klasterCol = findIdx(['klasterkqt', 'klaster'], -1);
+      const colShift = klasterCol !== -1 ? 1 : 0;
+      const tpCols = Array.from({ length: 10 }, (_, t) => findIdx([`tp${t + 1}`], 3 + colShift + t));
+      const absensiCol = findIdx(['absensi', 'kehadiran'], -1);
+      const astsCol = findIdx(['asts', 'pts', 'uts'], (absensiCol !== -1 ? 14 : 13) + colShift);
+      const asasCol = findIdx(['asas', 'pas', 'uas', 'sas'], (absensiCol !== -1 ? 15 : 14) + colShift);
+
       const activeList = getActiveClassStudents();
       const clampScore = (v) => {
-        if (v === undefined || v === null || String(v).trim() === '') return '';
+        if (v === undefined || v === null || String(v).trim() === '' || String(v).trim() === '-') return '';
         const n = Number(String(v).replace(',', '.').trim());
         return isNaN(n) ? '' : Math.min(100, Math.max(0, Math.round(n)));
       };
-      let count = 0;
+      let updatedStudents = 0;
+      let unchangedStudents = 0;
+      let totalCellsUpdated = 0;
       let skippedNames = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        if (!r || (!r[1] && !r[2])) continue;
-        const nisCell = normalizeMatchText(r[1]);
-        const namaCell = normalizeMatchText(r[2]);
-        let st = null;
-        if (nisCell && nisCell !== '-') {
-          st = activeList.find(s => normalizeMatchText(s.nis) === nisCell);
-        }
-        if (!st && namaCell) {
-          st = activeList.find(s => normalizeMatchText(s.nama) === namaCell);
-        }
+        if (!r || (!r[nisCol] && !r[namaCol])) continue;
+        const inc = { nis: cleanExcelCellString(r[nisCol], 'nis'), nama: cleanExcelCellString(r[namaCol], 'nama') };
+        const st = findStudentInPoolSmart(inc, activeList, -1, false);
         if (!st) {
-          if (namaCell || nisCell) skippedNames.push(String(r[2] || r[1]).trim());
+          if (inc.nama || inc.nis) skippedNames.push(inc.nama || inc.nis);
           continue;
         }
-        if (hasKlasterCol && r[3] !== undefined && String(r[3]).trim() !== '') {
-          const kl = normalizeKQTKlaster(r[3]);
+        let studentTouched = false;
+        if (klasterCol !== -1 && isKQTMapelKey(mapelKey) && r[klasterCol] !== undefined && String(r[klasterCol]).trim() !== '') {
+          const kl = normalizeKQTKlaster(r[klasterCol]);
           const kRec = ensureKeislamanRecord(st.id, sKey);
-          kRec.klaster = kl;
-          kRec.hafalan.target = getTargetHafalanForKlaster(kl, getStudentJenjang(st));
-          st.klasterKQT = kl;
-          DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
-          DIRTY_KEYS.add(`student.${st.id}`);
-        }
-        const tpArr = [];
-        for (let t = 0; t < 10; t++) {
-          tpArr.push(clampScore(r[3 + colShift + t]));
-        }
-        const absensi = hasAbsensiCol ? clampScore(r[13 + colShift]) : '';
-        const astsIdx = (hasAbsensiCol ? 14 : 13) + colShift;
-        const asasIdx = (hasAbsensiCol ? 15 : 14) + colShift;
-        const asts = clampScore(r[astsIdx]);
-        const asas = clampScore(r[asasIdx]);
-        const prevRec = b.scores[mapelKey][st.id] || { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
-        for (let t = 0; t < 10; t++) {
-          const ov = (prevRec.tp && prevRec.tp[t] !== undefined) ? prevRec.tp[t] : '';
-          if (String(ov) !== String(tpArr[t])) {
-            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: `TP${t + 1}`, oldVal: ov, newVal: tpArr[t], source: 'Import Excel' });
+          if (kRec.klaster !== kl) {
+            kRec.klaster = kl;
+            kRec.hafalan.target = getTargetHafalanForKlaster(kl, getStudentJenjang(st));
+            st.klasterKQT = kl;
+            DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
+            DIRTY_KEYS.add(`student.${st.id}`);
+            studentTouched = true;
           }
         }
-        if (String(prevRec.absensi ?? '') !== String(absensi)) {
-          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'Absensi', oldVal: prevRec.absensi ?? '', newVal: absensi, source: 'Import Excel' });
+        const prevRec = b.scores[mapelKey][st.id]
+          ? { tp: [...(b.scores[mapelKey][st.id].tp || Array(10).fill(''))], absensi: b.scores[mapelKey][st.id].absensi ?? '', asts: b.scores[mapelKey][st.id].asts ?? '', asas: b.scores[mapelKey][st.id].asas ?? '' }
+          : { tp: Array(10).fill(''), absensi: '', asts: '', asas: '' };
+        while (prevRec.tp.length < 10) prevRec.tp.push('');
+
+        // Smart Upsert Nilai: HANYA mengisi kolom kosong & memperbaiki nilai yang berbeda; sel kosong di Excel TIDAK menghapus nilai yang sudah ada!
+        for (let t = 0; t < 10; t++) {
+          const cIdx = tpCols[t];
+          if (cIdx === -1) continue;
+          const incVal = clampScore(r[cIdx]);
+          if (incVal === '') continue;
+          const ov = prevRec.tp[t] !== undefined ? prevRec.tp[t] : '';
+          if (String(ov) !== String(incVal)) {
+            prevRec.tp[t] = incVal;
+            clearKeislamanManualOverrideForMapel(mapelKey, st.id, t, sKey);
+            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: `TP${t + 1}`, oldVal: ov, newVal: incVal, source: 'Import Excel' });
+            totalCellsUpdated++;
+            studentTouched = true;
+          }
         }
-        if (String(prevRec.asts ?? '') !== String(asts)) {
-          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASTS', oldVal: prevRec.asts ?? '', newVal: asts, source: 'Import Excel' });
+        if (absensiCol !== -1) {
+          const incAbs = clampScore(r[absensiCol]);
+          if (incAbs !== '' && String(prevRec.absensi ?? '') !== String(incAbs)) {
+            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'Absensi', oldVal: prevRec.absensi ?? '', newVal: incAbs, source: 'Import Excel' });
+            prevRec.absensi = incAbs;
+            totalCellsUpdated++;
+            studentTouched = true;
+          }
         }
-        if (String(prevRec.asas ?? '') !== String(asas)) {
-          recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASAS', oldVal: prevRec.asas ?? '', newVal: asas, source: 'Import Excel' });
+        if (astsCol !== -1) {
+          const incAsts = clampScore(r[astsCol]);
+          if (incAsts !== '' && String(prevRec.asts ?? '') !== String(incAsts)) {
+            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASTS', oldVal: prevRec.asts ?? '', newVal: incAsts, source: 'Import Excel' });
+            prevRec.asts = incAsts;
+            totalCellsUpdated++;
+            studentTouched = true;
+          }
         }
-        b.scores[mapelKey][st.id] = { tp: tpArr, absensi, asts, asas };
-        clearKeislamanManualOverrideForMapel(mapelKey, st.id, null, sKey);
-        DIRTY_KEYS.add(`sem.${sKey}.score.${mapelKey}.${st.id}`);
-        count++;
+        if (asasCol !== -1) {
+          const incAsas = clampScore(r[asasCol]);
+          if (incAsas !== '' && String(prevRec.asas ?? '') !== String(incAsas)) {
+            recordScoreAuditLog({ studentId: st.id, mapelKey, fieldLabel: 'ASAS', oldVal: prevRec.asas ?? '', newVal: incAsas, source: 'Import Excel' });
+            prevRec.asas = incAsas;
+            totalCellsUpdated++;
+            studentTouched = true;
+          }
+        }
+
+        if (studentTouched) {
+          b.scores[mapelKey][st.id] = prevRec;
+          DIRTY_KEYS.add(`sem.${sKey}.score.${mapelKey}.${st.id}`);
+          updatedStudents++;
+        } else {
+          unchangedStudents++;
+        }
       }
       saveState();
       flushCloudPushNow();
       navigate('nilai');
-      if (skippedNames.length > 0) {
-        showToast(`Impor selesai: ${count} siswa cocok. ${skippedNames.length} baris dilewati karena NIS/Nama tidak ada di kelas ini (cegah salah kelas).`, count > 0 ? 'info' : 'error');
-      } else {
-        showToast(`Berhasil mengimpor nilai untuk ${count} siswa!`);
-      }
+      const parts = [];
+      if (updatedStudents > 0) parts.push(`${updatedStudents} siswa diperbarui (${totalCellsUpdated} sel nilai)`);
+      if (unchangedStudents > 0) parts.push(`${unchangedStudents} siswa tidak berubah`);
+      if (skippedNames.length > 0) parts.push(`${skippedNames.length} baris dilewati (tidak cocok di kelas ini)`);
+      showToast(
+        parts.length > 0 ? `Impor Nilai Selesai: ${parts.join(', ')}.` : 'Tidak ada perubahan nilai dari file Excel.',
+        skippedNames.length > 0 && updatedStudents === 0 ? 'error' : 'success'
+      );
     } catch (err) {
       showToast('Gagal mengimpor file nilai Excel.', 'error');
     }
@@ -13545,8 +13840,19 @@ function renderPenilaianKeislaman(container) {
   const disAnyEdit = locked || (!perms.kqt && !perms.fiqihAdab && !perms.ibadah && !perms.catatan);
   const cfg = getKeislamanConfig();
   const semNum = getActiveSemesterNum();
+  const isAdminOrWali = !!(CURRENT_USER && (CURRENT_USER.role === 'admin' || CURRENT_USER.role === 'walikelas'));
+  const showKqtSection = perms.kqt || isAdminOrWali;
+  const showFpaiSection = perms.fiqihAdab || isAdminOrWali;
+  const showIbadahSection = perms.ibadah || isAdminOrWali;
+  const showCatatanSection = perms.catatan || isAdminOrWali;
+  const canViewEvaluasiKlaster = perms.kqt || isAdminOrWali;
+  const canOpenSyahadah = perms.kqt || isAdminOrWali;
+  const canOpenWA = perms.kqt || perms.catatan || isAdminOrWali;
 
   if (KEISLAMAN_ACTIVE_TAB === 'tp' && !perms.bankTp) {
+    KEISLAMAN_ACTIVE_TAB = 'kelas';
+  }
+  if (KEISLAMAN_ACTIVE_TAB === 'evaluasi' && !canViewEvaluasiKlaster) {
     KEISLAMAN_ACTIVE_TAB = 'kelas';
   }
 
@@ -13589,22 +13895,22 @@ function renderPenilaianKeislaman(container) {
               }).join('')}
             </select>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Jenjang ${escapeHtml(jenjang)}</span>
-            <select ${disKqt} onchange="setStudentKQTKlaster('${st.id}', this.value)" title="Klaster KQT Siswa" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
+            ${showKqtSection ? `<select ${disKqt} onchange="setStudentKQTKlaster('${st.id}', this.value)" title="Klaster KQT Siswa" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
               ${KQT_KLASTER_LIST.map(k => `<option value="${k.key}" ${klaster === k.key ? 'selected' : ''}>${k.label} (${k.sub})</option>`).join('')}
-            </select>
+            </select>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            ${perms.bankTp ? `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            ${(perms.kqt || perms.fiqihAdab) ? `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" ${cfg.autoDesc ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.autoDesc=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState();" class="rounded accent-emerald-600">
               <span>Auto-Deskripsi TP</span>
             </label>` : ''}
-            <button type="button" onclick="openWhatsAppKeislamanModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            ${canOpenWA ? `<button type="button" onclick="openWhatsAppKeislamanModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-brands fa-whatsapp text-sm"></i> Kirim WA Ortu
-            </button>
-            <button type="button" onclick="openSyahadahModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            </button>` : ''}
+            ${canOpenSyahadah ? `<button type="button" onclick="openSyahadahModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-award"></i> Syahadah Tasmi'
-            </button>
-            ${(!locked && (perms.kqt || perms.fiqihAdab) && (rec.kqt.some(x => x.manual) || rec.fiqih.some(x => x.manual) || rec.adab.some(x => x.manual))) ? `<button type="button" onclick="resetStudentKeislamanToMapelSync('${st.id}')" title="Kembalikan nilai manual ke tarikan otomatis dari Mapel KQT/FPAI" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            </button>` : ''}
+            ${(!locked && ((perms.kqt && rec.kqt.some(x => x.manual)) || (perms.fiqihAdab && (rec.fiqih.some(x => x.manual) || rec.adab.some(x => x.manual))))) ? `<button type="button" onclick="resetStudentKeislamanToMapelSync('${st.id}')" title="Kembalikan nilai manual ke tarikan otomatis dari Mapel sumber" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <i class="fa-solid fa-rotate"></i> Tarik Ulang Mapel
             </button>` : ''}
             ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<button type="button" onclick="applyKeislamanPresetToStudent('${st.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
@@ -13618,7 +13924,7 @@ function renderPenilaianKeislaman(container) {
 
         <div class="space-y-4">
           <!-- BAGIAN A: KQT & HAFALAN -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.kqt ? 'opacity-80' : ''}">
+          ${showKqtSection ? `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.kqt ? 'opacity-80' : ''}">
             <div class="bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-book-quran mr-1.5"></i> A. Kecakapan Al-Qur'an Terpadu (KQT) — ${escapeHtml(klMeta.label)} (${escapeHtml(klMeta.sub)}) • Jenjang ${escapeHtml(jenjang)}</span>
               <div class="flex items-center gap-2">
@@ -13692,8 +13998,10 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
+          ` : ''}
+
           <!-- BAGIAN B: FIKIH PRAKTIS DAN ADAB ISLAMI (TERPADU & ELEMEN DINAMIS) -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
+          ${showFpaiSection ? `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.fiqihAdab ? 'opacity-80' : ''}">
             <div class="bg-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-hands-praying mr-1.5"></i> B. Fikih Praktis dan Adab Islami</span>
               <div class="flex items-center gap-2">
@@ -13759,8 +14067,10 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
+          ` : ''}
+
           <!-- BAGIAN C: PEMBIASAAN IBADAH HARIAN (ELEMEN DINAMIS) -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.ibadah ? 'opacity-80' : ''}">
+          ${showIbadahSection ? `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.ibadah ? 'opacity-80' : ''}">
             <div class="bg-amber-700 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-sun mr-1.5"></i> C. Pembiasaan Ibadah Harian (Mutaba'ah)</span>
               <div class="flex items-center gap-2">
@@ -13802,8 +14112,10 @@ function renderPenilaianKeislaman(container) {
             </div>
           </div>
 
+          ` : ''}
+
           <!-- BAGIAN D: CATATAN WALI KELAS / PEMBIMBING -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.catatan ? 'opacity-80' : ''}">
+          ${showCatatanSection ? `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden ${!perms.catatan ? 'opacity-80' : ''}">
             <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
               <span><i class="fa-solid fa-comment-dots text-emerald-400 mr-1.5"></i> D. Catatan Wali Kelas / Guru Pembimbing (Kekhasan Keislaman)</span>
               ${lockTag(perms.catatan)}
@@ -13811,7 +14123,7 @@ function renderPenilaianKeislaman(container) {
             <div class="p-4">
               <textarea rows="3" ${disCatatan} data-keis-cat-sid="${st.id}" placeholder="Tuliskan catatan motivasi dan sinergi murajaah bersama orang tua di rumah..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${st.id}', this.value)" class="w-full border border-slate-300 rounded-xl p-3 text-xs focus:border-emerald-600 outline-none disabled:bg-slate-100">${escapeHtml(rec.catatan || '')}</textarea>
             </div>
-          </div>
+          </div>` : ''}
         </div>
       `;
     }
@@ -13855,16 +14167,20 @@ function renderPenilaianKeislaman(container) {
                 ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center"><input id="cb-select-all-rows" type="checkbox" onchange="toggleSelectAllVisibleRows(this.checked)" class="rounded accent-rose-500 cursor-pointer"></th>` : ''}
                 <th class="p-2 bg-emerald-950 border border-emerald-900 w-9 text-center">No</th>
                 <th class="p-2 bg-emerald-950 border border-emerald-900 min-w-[175px] text-left">Nama Siswa</th>
-                <th class="p-2 bg-emerald-900 border border-emerald-950 text-center min-w-[132px]">Klaster KQT ${!perms.kqt ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Kitabah</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahsin</th>
-                <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahfidz</th>
-                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[205px]">Capaian Surah / Ishlah</th>
-                <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[135px]">Status Tasmi'</th>
-                ${getFiqihElems().map((el, fi) => `<th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[80px]" title="TP${fi + 1}: ${escapeHtml(el.label)}">${escapeHtml(String(el.label || '').replace(/^Fikih\s+/i, '').slice(0, 14))}${fi === 0 && !perms.fiqihAdab ? ' <i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>`).join('')}
-                ${getAdabElems().map((el, ai) => `<th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[80px]" title="TP${getFiqihElems().length + ai + 1}: ${escapeHtml(el.label)}">${escapeHtml(String(el.label || '').replace(/^Adab\s+(kepada\s+)?/i, 'Adab ').slice(0, 14))}</th>`).join('')}
-                ${getIbadahElems().map((el, ii) => `<th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[80px]" title="${escapeHtml(el.label)} (%)">${escapeHtml(String(el.label || '').replace(/^Salat\s+/i, '').slice(0, 13))} %${ii === 0 && !perms.ibadah ? ' <i class="fa-solid fa-lock text-[9px] text-amber-200"></i>' : ''}</th>`).join('')}
-                <th class="p-2 bg-slate-700 border border-slate-800 text-left min-w-[220px]">Catatan Pembimbing ${!perms.catatan ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
+                ${showKqtSection ? `
+                  <th class="p-2 bg-emerald-900 border border-emerald-950 text-center min-w-[132px]">Klaster KQT ${!perms.kqt ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>
+                  <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Kitabah</th>
+                  <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahsin</th>
+                  <th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[76px]">Tahfidz</th>
+                  <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[205px]">Capaian Surah / Ishlah</th>
+                  <th class="p-2 bg-emerald-700 border border-emerald-800 text-left min-w-[135px]">Status Tasmi'</th>
+                ` : ''}
+                ${showFpaiSection ? `
+                  ${getFiqihElems().map((el, fi) => `<th class="p-2 bg-teal-800 border border-teal-900 text-center min-w-[80px]" title="TP${fi + 1}: ${escapeHtml(el.label)}">${escapeHtml(String(el.label || '').replace(/^Fikih\s+/i, '').slice(0, 14))}${fi === 0 && !perms.fiqihAdab ? ' <i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>`).join('')}
+                  ${getAdabElems().map((el, ai) => `<th class="p-2 bg-indigo-800 border border-indigo-900 text-center min-w-[80px]" title="TP${getFiqihElems().length + ai + 1}: ${escapeHtml(el.label)}">${escapeHtml(String(el.label || '').replace(/^Adab\s+(kepada\s+)?/i, 'Adab ').slice(0, 14))}</th>`).join('')}
+                ` : ''}
+                ${showIbadahSection ? getIbadahElems().map((el, ii) => `<th class="p-2 bg-amber-700 border border-amber-800 text-center min-w-[80px]" title="${escapeHtml(el.label)} (%)">${escapeHtml(String(el.label || '').replace(/^Salat\s+/i, '').slice(0, 13))} %${ii === 0 && !perms.ibadah ? ' <i class="fa-solid fa-lock text-[9px] text-amber-200"></i>' : ''}</th>`).join('') : ''}
+                ${showCatatanSection ? `<th class="p-2 bg-slate-700 border border-slate-800 text-left min-w-[220px]">Catatan Pembimbing ${!perms.catatan ? '<i class="fa-solid fa-lock text-[9px] text-amber-300"></i>' : ''}</th>` : ''}
                 <th class="p-2 bg-slate-800 border border-slate-900 text-center min-w-[160px]">Aksi Cepat</th>
               </tr>
             </thead>
@@ -13877,51 +14193,55 @@ function renderPenilaianKeislaman(container) {
                     ${(!locked && CURRENT_USER && CURRENT_USER.role === 'admin') ? `<td class="p-1.5 border border-slate-200 text-center"><input type="checkbox" class="row-select-cb rounded accent-rose-600 cursor-pointer" data-sid="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectRow('${s.id}', this.checked)"></td>` : ''}
                     <td class="p-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
                     <td class="p-1.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(s.nama)}</td>
-                    <td class="p-1 border border-slate-200 bg-emerald-50/30">
-                      ${(() => {
-                        const klKey = normalizeKQTKlaster(r.klaster);
-                        const klMeta = getKQTKlasterMeta(klKey);
-                        return `<select ${disKqt} onchange="setStudentKQTKlaster('${s.id}', this.value)" class="w-full text-[11px] font-bold rounded-lg border px-1.5 py-1 outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
-                          ${KQT_KLASTER_LIST.map(k => `<option value="${k.key}" ${klKey === k.key ? 'selected' : ''}>${k.short} (${k.key === 'ibtida' ? 'Juz 1' : k.key === 'wustho' ? 'Juz 2' : 'Juz 30'})</option>`).join('')}
-                        </select>`;
-                      })()}
-                    </td>
-                    ${[0, 1, 2].map(i => `
-                      <td class="p-1 border border-slate-200 text-center bg-emerald-50/30">
-                        <input type="number" min="0" max="100" ${disKqt} data-keis-sid="${s.id}" data-keis-group="kqt" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value,false)" class="excel-input score-input">
+                    ${showKqtSection ? `
+                      <td class="p-1 border border-slate-200 bg-emerald-50/30">
+                        ${(() => {
+                          const klKey = normalizeKQTKlaster(r.klaster);
+                          const klMeta = getKQTKlasterMeta(klKey);
+                          return `<select ${disKqt} onchange="setStudentKQTKlaster('${s.id}', this.value)" class="w-full text-[11px] font-bold rounded-lg border px-1.5 py-1 outline-none ${disKqt ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${klMeta.badgeClass}">
+                            ${KQT_KLASTER_LIST.map(k => `<option value="${k.key}" ${klKey === k.key ? 'selected' : ''}>${k.short} (${k.key === 'ibtida' ? 'Juz 1' : k.key === 'wustho' ? 'Juz 2' : 'Juz 30'})</option>`).join('')}
+                          </select>`;
+                        })()}
                       </td>
-                    `).join('')}
-                    <td class="p-1 border border-slate-200">
-                      <div class="flex items-center gap-1">
-                        <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah / Ishlah..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input flex-1">
-                        ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${s.id}')" title="Checklist 37 Surah Juz 30 & Metode Ishlah" class="px-1.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0"><i class="fa-solid fa-list-check"></i></button>` : ''}
-                      </div>
-                    </td>
-                    <td class="p-1 border border-slate-200">
-                      <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_tasmi" value="${escapeHtml(r.hafalan.tasmi || '')}" placeholder="Lulus Klaster..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_tasmi')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','tasmi',this.value)" class="excel-input">
-                    </td>
-                    ${getFiqihElems().map((_, i) => `
-                      <td class="p-1 border border-slate-200 text-center bg-teal-50/30">
-                        <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-keis-sid="${s.id}" data-keis-group="fiqih" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml((r.fiqih[i] && r.fiqih[i].nilai !== undefined) ? r.fiqih[i].nilai : '')}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value,false)" class="excel-input score-input">
+                      ${[0, 1, 2].map(i => `
+                        <td class="p-1 border border-slate-200 text-center bg-emerald-50/30">
+                          <input type="number" min="0" max="100" ${disKqt} data-keis-sid="${s.id}" data-keis-group="kqt" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_kqt_${i}" value="${escapeHtml(r.kqt[i].nilai)}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_kqt_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','kqt',${i},this.value,false)" class="excel-input score-input">
+                        </td>
+                      `).join('')}
+                      <td class="p-1 border border-slate-200">
+                        <div class="flex items-center gap-1">
+                          <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_cap" value="${escapeHtml(r.hafalan.capaian || '')}" placeholder="Surah / Ishlah..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_cap')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','capaian',this.value)" class="excel-input flex-1">
+                          ${!disKqt ? `<button type="button" onclick="openJuz30ChecklistModal('${s.id}')" title="Checklist 37 Surah Juz 30 & Metode Ishlah" class="px-1.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0"><i class="fa-solid fa-list-check"></i></button>` : ''}
+                        </div>
                       </td>
-                    `).join('')}
-                    ${getAdabElems().map((_, i) => `
-                      <td class="p-1 border border-slate-200 text-center bg-indigo-50/30">
-                        <input type="number" min="0" max="100" ${disFiqihAdab} data-keis-sid="${s.id}" data-keis-group="adab" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml((r.adab[i] && r.adab[i].nilai !== undefined) ? r.adab[i].nilai : '')}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value,false)" class="excel-input score-input">
+                      <td class="p-1 border border-slate-200">
+                        <input type="text" ${disKqt} data-row-idx="${idx}" data-col-key="rk_tasmi" value="${escapeHtml(r.hafalan.tasmi || '')}" placeholder="Lulus Klaster..." onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_tasmi')" oninput="markUnsaved()" onchange="updateKeislamanHafalan('${s.id}','tasmi',this.value)" class="excel-input">
                       </td>
-                    `).join('')}
-                    ${getIbadahElems().map((_, i) => `
+                    ` : ''}
+                    ${showFpaiSection ? `
+                      ${getFiqihElems().map((_, i) => `
+                        <td class="p-1 border border-slate-200 text-center bg-teal-50/30">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} placeholder="-" data-keis-sid="${s.id}" data-keis-group="fiqih" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_fq_${i}" value="${escapeHtml((r.fiqih[i] && r.fiqih[i].nilai !== undefined) ? r.fiqih[i].nilai : '')}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_fq_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','fiqih',${i},this.value,false)" class="excel-input score-input">
+                        </td>
+                      `).join('')}
+                      ${getAdabElems().map((_, i) => `
+                        <td class="p-1 border border-slate-200 text-center bg-indigo-50/30">
+                          <input type="number" min="0" max="100" ${disFiqihAdab} data-keis-sid="${s.id}" data-keis-group="adab" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_ad_${i}" value="${escapeHtml((r.adab[i] && r.adab[i].nilai !== undefined) ? r.adab[i].nilai : '')}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ad_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','adab',${i},this.value,false)" class="excel-input score-input">
+                        </td>
+                      `).join('')}
+                    ` : ''}
+                    ${showIbadahSection ? getIbadahElems().map((_, i) => `
                       <td class="p-1 border border-slate-200 text-center bg-amber-50/30">
                         <input type="number" min="0" max="100" ${disIbadah} data-keis-sid="${s.id}" data-keis-group="ibadah" data-keis-idx="${i}" data-row-idx="${idx}" data-col-key="rk_ib_${i}" value="${escapeHtml((r.ibadah[i] && r.ibadah[i].nilai !== undefined) ? r.ibadah[i].nilai : '')}" onkeydown="handleScoreKeyNav(event, ${idx}, 'rk_ib_${i}')" oninput="markUnsaved()" onchange="handleKeislamanScoreChange('${s.id}','ibadah',${i},this.value,false)" class="excel-input score-input">
                       </td>
-                    `).join('')}
-                    <td class="p-1 border border-slate-200">
+                    `).join('') : ''}
+                    ${showCatatanSection ? `<td class="p-1 border border-slate-200">
                       <input type="text" ${disCatatan} value="${escapeHtml(r.catatan || '')}" placeholder="Catatan pembimbing..." oninput="markUnsaved()" onchange="updateKeislamanCatatan('${s.id}', this.value)" class="excel-input">
-                    </td>
+                    </td>` : ''}
                     <td class="p-1.5 border border-slate-200 text-center whitespace-nowrap space-x-0.5">
                       <button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" title="Detail Siswa" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Detail</button>
-                      <button type="button" onclick="openWhatsAppKeislamanModal('${s.id}')" title="Kirim Progres & Pengingat Murajaah via WhatsApp" class="px-1.5 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i></button>
-                      <button type="button" onclick="openSyahadahModal('${s.id}')" title="Cetak Syahadah Tasmi' (A4 Landscape)" class="px-1.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold"><i class="fa-solid fa-award"></i></button>
+                      ${canOpenWA ? `<button type="button" onclick="openWhatsAppKeislamanModal('${s.id}')" title="Kirim Progres & Pengingat Murajaah via WhatsApp" class="px-1.5 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i></button>` : ''}
+                      ${canOpenSyahadah ? `<button type="button" onclick="openSyahadahModal('${s.id}')" title="Cetak Syahadah Tasmi' (A4 Landscape)" class="px-1.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold"><i class="fa-solid fa-award"></i></button>` : ''}
                       ${canPrintKeislaman() ? `<button type="button" onclick="SELECTED_STUDENT_IDX=${idx}; KEISLAMAN_PRINT_SEM=Number(getActiveSemesterNum()); navigate('raporkeislaman');" title="Cetak Rapor Keislaman" class="px-1.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold"><i class="fa-solid fa-print"></i></button>` : ''}
                     </td>
                   </tr>
@@ -13935,87 +14255,102 @@ function renderPenilaianKeislaman(container) {
   } else if (KEISLAMAN_ACTIVE_TAB === 'evaluasi') {
     tabContentHtml = buildEvaluasiKlasterTabHTML();
   } else {
-    // Tab Pengaturan Bank TP Keislaman
+    // Tab Pengaturan Bank TP & Elemen Keislaman (Terisolasi Penuh per Wilayah Role)
+    const isAdminOnly = !!(CURRENT_USER && CURRENT_USER.role === 'admin');
     tabContentHtml = `
       <div class="space-y-4">
+        ${(perms.kqt || perms.fiqihAdab) ? `
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
           <div class="font-bold text-emerald-900 text-sm"><i class="fa-solid fa-link text-emerald-700 mr-1.5"></i> Sumber Tarik Nilai Otomatis dari Mapel Intrakurikuler / Mulok</div>
-          <p class="text-[11px] text-slate-500">Nilai <strong>KQT</strong> ditarik otomatis dari rata-rata <strong>TP1–TP2 (Kitabah), TP3–TP4 (Tahsin), TP5–TP6 (Tahfidz)</strong>. Nilai <strong>Fikih Praktis (TP1–TP4)</strong> &amp; <strong>Adab Islami (TP5–TP7)</strong> ditarik otomatis dari Mapel FPAI sesuai TP jenjang kelasnya.</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <p class="text-[11px] text-slate-500">${perms.kqt && perms.fiqihAdab
+            ? 'Nilai <strong>KQT</strong> ditarik otomatis dari rata-rata <strong>TP1–TP2 (Kitabah), TP3–TP4 (Tahsin), TP5–TP6 (Tahfidz)</strong>. Nilai <strong>Fikih Praktis</strong> &amp; <strong>Adab Islami</strong> ditarik otomatis dari Mapel FPAI sesuai urutan elemen.'
+            : perms.kqt
+              ? 'Nilai <strong>KQT</strong> ditarik otomatis dari rata-rata <strong>TP1–TP2 (Kitabah), TP3–TP4 (Tahsin), TP5–TP6 (Tahfidz)</strong> Mapel KQT.'
+              : 'Nilai <strong>Fikih Praktis</strong> &amp; <strong>Adab Islami</strong> ditarik otomatis dari Mapel FPAI sesuai urutan elemen manual.'}</p>
+          <div class="grid grid-cols-1 ${perms.kqt && perms.fiqihAdab ? 'md:grid-cols-2' : ''} gap-3">
+            ${perms.kqt ? `
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Sumber Mapel KQT (Kecakapan Al-Qur'an Terpadu)</label>
-              <select onchange="APP_STATE.keislamanConfig.kqtMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
+              <select onchange="if(!getKeislamanSectionPerms().kqt)return; APP_STATE.keislamanConfig.kqtMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
                 <option value="">-- Deteksi Otomatis (Nama Mapel KQT / Qur'an) --</option>
                 ${MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key)).map(m => `<option value="${m.key}" ${cfg.kqtMapelKey === m.key ? 'selected' : ''}>${escapeHtml(getMapelTabLabel(m))} — ${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
               </select>
               <div class="text-[10px] text-emerald-700 mt-1">Terdeteksi aktif: <strong>${escapeHtml(detectKeislamanSourceMapels().kqtKey ? getMapelDisplayName(detectKeislamanSourceMapels().kqtKey) : 'Belum terdeteksi (pilih manual di atas)')}</strong></div>
-            </div>
+            </div>` : ''}
+            ${perms.fiqihAdab ? `
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Sumber Mapel FPAI (Fikih Praktis &amp; Adab Islami)</label>
-              <select onchange="APP_STATE.keislamanConfig.fpaiMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-teal-300 bg-teal-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
+              <select onchange="if(!getKeislamanSectionPerms().fiqihAdab)return; APP_STATE.keislamanConfig.fpaiMapelKey=this.value; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="w-full border border-teal-300 bg-teal-50/40 rounded-lg px-2.5 py-2 font-semibold text-slate-800">
                 <option value="">-- Deteksi Otomatis (Nama Mapel FPAI / Fikih / Adab) --</option>
                 ${MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key)).map(m => `<option value="${m.key}" ${cfg.fpaiMapelKey === m.key ? 'selected' : ''}>${escapeHtml(getMapelTabLabel(m))} — ${escapeHtml(getMapelDisplayName(m.key))}</option>`).join('')}
               </select>
               <div class="text-[10px] text-teal-700 mt-1">Terdeteksi aktif: <strong>${escapeHtml(detectKeislamanSourceMapels().fpaiKey ? getMapelDisplayName(detectKeislamanSourceMapels().fpaiKey) : 'Belum terdeteksi (pilih manual di atas)')}</strong></div>
-            </div>
+            </div>` : ''}
           </div>
-          <div class="pt-2.5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div class="pt-2.5 border-t border-slate-100 grid grid-cols-1 ${perms.kqt && perms.fiqihAdab ? 'md:grid-cols-2' : ''} gap-2.5">
+            ${perms.kqt ? `
             <label class="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
               <input type="checkbox" ${cfg.allTpDescKQT ? 'checked' : ''} onchange="toggleAllTpDescConfig('allTpDescKQT', this.checked, 'keislaman')" class="rounded accent-emerald-700 mt-0.5">
               <span class="text-[11px] text-emerald-950"><strong>Tampilkan Semua TP KQT di Deskripsi Rapor Utama</strong><br><span class="text-[10px] text-emerald-700 font-normal">Seluruh TP yang dinilai (Kitabah, Tahsin, Tahfidz) dirangkai otomatis per kelompok predikat.</span></span>
-            </label>
+            </label>` : ''}
+            ${perms.fiqihAdab ? `
             <label class="flex items-start gap-2 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 cursor-pointer">
               <input type="checkbox" ${cfg.allTpDescFPAI ? 'checked' : ''} onchange="toggleAllTpDescConfig('allTpDescFPAI', this.checked, 'keislaman')" class="rounded accent-teal-700 mt-0.5">
               <span class="text-[11px] text-teal-950"><strong>Tampilkan Semua TP FPAI di Deskripsi Rapor Utama</strong><br><span class="text-[10px] text-teal-700 font-normal">Seluruh TP Fikih Praktis &amp; Adab Islami yang dinilai dirangkai otomatis per kelompok predikat.</span></span>
-            </label>
+            </label>` : ''}
           </div>
-        </div>
+        </div>` : ''}
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
-          <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-sliders text-amber-600 mr-1.5"></i> Pengaturan Rentang Predikat Rapor Keislaman (Dinamis)</div>
+          <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-sliders text-amber-600 mr-1.5"></i> Pengaturan Rentang Predikat Rapor Keislaman (Sesuai Wilayah Tugas)</div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${perms.kqt ? `
             <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
               <div class="font-extrabold text-emerald-900 text-[11px]">A. Ambang Nilai KQT</div>
               <div class="grid grid-cols-3 gap-1.5">
-                <div><label class="block text-[10px] font-semibold">Mumtaz &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.mumtaz}" onchange="APP_STATE.keislamanConfig.thresholds.kqt.mumtaz=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">J. Jiddan &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.jayyidJiddan}" onchange="APP_STATE.keislamanConfig.thresholds.kqt.jayyidJiddan=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">Jayyid &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.jayyid}" onchange="APP_STATE.keislamanConfig.thresholds.kqt.jayyid=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Mumtaz &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.mumtaz}" onchange="if(!getKeislamanSectionPerms().kqt)return; APP_STATE.keislamanConfig.thresholds.kqt.mumtaz=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">J. Jiddan &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.jayyidJiddan}" onchange="if(!getKeislamanSectionPerms().kqt)return; APP_STATE.keislamanConfig.thresholds.kqt.jayyidJiddan=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Jayyid &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.kqt.jayyid}" onchange="if(!getKeislamanSectionPerms().kqt)return; APP_STATE.keislamanConfig.thresholds.kqt.jayyid=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
               </div>
-            </div>
+            </div>` : ''}
+            ${perms.fiqihAdab ? `
             <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
               <div class="font-extrabold text-teal-900 text-[11px]">B. Ambang Fikih &amp; Adab</div>
               <div class="grid grid-cols-3 gap-1.5">
-                <div><label class="block text-[10px] font-semibold">Pred. A &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.a}" onchange="APP_STATE.keislamanConfig.thresholds.fiqihAdab.a=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">Pred. B &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.b}" onchange="APP_STATE.keislamanConfig.thresholds.fiqihAdab.b=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">Tuntas C &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.c}" onchange="APP_STATE.keislamanConfig.thresholds.fiqihAdab.c=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Pred. A &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.a}" onchange="if(!getKeislamanSectionPerms().fiqihAdab)return; APP_STATE.keislamanConfig.thresholds.fiqihAdab.a=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Pred. B &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.b}" onchange="if(!getKeislamanSectionPerms().fiqihAdab)return; APP_STATE.keislamanConfig.thresholds.fiqihAdab.b=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Tuntas C &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.fiqihAdab.c}" onchange="if(!getKeislamanSectionPerms().fiqihAdab)return; APP_STATE.keislamanConfig.thresholds.fiqihAdab.c=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
               </div>
-            </div>
+            </div>` : ''}
+            ${perms.ibadah ? `
             <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
               <div class="font-extrabold text-amber-900 text-[11px]">C. Ambang Ibadah (%)</div>
               <div class="grid grid-cols-3 gap-1.5">
-                <div><label class="block text-[10px] font-semibold">Istiqamah &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.istiqamah}" onchange="APP_STATE.keislamanConfig.thresholds.ibadah.istiqamah=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">Baik &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.baik}" onchange="APP_STATE.keislamanConfig.thresholds.ibadah.baik=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
-                <div><label class="block text-[10px] font-semibold">Cukup &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.cukup}" onchange="APP_STATE.keislamanConfig.thresholds.ibadah.cukup=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Istiqamah &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.istiqamah}" onchange="if(!getKeislamanSectionPerms().ibadah)return; APP_STATE.keislamanConfig.thresholds.ibadah.istiqamah=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Baik &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.baik}" onchange="if(!getKeislamanSectionPerms().ibadah)return; APP_STATE.keislamanConfig.thresholds.ibadah.baik=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
+                <div><label class="block text-[10px] font-semibold">Cukup &ge;</label><input type="number" min="0" max="100" value="${cfg.thresholds.ibadah.cukup}" onchange="if(!getKeislamanSectionPerms().ibadah)return; APP_STATE.keislamanConfig.thresholds.ibadah.cukup=Number(this.value); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold bg-white"></div>
               </div>
-            </div>
+            </div>` : ''}
           </div>
+          ${isAdminOnly ? `
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Subjudul Kop Rapor Kekhasan Keislaman (Khusus Admin)</label>
+            <input type="text" data-keis-bank-path="subtitle" value="${escapeHtml(cfg.subtitle)}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.subtitle=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          </div>` : ''}
         </div>
 
+        ${perms.kqt ? `
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-gear text-emerald-700 mr-1.5"></i> Pengaturan Subjudul, Mode Klaster KQT &amp; Target Hafalan</div>
+            <div class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-gear text-emerald-700 mr-1.5"></i> Pengaturan Mode Klaster KQT &amp; Target Hafalan</div>
             <button type="button" onclick="resetTPKQTKlasterToDefault()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-bold">
               <i class="fa-solid fa-rotate-left mr-1"></i> Reset Narasi TP Klaster Standar PPA 2025
             </button>
           </div>
           <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50/80 border border-amber-300 cursor-pointer">
-            <input type="checkbox" ${cfg.useKlasterKQT ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.useKlasterKQT=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="rounded accent-emerald-700 mt-0.5">
+            <input type="checkbox" ${cfg.useKlasterKQT ? 'checked' : ''} onchange="if(!getKeislamanSectionPerms().kqt)return; APP_STATE.keislamanConfig.useKlasterKQT=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); navigate('keislaman');" class="rounded accent-emerald-700 mt-0.5">
             <span class="text-[11px] text-amber-950"><strong>Aktifkan Sistem Klaster KQT (Ibtida / Wustho / Ulya) untuk Rapor Utama &amp; Rapor Kekhasan Keislaman</strong><br><span class="text-[10px] text-amber-800 font-normal">1 kali input nilai TP1–TP6 di Mapel KQT otomatis menggunakan TP Kitabah per Jenjang serta TP Tahsin &amp; Tahfidz sesuai Klaster masing-masing siswa.</span></span>
           </label>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Subjudul Kop Rapor Kekhasan Keislaman</label>
-            <input type="text" data-keis-bank-path="subtitle" value="${escapeHtml(cfg.subtitle)}" oninput="markUnsaved()" onchange="APP_STATE.keislamanConfig.subtitle=this.value.trim(); DIRTY_KEYS.add('keislamanConfig'); saveState();" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-          </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div>
               <label class="block text-[11px] font-bold text-amber-800 mb-1">Target Klaster Ibtida (Metode Ishlah Juz 1)</label>
@@ -14090,8 +14425,9 @@ function renderPenilaianKeislaman(container) {
             `).join('')}
           </div>
         </div>
+        ` : ''}
 
-        ${(() => {
+        ${perms.fiqihAdab ? (() => {
           const fpaiJ = JENJANG_LIST.includes(KEISLAMAN_FPAI_TP_JENJANG) ? KEISLAMAN_FPAI_TP_JENJANG : (activeCls.jenjang || 'VII');
           const fiqihTPList = getFpaiBankTPList('fiqih', fpaiJ);
           const adabTPList = getFpaiBankTPList('adab', fpaiJ);
@@ -14206,10 +14542,10 @@ function renderPenilaianKeislaman(container) {
           </div>
         </div>
         `;
-        })()}
+        })() : ''}
 
         <!-- ELEMEN PEMBIASAAN IBADAH HARIAN / MUTABA'AH (INPUT MANUAL) -->
-        <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-3 text-xs ${!perms.ibadah ? 'opacity-70' : ''}">
+        ${perms.ibadah ? `<div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-sun text-amber-600 mr-1.5"></i>Elemen Kegiatan Pembiasaan Ibadah Harian (Mutaba'ah) — Input Manual</div>
@@ -14238,7 +14574,7 @@ function renderPenilaianKeislaman(container) {
               </div>
             `).join('')}
           </div>
-        </div>
+        </div>` : ''}
       </div>
     `;
   }
@@ -14265,7 +14601,7 @@ function renderPenilaianKeislaman(container) {
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='kelas'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${(KEISLAMAN_ACTIVE_TAB === 'kelas' || KEISLAMAN_ACTIVE_TAB === 'rekap') ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-table-cells mr-1"></i> Input Per Kelas</button>
           <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='input'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'input' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-user-pen mr-1"></i> Detail Per Siswa</button>
-          <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='evaluasi'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'evaluasi' ? 'bg-indigo-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-chart-pie mr-1"></i> Evaluasi Klaster</button>
+          ${canViewEvaluasiKlaster ? `<button type="button" onclick="KEISLAMAN_ACTIVE_TAB='evaluasi'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'evaluasi' ? 'bg-indigo-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-chart-pie mr-1"></i> Evaluasi Klaster</button>` : ''}
           ${perms.bankTp ? `<button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${KEISLAMAN_ACTIVE_TAB === 'tp' ? 'bg-emerald-700 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"><i class="fa-solid fa-sliders mr-1"></i> Bank TP &amp; Elemen</button>` : ''}
         </div>
       </div>
@@ -14460,10 +14796,11 @@ function openPullKeislamanSem1Modal() {
 }
 
 function executePullKeislamanSem1ToSem2() {
-  const pullKlaster = !!document.getElementById('pull_s1_klaster')?.checked;
-  const pullHafalan = !!document.getElementById('pull_s1_hafalan')?.checked;
-  const pullFiqih = !!document.getElementById('pull_s1_fiqih')?.checked;
-  const scope = document.getElementById('pull_s1_scope')?.value || 'active';
+  const perms = getKeislamanSectionPerms();
+  const pullKlaster = perms.kqt && !!document.getElementById('pull_s1_klaster')?.checked;
+  const pullHafalan = perms.kqt && !!document.getElementById('pull_s1_hafalan')?.checked;
+  const pullFiqih = perms.fiqihAdab && !!document.getElementById('pull_s1_fiqih')?.checked;
+  const scope = (CURRENT_USER && CURRENT_USER.role === 'admin') ? (document.getElementById('pull_s1_scope')?.value || 'active') : 'active';
   const targetStudents = scope === 'all' ? (APP_STATE.students || []) : getActiveClassStudents();
   const thC = Number(getKeislamanConfig().thresholds.fiqihAdab.c || 70);
   let count = 0;
@@ -14495,7 +14832,9 @@ function executePullKeislamanSem1ToSem2() {
         const v2 = parseKeislamanNum(r2.fiqih[i] && r2.fiqih[i].nilai);
         if (v1 !== null && v1 >= thC && v2 === null) {
           r2.fiqih[i].nilai = v1;
-          r2.fiqih[i].desc = r1.fiqih[i].desc || calcFiqihPredAndDesc(v1, i, j).desc;
+          r2.fiqih[i].manual = true;
+          r2.fiqih[i].desc = r1.fiqih[i].desc || calcFiqihPredAndDesc(v1, i, j, '2').desc;
+          syncKeislamanScoreToSourceMapel(st.id, 'fiqih', i, v1, '2');
           touched = true;
         }
       }
@@ -14832,6 +15171,12 @@ function buildSyahadahHTML(st, opts = {}) {
 }
 
 function openSyahadahModal(studentId, semNum = null) {
+  const perms = getKeislamanSectionPerms();
+  const isAdminOrWali = !!(CURRENT_USER && (CURRENT_USER.role === 'admin' || CURRENT_USER.role === 'walikelas'));
+  if (!perms.kqt && !isAdminOrWali) {
+    showToast("Akses ditolak! Syahadah Tasmi' KQT khusus Admin, Guru KQT, & Wali Kelas.", 'error');
+    return;
+  }
   const st = (APP_STATE.students || []).find(s => s.id === studentId);
   if (!st) return;
   const semKey = semNum ? String(semNum) : getActiveSemesterNum();
@@ -14936,7 +15281,7 @@ function openWhatsAppKeislamanModal(studentId, semNum = null) {
   const kqtLines = [
     `• Kitabah: ${rec.kqt[0].nilai !== '' ? rec.kqt[0].nilai : '-'}`,
     `• Tahsin & Tajwid: ${rec.kqt[1].nilai !== '' ? rec.kqt[1].nilai : '-'}`,
-    `• Tahfidz: ${rec.kqt[2].nilai !== '' ? rec.kqt[2].nilai : (rec.klaster === 'ibtida' ? 'Fokus Ishlah Juz 1' : '-')}`
+    `• Tahfidz: ${rec.kqt[2].nilai !== '' ? rec.kqt[2].nilai : (rec.klaster === 'ibtida' ? 'Fokus Ishlah Juz 1' : (rec.klaster === 'wustho' ? 'Fokus Ishlah Juz 2' : '-'))}`
   ].join('\n');
 
   const msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\nYth. Bapak/Ibu Orang Tua/Wali dari Ananda *${st.nama}* (Kelas ${formatKelasDisplayLabel(st.kelas)}).\n\nBerikut kami sampaikan laporan progres *Kecakapan Al-Qur'an Terpadu (KQT)* Semester ${semText} TP ${p.tahunPelajaran || '-'}:\n\n*Klaster:* ${klMeta.label} (${klMeta.sub})\n*Capaian Saat Ini:* ${rec.hafalan.capaian || '-'}\n*Status Tasmi' / Evaluasi:* ${rec.hafalan.tasmi || '-'}\n*Nilai KQT:*\n${kqtLines}\n\n*Arahan Murajaah di Rumah:*\n${rec.hafalan.murajaah || rec.catatan || 'Mohon pendampingan latihan membaca dan murajaah Al-Qur\'an minimal 15 menit setiap hari di rumah.'}\n\nJazakumullahu khairan katsiran atas sinergi dan dukungan Bapak/Ibu.\nWassalamu'alaikum Warahmatullahi Wabarakatuh.\n\n_${s.nama || 'Sekolah'}_`;
@@ -15218,18 +15563,36 @@ function downloadTemplateKeislamanExcel() {
     showToast('Akses ditolak! Unduh template khusus penginput nilai Keislaman.', 'error');
     return;
   }
-  const headers = getKeislamanExcelHeaders();
-  const emptyCount = headers.length - 4;
+  const perms = getKeislamanSectionPerms();
+  const isFull = !!(CURRENT_USER && (CURRENT_USER.role === 'admin' || CURRENT_USER.role === 'walikelas'));
+  const includeKqt = isFull || perms.kqt;
+  const includeFpai = isFull || perms.fiqihAdab;
+  const includeIbadah = isFull || perms.ibadah;
+  const includeCat = isFull || perms.catatan;
+
+  const headers = ['No', 'NIS', 'Nama Siswa'];
+  if (includeKqt) headers.push('Klaster KQT', 'Kitabah', 'Tahsin', 'Tahfidz', 'Capaian Hafalan', 'Status Tasmi', 'Catatan Murajaah');
+  if (includeFpai) {
+    headers.push(...getFiqihElems().map(e => e.label || 'Fikih'));
+    headers.push(...getAdabElems().map(e => e.label || 'Adab'));
+  }
+  if (includeIbadah) headers.push(...getIbadahElems().map(e => `${e.label || 'Ibadah'} (%)`));
+  if (includeCat) headers.push('Catatan Pembimbing');
+
   const clsName = formatKelasDisplayLabel(getActiveClassName());
-  const rows = getActiveClassStudents().map((st, idx) => [
-    idx + 1, st.nis || '', st.nama || '', getKQTKlasterMeta(getStudentKQTKlaster(st.id)).short,
-    ...Array(emptyCount).fill('')
-  ]);
+  const rows = getActiveClassStudents().map((st, idx) => {
+    const row = [idx + 1, st.nis || '', st.nama || ''];
+    if (includeKqt) row.push(getKQTKlasterMeta(getStudentKQTKlaster(st.id)).short, '', '', '', '', '', '');
+    if (includeFpai) row.push(...Array(getFiqihElems().length + getAdabElems().length).fill(''));
+    if (includeIbadah) row.push(...Array(getIbadahElems().length).fill(''));
+    if (includeCat) row.push('');
+    return row;
+  });
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Template Keislaman');
   XLSX.writeFile(wb, `Template_Rapor_Keislaman_${clsName.replace(/\s+/g,'_')}_Sem${getActiveSemesterNum()}.xlsx`);
-  showToast(`Template Excel Keislaman Kelas ${clsName} berhasil diunduh!`);
+  showToast(`Template Excel Keislaman (${perms.label}) Kelas ${clsName} berhasil diunduh!`);
 }
 
 function exportKeislamanExcel() {
@@ -15386,32 +15749,32 @@ function importKeislamanExcel(event) {
         return n !== null ? Math.min(100, Math.max(0, Math.round(n))) : '';
       };
 
+      let unchangedCount = 0;
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
         if (!r || (!r[nisCol] && !r[namaCol])) continue;
-        const nisCell = normalizeMatchText(r[nisCol]);
-        const namaCell = normalizeMatchText(r[namaCol]);
-        let st = null;
-        if (nisCell && nisCell !== '-') {
-          st = activeList.find(s => normalizeMatchText(s.nis) === nisCell);
-        }
-        if (!st && namaCell) {
-          st = activeList.find(s => normalizeMatchText(s.nama) === namaCell);
-        }
+        const incSt = { nis: cleanExcelCellString(r[nisCol], 'nis'), nama: cleanExcelCellString(r[namaCol], 'nama') };
+        const st = findStudentInPoolSmart(incSt, activeList, -1, false);
         if (!st) {
           skippedCount++;
           continue;
         }
 
+        const effView = getKeislamanRecord(st.id, sKey);
         const rec = ensureKeislamanRecord(st.id, sKey);
         const j = getStudentJenjang(st);
+        let rowTouched = false;
 
         if (perms.kqt) {
-          if (klasterCol !== -1 && r[klasterCol] !== undefined && String(r[klasterCol]).trim() !== '') {
-            rec.klaster = normalizeKQTKlaster(r[klasterCol]);
-            rec.hafalan.target = getTargetHafalanForKlaster(rec.klaster, j);
-            st.klasterKQT = rec.klaster;
-            DIRTY_KEYS.add(`student.${st.id}`);
+          if (klasterCol !== -1 && r[klasterCol] !== undefined && String(r[klasterCol]).trim() !== '' && String(r[klasterCol]).trim() !== '-') {
+            const nextKl = normalizeKQTKlaster(r[klasterCol]);
+            if (rec.klaster !== nextKl) {
+              rec.klaster = nextKl;
+              rec.hafalan.target = getTargetHafalanForKlaster(rec.klaster, j);
+              st.klasterKQT = rec.klaster;
+              DIRTY_KEYS.add(`student.${st.id}`);
+              rowTouched = true;
+            }
           }
           const kl = normalizeKQTKlaster(rec.klaster);
           [0, 1, 2].forEach(k => {
@@ -15419,18 +15782,24 @@ function importKeislamanExcel(event) {
             if (colIdx === -1) return;
             const val = parseCellScore(r[colIdx]);
             if (val !== '') {
-              const prevV = rec.kqt[k].nilai;
-              rec.kqt[k].nilai = val;
-              rec.kqt[k].manual = true;
-              rec.kqt[k].manualDesc = false;
-              syncKeislamanScoreToSourceMapel(st.id, 'kqt', k, val, sKey);
-              rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl, sKey).desc;
-              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('kqt', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+              const prevV = effView.kqt[k] ? effView.kqt[k].nilai : '';
+              if (String(prevV) !== String(val)) {
+                rec.kqt[k].nilai = val;
+                rec.kqt[k].manual = true;
+                rec.kqt[k].manualDesc = false;
+                syncKeislamanScoreToSourceMapel(st.id, 'kqt', k, val, sKey);
+                rec.kqt[k].desc = calcKQTPredAndDesc(val, k, j, kl, sKey).desc;
+                recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('kqt', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+                rowTouched = true;
+              }
             }
           });
-          if (capaianCol !== -1 && r[capaianCol] !== undefined && String(r[capaianCol]).trim() !== '') rec.hafalan.capaian = String(r[capaianCol]).trim();
-          if (tasmiCol !== -1 && r[tasmiCol] !== undefined && String(r[tasmiCol]).trim() !== '') rec.hafalan.tasmi = String(r[tasmiCol]).trim();
-          if (murajaahCol !== -1 && r[murajaahCol] !== undefined && String(r[murajaahCol]).trim() !== '') rec.hafalan.murajaah = String(r[murajaahCol]).trim();
+          const capVal = (capaianCol !== -1 && r[capaianCol] !== undefined) ? String(r[capaianCol]).trim() : '';
+          if (capVal && capVal !== '-' && rec.hafalan.capaian !== capVal) { rec.hafalan.capaian = capVal; rowTouched = true; }
+          const tasVal = (tasmiCol !== -1 && r[tasmiCol] !== undefined) ? String(r[tasmiCol]).trim() : '';
+          if (tasVal && tasVal !== '-' && rec.hafalan.tasmi !== tasVal) { rec.hafalan.tasmi = tasVal; rowTouched = true; }
+          const murVal = (murajaahCol !== -1 && r[murajaahCol] !== undefined) ? String(r[murajaahCol]).trim() : '';
+          if (murVal && murVal !== '-' && rec.hafalan.murajaah !== murVal) { rec.hafalan.murajaah = murVal; rowTouched = true; }
         }
 
         if (perms.fiqihAdab) {
@@ -15439,13 +15808,16 @@ function importKeislamanExcel(event) {
             if (colIdx === -1) return;
             const val = parseCellScore(r[colIdx]);
             if (val !== '') {
-              const prevV = rec.fiqih[k].nilai;
-              rec.fiqih[k].nilai = val;
-              rec.fiqih[k].manual = true;
-              rec.fiqih[k].manualDesc = false;
-              syncKeislamanScoreToSourceMapel(st.id, 'fiqih', k, val, sKey);
-              rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j, sKey).desc;
-              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('fiqih', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+              const prevV = effView.fiqih[k] ? effView.fiqih[k].nilai : '';
+              if (String(prevV) !== String(val)) {
+                rec.fiqih[k].nilai = val;
+                rec.fiqih[k].manual = true;
+                rec.fiqih[k].manualDesc = false;
+                syncKeislamanScoreToSourceMapel(st.id, 'fiqih', k, val, sKey);
+                rec.fiqih[k].desc = calcFiqihPredAndDesc(val, k, j, sKey).desc;
+                recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('fiqih', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+                rowTouched = true;
+              }
             }
           });
           aElemsImp.forEach((_, k) => {
@@ -15453,13 +15825,16 @@ function importKeislamanExcel(event) {
             if (colIdx === -1) return;
             const val = parseCellScore(r[colIdx]);
             if (val !== '') {
-              const prevV = rec.adab[k].nilai;
-              rec.adab[k].nilai = val;
-              rec.adab[k].manual = true;
-              rec.adab[k].manualDesc = false;
-              syncKeislamanScoreToSourceMapel(st.id, 'adab', k, val, sKey);
-              rec.adab[k].desc = calcAdabPredAndDesc(val, k, j, sKey).desc;
-              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('adab', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+              const prevV = effView.adab[k] ? effView.adab[k].nilai : '';
+              if (String(prevV) !== String(val)) {
+                rec.adab[k].nilai = val;
+                rec.adab[k].manual = true;
+                rec.adab[k].manualDesc = false;
+                syncKeislamanScoreToSourceMapel(st.id, 'adab', k, val, sKey);
+                rec.adab[k].desc = calcAdabPredAndDesc(val, k, j, sKey).desc;
+                recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('adab', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+                rowTouched = true;
+              }
             }
           });
         }
@@ -15470,23 +15845,31 @@ function importKeislamanExcel(event) {
             if (colIdx === -1) return;
             const val = parseCellScore(r[colIdx]);
             if (val !== '') {
-              const prevV = rec.ibadah[k].nilai;
-              rec.ibadah[k].nilai = val;
-              if (!rec.ibadah[k].desc) rec.ibadah[k].desc = el.defaultDesc || '';
-              if (String(prevV) !== String(val)) recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('ibadah', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+              const prevV = effView.ibadah[k] ? effView.ibadah[k].nilai : '';
+              if (String(prevV) !== String(val)) {
+                rec.ibadah[k].nilai = val;
+                if (!rec.ibadah[k].desc) rec.ibadah[k].desc = el.defaultDesc || '';
+                recordScoreAuditLog({ studentId: st.id, mapelKey: 'keislaman', fieldLabel: getKeislamanFieldLabel('ibadah', k), oldVal: prevV, newVal: val, source: 'Import Excel Keislaman' });
+                rowTouched = true;
+              }
             }
           });
         }
 
         if (perms.catatan && catatanCol !== -1) {
-          const catVal = r[catatanCol];
-          if (catVal !== undefined && String(catVal).trim() !== '') {
-            rec.catatan = String(catVal).trim();
+          const catVal = r[catatanCol] !== undefined ? String(r[catatanCol]).trim() : '';
+          if (catVal && catVal !== '-' && rec.catatan !== catVal) {
+            rec.catatan = catVal;
+            rowTouched = true;
           }
         }
 
-        DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
-        importedCount++;
+        if (rowTouched) {
+          DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
+          importedCount++;
+        } else {
+          unchangedCount++;
+        }
       }
 
       syncActiveSemesterPointers();
@@ -15494,11 +15877,14 @@ function importKeislamanExcel(event) {
       flushCloudPushNow();
       navigate('keislaman');
       const unmatchedNote = unmatchedElemNames.length > 0 ? ` (${unmatchedElemNames.length} elemen baru tidak ditemukan di header Excel: ${unmatchedElemNames.slice(0, 3).join(', ')})` : '';
-      if (skippedCount > 0) {
-        showToast(`Impor selesai: ${importedCount} siswa cocok (${perms.label}). ${skippedCount} baris dilewati.${unmatchedNote}`, importedCount > 0 ? 'info' : 'error');
-      } else {
-        showToast(`Berhasil mengimpor kolom sesuai header & hak akses Anda (${perms.label}) untuk ${importedCount} siswa!${unmatchedNote}`);
-      }
+      const keisParts = [];
+      if (importedCount > 0) keisParts.push(`${importedCount} siswa diperbarui`);
+      if (unchangedCount > 0) keisParts.push(`${unchangedCount} siswa sudah sesuai`);
+      if (skippedCount > 0) keisParts.push(`${skippedCount} baris tidak cocok di kelas ini`);
+      showToast(
+        `Impor Keislaman (${perms.label}): ${keisParts.join(', ') || 'tidak ada perubahan'}.${unmatchedNote}`,
+        (skippedCount > 0 && importedCount === 0 && unchangedCount === 0) ? 'error' : (importedCount > 0 ? 'success' : 'info')
+      );
     } catch (err) {
       console.error('Import Keislaman Excel error:', err);
       showToast('Gagal membaca file Excel Kekhasan Keislaman.', 'error');
@@ -15996,6 +16382,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (found) {
         CURRENT_USER = found;
         ACTIVE_CLASS = (found.role === 'walikelas' && found.kelas) ? found.kelas : getActiveClassName();
+        if (found.role === 'guru' && found.mapels && found.mapels.length > 0) {
+          ACTIVE_TP_MAPEL = found.mapels[0];
+          ACTIVE_KKTP_MAPEL = found.mapels[0];
+          ACTIVE_NILAI_MAPEL = found.mapels[0];
+        } else if (found.role === 'walikelas' && canEditMulokMapel(found)) {
+          const mulokList = MAPEL_MASTER.filter(m => m.group === 'mulok' && isMapelActiveInConfig(m.key));
+          if (mulokList.length > 0) {
+            ACTIVE_TP_MAPEL = mulokList[0].key;
+            ACTIVE_KKTP_MAPEL = mulokList[0].key;
+            ACTIVE_NILAI_MAPEL = mulokList[0].key;
+          }
+        }
         hideLoginScreen();
         updateAuthUI();
         updateSidebarBrandUI();
