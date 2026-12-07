@@ -1032,7 +1032,7 @@ function getDefaultUsers() {
 
 const AGAMA_LIST = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'];
 
-const MAPEL_MASTER = [
+const BASE_MAPEL_MASTER = [
   { key: 'agama_islam', code: '01 PAI BP',      name: 'Pendidikan Agama Islam dan Budi Pekerti',    short: 'PAI BP',      group: 'agama', agama: 'Islam' },
   { key: 'pkn',         code: '02 P. Pancasila', name: 'Pendidikan Pancasila',                        short: 'P. Pancasila', group: 'wajib', no: 2 },
   { key: 'bindo',       code: '03 B. Indonesia', name: 'Bahasa Indonesia',                            short: 'B. Indo',      group: 'wajib', no: 3 },
@@ -1049,6 +1049,86 @@ const MAPEL_MASTER = [
   { key: 'mulok2',      code: '13 Mulok 2',      name: 'Muatan Lokal 2',                              short: 'Mulok 2',      group: 'mulok', toggleKey: 'mulok2' },
   { key: 'mulok3',      code: '14 Mulok 3',      name: 'Muatan Lokal 3',                              short: 'Mulok 3',      group: 'mulok', toggleKey: 'mulok3' }
 ];
+
+const BASE_MAPEL_KEY_SET = new Set(BASE_MAPEL_MASTER.map(m => m.key));
+const MAPEL_MASTER = BASE_MAPEL_MASTER.map(m => ({ ...m }));
+
+function normalizeExtraMuloksList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const usedKeys = new Set(BASE_MAPEL_KEY_SET);
+  const out = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    let key = String(item.key || '').trim().replace(/[^a-zA-Z0-9_]/g, '');
+    if (!key || usedKeys.has(key)) {
+      let n = 4 + out.length;
+      while (usedKeys.has('mulok' + n)) n++;
+      key = 'mulok' + n;
+    }
+    usedKeys.add(key);
+    const numLabel = 4 + out.length;
+    const name = String(item.name || '').trim() || `Muatan Lokal ${numLabel}`;
+    const short = String(item.short || '').trim();
+    const active = item.active !== false;
+    out.push({ key, active, name, short });
+  });
+  return out;
+}
+
+function syncExtraMuloksToMaster(extraMuloks) {
+  const list = normalizeExtraMuloksList(extraMuloks);
+  const nextEntries = BASE_MAPEL_MASTER.map(m => ({ ...m }));
+  list.forEach((ex, idx) => {
+    const mulokNo = 4 + idx;
+    const codeNo = 15 + idx;
+    nextEntries.push({
+      key: ex.key,
+      code: `${codeNo} Mulok ${mulokNo}`,
+      name: ex.name || `Muatan Lokal ${mulokNo}`,
+      short: ex.short || `Mulok ${mulokNo}`,
+      group: 'mulok',
+      toggleKey: ex.key,
+      isCustomMulok: true,
+      mulokIndex: mulokNo,
+      codeNo
+    });
+  });
+  MAPEL_MASTER.splice(0, MAPEL_MASTER.length, ...nextEntries);
+  return list;
+}
+
+function getExtraMuloksList(cfgObj = null) {
+  const cfg = cfgObj || (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.mapelConfig) || {};
+  return Array.isArray(cfg.extraMuloks) ? cfg.extraMuloks : [];
+}
+
+function findExtraMulok(mapelKey, cfgObj = null) {
+  const list = getExtraMuloksList(cfgObj);
+  const idx = list.findIndex(x => x && x.key === mapelKey);
+  return idx >= 0 ? { item: list[idx], idx } : null;
+}
+
+function ensureExtraMulokDataStructures(mapelKey) {
+  if (!APP_STATE || !mapelKey) return;
+  if (!APP_STATE.tp || typeof APP_STATE.tp !== 'object') APP_STATE.tp = {};
+  if (!Array.isArray(APP_STATE.tp[mapelKey])) APP_STATE.tp[mapelKey] = Array(10).fill('');
+  if (!APP_STATE.kktpByMapel || typeof APP_STATE.kktpByMapel !== 'object') APP_STATE.kktpByMapel = {};
+  if (!Array.isArray(APP_STATE.kktpByMapel[mapelKey]) || APP_STATE.kktpByMapel[mapelKey].length === 0) {
+    APP_STATE.kktpByMapel[mapelKey] = cloneObj(Array.isArray(APP_STATE.kktp) && APP_STATE.kktp.length ? APP_STATE.kktp : createDefaultKKTPList());
+  }
+  ['1', '2'].forEach(sKey => {
+    const b = getSemesterBundle(sKey);
+    JENJANG_LIST.forEach(j => {
+      if (!b.tpByJenjang[j]) b.tpByJenjang[j] = createEmptyTP();
+      if (!Array.isArray(b.tpByJenjang[j][mapelKey])) b.tpByJenjang[j][mapelKey] = Array(10).fill('');
+      if (!b.tpPmStageByJenjang[j]) b.tpPmStageByJenjang[j] = createEmptyTPStages();
+      if (!Array.isArray(b.tpPmStageByJenjang[j][mapelKey])) b.tpPmStageByJenjang[j][mapelKey] = Array(10).fill('');
+    });
+    if (!b.scores) b.scores = {};
+    if (!b.scores[mapelKey] || typeof b.scores[mapelKey] !== 'object') b.scores[mapelKey] = {};
+  });
+  syncActiveSemesterPointers();
+}
 
 const SISWA_COLUMNS = [
   { key: 'kelas', label: 'Kelas' },
@@ -2644,7 +2724,8 @@ function getDefaultState() {
       mulok2Short: '',
       mulok3Active: false,
       mulok3Name: 'Muatan Lokal 3',
-      mulok3Short: ''
+      mulok3Short: '',
+      extraMuloks: []
     },
     kktp: defaultKKTP,
     kktpByMapel,
@@ -2726,7 +2807,7 @@ let KEISLAMAN_PRINT_SEM = null; // null = follow active semester, or 1 / 2
 let ATTACH_KEISLAMAN_IN_RAPOR = false;
 let SHOW_KS_TTD_SEM1 = true;
 let SHOW_DIGITAL_TTD = false;
-let SHOW_QR_VERIF = true;
+let SHOW_QR_VERIF = false;
 let CHART_INSTANCES = [];
 let KKTP_TEST_SCORE = 62;
 const SELECTED_ROW_IDS = new Set();
@@ -2870,8 +2951,10 @@ function formatKelasDisplayLabel(kelasNama) {
 }
 
 function normalizeState(parsed) {
+  syncExtraMuloksToMaster([]);
   const def = getDefaultState();
   if (!parsed || typeof parsed !== 'object') return def;
+  const normalizedExtraMuloks = syncExtraMuloksToMaster(parsed.mapelConfig && parsed.mapelConfig.extraMuloks);
 
   const rawKoku = (parsed.kokurikulerConfig && typeof parsed.kokurikulerConfig === 'object') ? parsed.kokurikulerConfig : {};
   const rawDimensi = Array.isArray(rawKoku.dimensi) ? rawKoku.dimensi : [];
@@ -3135,7 +3218,7 @@ function normalizeState(parsed) {
     sekolah: { ...def.sekolah, ...(parsed.sekolah || {}) },
     periodik: periodikObj,
     bobotNilai: { ...getDefaultBobotNilai(), ...(parsed.bobotNilai || {}) },
-    mapelConfig: { ...def.mapelConfig, ...(parsed.mapelConfig || {}) },
+    mapelConfig: { ...def.mapelConfig, ...(parsed.mapelConfig || {}), extraMuloks: normalizedExtraMuloks },
     kktp: baseKKTP.map(r => ({
       predikat: String(r.predikat || ''),
       max: Number(r.max ?? 100),
@@ -3298,6 +3381,26 @@ function collectVisibleInputsIntoState() {
         }
       });
       if (mCfgChanged) DIRTY_KEYS.add('mapelConfig');
+    }
+    const extraMulokEls = document.querySelectorAll('[data-extra-mulok-key]');
+    if (extraMulokEls.length > 0 && Array.isArray(APP_STATE.mapelConfig.extraMuloks)) {
+      let exChanged = false;
+      extraMulokEls.forEach(el => {
+        const mKey = el.getAttribute('data-extra-mulok-key');
+        const field = el.getAttribute('data-extra-mulok-field');
+        if (!mKey || !field) return;
+        const target = APP_STATE.mapelConfig.extraMuloks.find(x => x && x.key === mKey);
+        if (!target) return;
+        const nextV = el.type === 'checkbox' ? !!el.checked : el.value.trim();
+        if (target[field] !== nextV) {
+          target[field] = nextV;
+          exChanged = true;
+        }
+      });
+      if (exChanged) {
+        APP_STATE.mapelConfig.extraMuloks = syncExtraMuloksToMaster(APP_STATE.mapelConfig.extraMuloks);
+        DIRTY_KEYS.add('mapelConfig');
+      }
     }
   } else if (CURRENT_VIEW === 'tp') {
     const jenjang = getActiveClassObj().jenjang || 'VII';
@@ -3766,6 +3869,8 @@ function compressImageToDataUrl(file, maxW = 320, maxH = 320, callback) {
 }
 
 function buildQrVerificationHTML(docLabel, st, semKey) {
+  // Kode Validasi Dokumen dihilangkan di seluruh dokumen cetak
+  return '';
   if (!SHOW_QR_VERIF || !st) return '';
   const s = APP_STATE.sekolah || {};
   const p = APP_STATE.periodik || {};
@@ -3984,11 +4089,16 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   // Jika perangkat ini tidak memiliki perubahan lokal yang belum terkirim,
   // gunakan data Cloud 100% utuh agar perubahan dari laptop/HP lain langsung tampil persis tanpa tertimpa cache lokal.
   if (DIRTY_KEYS.size === 0 && DELETED_STUDENT_IDS.size === 0) {
+    syncExtraMuloksToMaster(cloud.mapelConfig && cloud.mapelConfig.extraMuloks);
     return cloud;
   }
 
   const local = normalizeState(localState);
   const merged = cloneObj(cloud);
+  const targetExtraMuloks = DIRTY_KEYS.has('mapelConfig')
+    ? (local.mapelConfig && local.mapelConfig.extraMuloks)
+    : (cloud.mapelConfig && cloud.mapelConfig.extraMuloks);
+  syncExtraMuloksToMaster(targetExtraMuloks);
 
   if (DIRTY_KEYS.has('sekolah')) merged.sekolah = cloneObj(local.sekolah);
   if (DIRTY_KEYS.has('periodik')) merged.periodik = cloneObj(local.periodik);
@@ -4076,6 +4186,7 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   merged.ekskulPredikat = curB.ekskulPredikat;
   merged.ekskulTP = curB.ekskulTP;
   merged.keislamanNilai = curB.keislamanNilai;
+  syncExtraMuloksToMaster(merged.mapelConfig && merged.mapelConfig.extraMuloks);
 
   return merged;
 }
@@ -4875,6 +4986,7 @@ function restoreJSON(event) {
       APP_STATE = normalizeState(parsed);
       DIRTY_KEYS.add('sekolah');
       DIRTY_KEYS.add('periodik');
+      DIRTY_KEYS.add('mapelConfig');
       DIRTY_KEYS.add('students');
       saveState();
       SELECTED_STUDENT_IDX = 0;
@@ -4901,6 +5013,7 @@ function confirmResetData() {
 }
 
 function doResetData() {
+  syncExtraMuloksToMaster([]);
   APP_STATE = getDefaultState();
   DIRTY_KEYS.clear();
   DELETED_STUDENT_IDS.clear();
@@ -4999,6 +5112,8 @@ function getMapelDisplayName(mapelKey) {
   if (mapelKey === 'mulok1') return String(cfg.mulok1Name || '').trim() || 'Bahasa Jawa';
   if (mapelKey === 'mulok2') return String(cfg.mulok2Name || '').trim() || 'Muatan Lokal 2';
   if (mapelKey === 'mulok3') return String(cfg.mulok3Name || '').trim() || 'Muatan Lokal 3';
+  const exMulok = findExtraMulok(mapelKey, cfg);
+  if (exMulok) return String(exMulok.item.name || '').trim() || `Muatan Lokal ${4 + exMulok.idx}`;
   const found = MAPEL_MASTER.find(m => m.key === mapelKey);
   return found ? found.name : mapelKey;
 }
@@ -5015,6 +5130,10 @@ function getMapelShortLabel(mapelKey, rawName = '', fallbackShort = '') {
   }[mapelKey];
   if (customShortKey && String(cfg[customShortKey] || '').trim()) {
     return String(cfg[customShortKey]).trim();
+  }
+  const exMulok = findExtraMulok(mapelKey, cfg);
+  if (exMulok && String(exMulok.item.short || '').trim()) {
+    return String(exMulok.item.short).trim();
   }
 
   const name = String(rawName || getMapelDisplayName(mapelKey) || '').trim();
@@ -5059,6 +5178,8 @@ function isMapelActiveInConfig(mapelKey) {
   if (mapelKey === 'mulok1') return !!cfg.mulok1Active;
   if (mapelKey === 'mulok2') return !!cfg.mulok2Active;
   if (mapelKey === 'mulok3') return !!cfg.mulok3Active;
+  const exMulok = findExtraMulok(mapelKey, cfg);
+  if (exMulok) return !!exMulok.item.active;
   return true;
 }
 
@@ -5070,6 +5191,12 @@ function getMapelTabLabel(m) {
   if (m.key === 'mulok1') return '12 ' + (String(cfg.mulok1Name || '').trim() || 'Mulok 1');
   if (m.key === 'mulok2') return '13 ' + (String(cfg.mulok2Name || '').trim() || 'Mulok 2');
   if (m.key === 'mulok3') return '14 ' + (String(cfg.mulok3Name || '').trim() || 'Mulok 3');
+  const exMulok = findExtraMulok(m.key, cfg);
+  if (exMulok) {
+    const numLabel = 4 + exMulok.idx;
+    const codeNo = 15 + exMulok.idx;
+    return `${codeNo} ` + (String(exMulok.item.name || '').trim() || `Mulok ${numLabel}`);
+  }
   return m.code;
 }
 
@@ -5112,6 +5239,12 @@ function getActiveReportMapels() {
     const mulok3Name = String(cfg.mulok3Name || '').trim() || 'Muatan Lokal 3';
     list.push({ key: 'mulok3', no: mulokNo++, name: mulok3Name, short: getMapelShortLabel('mulok3', mulok3Name, 'Mulok 3'), group: 'mulok' });
   }
+  getExtraMuloksList(cfg).forEach((ex, idx) => {
+    if (!ex || !ex.active) return;
+    const defName = `Muatan Lokal ${4 + idx}`;
+    const exName = String(ex.name || '').trim() || defName;
+    list.push({ key: ex.key, no: mulokNo++, name: exName, short: getMapelShortLabel(ex.key, exName, `Mulok ${4 + idx}`), group: 'mulok' });
+  });
 
   return list;
 }
@@ -6849,6 +6982,7 @@ function renderDashboard(container) {
                       <th class="p-2 text-left w-32">Slot Mapel</th>
                       <th class="p-2 text-left">Nama Lengkap Mapel (Input Manual / Saran)</th>
                       <th class="p-2 text-left w-32">Singkatan Leger</th>
+                      <th class="p-2 text-center w-10">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -6875,11 +7009,46 @@ function renderDashboard(container) {
                           <td class="p-1.5">
                             <input type="text" data-mapel-cfg-key="${row.shortKey}" value="${escapeHtml(curShort)}" ${!row.isActive ? 'disabled' : ''} placeholder="${escapeHtml(autoPreview)}" title="Kosongkan untuk singkatan otomatis (${escapeHtml(autoPreview)})" oninput="markUnsaved()" onchange="updateMapelCfg('${row.shortKey}', this.value)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-indigo-800 placeholder:text-slate-400 placeholder:font-normal focus:border-blue-500 outline-none disabled:bg-slate-100">
                           </td>
+                          <td class="p-1.5 text-center text-slate-300 select-none" title="Slot bawaan">&mdash;</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                    ${getExtraMuloksList(cfg).map((ex, idx) => {
+                      const mulokNo = 4 + idx;
+                      const codeNo = 15 + idx;
+                      const curName = String(ex.name || '');
+                      const curShort = String(ex.short || '');
+                      const isActive = !!ex.active;
+                      const autoPreview = getMapelShortLabel(ex.key, curName || `Muatan Lokal ${mulokNo}`, `Mulok ${mulokNo}`);
+                      return `
+                        <tr class="border-b border-slate-100 ${isActive ? 'bg-emerald-50/30' : 'bg-slate-50/80 opacity-75'}">
+                          <td class="p-2 text-center">
+                            <input type="checkbox" data-extra-mulok-key="${ex.key}" data-extra-mulok-field="active" ${isActive ? 'checked' : ''} onchange="updateExtraMulok('${ex.key}', 'active', this.checked)" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" title="Centang untuk mengaktifkan mapel mulok ini di seluruh menu">
+                          </td>
+                          <td class="p-2 font-bold text-emerald-800 whitespace-nowrap">${codeNo}. Mulok ${mulokNo}</td>
+                          <td class="p-1.5">
+                            <input type="text" list="mapel-mulok-saran" data-extra-mulok-key="${ex.key}" data-extra-mulok-field="name" value="${escapeHtml(curName)}" ${!isActive ? 'disabled' : ''} placeholder="Ketik nama Mapel Mulok..." oninput="markUnsaved()" onchange="updateExtraMulok('${ex.key}', 'name', this.value)" class="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 font-medium focus:border-emerald-500 outline-none disabled:bg-slate-100">
+                          </td>
+                          <td class="p-1.5">
+                            <input type="text" data-extra-mulok-key="${ex.key}" data-extra-mulok-field="short" value="${escapeHtml(curShort)}" ${!isActive ? 'disabled' : ''} placeholder="${escapeHtml(autoPreview)}" title="Kosongkan untuk singkatan otomatis (${escapeHtml(autoPreview)})" oninput="markUnsaved()" onchange="updateExtraMulok('${ex.key}', 'short', this.value)" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 font-bold text-indigo-800 placeholder:text-slate-400 placeholder:font-normal focus:border-emerald-500 outline-none disabled:bg-slate-100">
+                          </td>
+                          <td class="p-1.5 text-center">
+                            <button type="button" onclick="confirmDeleteExtraMulok('${ex.key}')" title="Hapus Mapel Mulok Tambahan" class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition">
+                              <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                          </td>
                         </tr>
                       `;
                     }).join('')}
                   </tbody>
                 </table>
+              </div>
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+                <input id="new-mulok-name" type="text" list="mapel-mulok-saran" onkeydown="if(event.key==='Enter'){event.preventDefault();addExtraMulok();}" placeholder="Nama Mapel Mulok baru (mis. Tahfidz, Bahasa Arab, Kaligrafi)..." class="flex-1 min-w-[200px] border border-emerald-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-500 outline-none">
+                <input id="new-mulok-short" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addExtraMulok();}" placeholder="Singkatan (opsional)" class="w-36 border border-emerald-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-800 focus:border-emerald-500 outline-none">
+                <button type="button" onclick="addExtraMulok()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition whitespace-nowrap">
+                  <i class="fa-solid fa-plus"></i> Tambah Mapel Mulok
+                </button>
               </div>
               <div class="pt-2 border-t border-slate-200 space-y-1.5">
                 <div class="text-[11px] font-bold text-emerald-900"><i class="fa-solid fa-mosque text-emerald-700 mr-1"></i> Mode Deskripsi Semua TP pada Rapor Utama (Terkelompok per Predikat)</div>
@@ -6990,6 +7159,125 @@ function updateMapelCfg(key, val) {
   DIRTY_KEYS.add('mapelConfig');
   saveState();
   navigate('dashboard');
+}
+
+function addExtraMulok() {
+  if (!APP_STATE.mapelConfig) APP_STATE.mapelConfig = {};
+  if (!Array.isArray(APP_STATE.mapelConfig.extraMuloks)) APP_STATE.mapelConfig.extraMuloks = [];
+  const nameEl = document.getElementById('new-mulok-name');
+  const shortEl = document.getElementById('new-mulok-short');
+  const list = APP_STATE.mapelConfig.extraMuloks;
+
+  const existingKeys = new Set(MAPEL_MASTER.map(m => m.key));
+  let maxNum = 3;
+  list.forEach(x => {
+    const m = String((x && x.key) || '').match(/^mulok(\d+)$/);
+    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+  });
+  let nextNum = maxNum + 1;
+  while (existingKeys.has('mulok' + nextNum)) nextNum++;
+  const newKey = 'mulok' + nextNum;
+  const displayNo = 4 + list.length;
+
+  const rawName = nameEl ? nameEl.value.trim() : '';
+  const rawShort = shortEl ? shortEl.value.trim() : '';
+  const finalName = rawName || `Muatan Lokal ${displayNo}`;
+
+  list.push({
+    key: newKey,
+    active: true,
+    name: finalName,
+    short: rawShort
+  });
+
+  APP_STATE.mapelConfig.extraMuloks = syncExtraMuloksToMaster(list);
+  ensureExtraMulokDataStructures(newKey);
+  DIRTY_KEYS.add('mapelConfig');
+  saveState();
+  navigate('dashboard');
+  showToast(`Mapel Mulok "${finalName}" berhasil ditambahkan dan langsung aktif di seluruh menu!`);
+}
+
+function updateExtraMulok(mapelKey, field, val) {
+  if (!APP_STATE.mapelConfig || !Array.isArray(APP_STATE.mapelConfig.extraMuloks)) return;
+  const idx = APP_STATE.mapelConfig.extraMuloks.findIndex(x => x && x.key === mapelKey);
+  if (idx < 0) return;
+  const item = APP_STATE.mapelConfig.extraMuloks[idx];
+  if (field === 'active') {
+    item.active = !!val;
+  } else if (field === 'name') {
+    const clean = String(val || '').trim();
+    item.name = clean || `Muatan Lokal ${4 + idx}`;
+  } else if (field === 'short') {
+    item.short = String(val || '').trim();
+  }
+  APP_STATE.mapelConfig.extraMuloks = syncExtraMuloksToMaster(APP_STATE.mapelConfig.extraMuloks);
+  ensureExtraMulokDataStructures(mapelKey);
+  DIRTY_KEYS.add('mapelConfig');
+  saveState();
+  navigate('dashboard');
+}
+
+function confirmDeleteExtraMulok(mapelKey) {
+  const found = findExtraMulok(mapelKey);
+  if (!found) return;
+  const mName = getMapelDisplayName(mapelKey);
+  let filledScoreCount = 0;
+  ['1', '2'].forEach(sKey => {
+    const b = getSemesterBundle(sKey);
+    const scMap = (b.scores && b.scores[mapelKey]) || {};
+    Object.keys(scMap).forEach(sid => {
+      const r = scMap[sid];
+      if (!r) return;
+      const hasVal = (Array.isArray(r.tp) && r.tp.some(v => v !== '' && v !== null && v !== undefined))
+        || r.asts !== '' || r.asas !== '';
+      if (hasVal) filledScoreCount++;
+    });
+  });
+
+  openModal(
+    'Hapus Mapel Mulok Tambahan',
+    `<div class="space-y-2 text-xs">
+      <p>Apakah Anda yakin ingin menghapus Mapel Mulok <strong>${escapeHtml(mName)}</strong>?</p>
+      ${filledScoreCount > 0 ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i> Ditemukan ${filledScoreCount} data nilai siswa pada mapel ini (Sem 1/2). Menghapus mapel akan menghilangkan tampilannya dari TP, Nilai, Leger, dan Rapor.</div>` : `<p class="text-slate-500">Belum ada nilai siswa yang terisi pada mapel ini.</p>`}
+    </div>`,
+    `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Batal</button>
+     <button type="button" onclick="doDeleteExtraMulok('${mapelKey}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Hapus Mapel</button>`
+  );
+}
+
+function doDeleteExtraMulok(mapelKey) {
+  if (!APP_STATE.mapelConfig || !Array.isArray(APP_STATE.mapelConfig.extraMuloks)) return;
+  const mName = getMapelDisplayName(mapelKey);
+  APP_STATE.mapelConfig.extraMuloks = APP_STATE.mapelConfig.extraMuloks.filter(x => x && x.key !== mapelKey);
+  APP_STATE.mapelConfig.extraMuloks = syncExtraMuloksToMaster(APP_STATE.mapelConfig.extraMuloks);
+
+  (APP_STATE.users || []).forEach(u => {
+    if (Array.isArray(u.mapels)) u.mapels = u.mapels.filter(k => k !== mapelKey);
+    if (u.assignments && Object.prototype.hasOwnProperty.call(u.assignments, mapelKey)) {
+      delete u.assignments[mapelKey];
+    }
+  });
+  if (APP_STATE.keislamanConfig) {
+    if (APP_STATE.keislamanConfig.kqtMapelKey === mapelKey) {
+      APP_STATE.keislamanConfig.kqtMapelKey = '';
+      DIRTY_KEYS.add('keislamanConfig');
+    }
+    if (APP_STATE.keislamanConfig.fpaiMapelKey === mapelKey) {
+      APP_STATE.keislamanConfig.fpaiMapelKey = '';
+      DIRTY_KEYS.add('keislamanConfig');
+    }
+  }
+  if (ACTIVE_TP_MAPEL === mapelKey) ACTIVE_TP_MAPEL = 'agama_islam';
+  if (ACTIVE_NILAI_MAPEL === mapelKey) ACTIVE_NILAI_MAPEL = 'agama_islam';
+  if (ACTIVE_KKTP_MAPEL === mapelKey) ACTIVE_KKTP_MAPEL = 'agama_islam';
+
+  DIRTY_KEYS.add('mapelConfig');
+  DIRTY_KEYS.add('users');
+  saveState();
+  closeModal();
+  navigate('dashboard');
+  showToast(`Mapel Mulok "${mName}" berhasil dihapus.`, 'info');
 }
 
 function updateActiveClassWali(key, val) {
@@ -11041,10 +11329,7 @@ function renderCetakRapor(container, semesterNum) {
           <input type="checkbox" ${SHOW_DIGITAL_TTD ? 'checked' : ''} onchange="SHOW_DIGITAL_TTD=this.checked; navigate('${viewId}');" class="rounded accent-indigo-700">
           <span>TTD Digital</span>
         </label>
-        <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
-          <input type="checkbox" ${SHOW_QR_VERIF ? 'checked' : ''} onchange="SHOW_QR_VERIF=this.checked; navigate('${viewId}');" class="rounded accent-slate-700">
-          <span>QR Validasi</span>
-        </label>
+
       </div>
       <button type="button" onclick="navigate('raporkeislaman')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]">
         <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Menu Khusus Rapor Keislaman
@@ -13077,9 +13362,7 @@ function buildSyahadahHTML(st, opts = {}) {
                 <div style="height:46px;"></div>
                 <div style="font-weight:700; text-decoration:underline; color:#064e3b;">${escapeHtml(pembimbingNama)}</div>
               </td>
-              <td style="width:24%; text-align:center; vertical-align:middle;">
-                ${SHOW_QR_VERIF ? `<div style="display:inline-block; transform:scale(0.95);">${buildQrVerificationHTML('Syahadah Tasmi KQT', st, semKey).replace(/qr-verif-strip/, 'qr-verif-strip" style="margin:0; justify-content:center; flex-direction:column; text-align:center; padding:4px 6px; font-size:6.6pt;')}</div>` : ''}
-              </td>
+              <td style="width:24%; text-align:center; vertical-align:middle;"></td>
               <td style="width:38%; text-align:center; vertical-align:top;">
                 <div>${escapeHtml(kotaTitimangsa)}, ${formatTanggalIndo(tglCetak)}</div>
                 <div>Kepala Sekolah,</div>
@@ -13735,7 +14018,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
                 </table>
               </div>
 
-              <div class="rk-section-title rk-first">A. Kecakapan Al-Qur'an Terpadu (KQT)${cfg.useKlasterKQT ? ` &mdash; ${escapeHtml(klMeta.label)} (${escapeHtml(klMeta.sub)})` : ''}</div>
+              <div class="rk-section-title rk-first">A. Kecakapan Al-Qur'an Terpadu (KQT)</div>
               <table class="rk-table">
                 <thead>
                   <tr>
@@ -13765,7 +14048,7 @@ function buildRaporKeislamanHTML(st, semesterNum = null) {
               </table>
 
               <div class="avoid-break">
-                <div class="rk-sub-label">Rekapitulasi Progres Bacaan &amp; Hafalan Al-Qur'an (${escapeHtml(klMeta.label)})</div>
+                <div class="rk-sub-label">Rekapitulasi Progres Bacaan &amp; Hafalan Al-Qur'an</div>
                 <table class="rk-table">
                   <thead>
                     <tr>
@@ -13982,10 +14265,7 @@ function renderCetakRaporKeislaman(container) {
           <input type="checkbox" ${SHOW_DIGITAL_TTD ? 'checked' : ''} onchange="SHOW_DIGITAL_TTD=this.checked; navigate('raporkeislaman');" class="rounded accent-indigo-700">
           <span>TTD Digital</span>
         </label>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-          <input type="checkbox" ${SHOW_QR_VERIF ? 'checked' : ''} onchange="SHOW_QR_VERIF=this.checked; navigate('raporkeislaman');" class="rounded accent-slate-700">
-          <span>QR Validasi</span>
-        </label>
+
         ${st ? `<button type="button" onclick="openWhatsAppKeislamanModal('${st.id}', ${semToPrint})" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
           <i class="fa-brands fa-whatsapp text-sm"></i> WA Ortu
         </button>
@@ -14110,10 +14390,7 @@ function renderCetakMasal(container) {
             <input type="checkbox" ${SHOW_DIGITAL_TTD ? 'checked' : ''} onchange="SHOW_DIGITAL_TTD=this.checked; navigate('cetakmasal');" class="rounded accent-indigo-700">
             <span>TTD Digital</span>
           </label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
-            <input type="checkbox" ${SHOW_QR_VERIF ? 'checked' : ''} onchange="SHOW_QR_VERIF=this.checked; navigate('cetakmasal');" class="rounded accent-slate-700">
-            <span>QR Validasi</span>
-          </label>
+
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
             <input type="checkbox" ${SHOW_KS_TTD_SEM1 ? 'checked' : ''} onchange="SHOW_KS_TTD_SEM1=this.checked; navigate('cetakmasal');" class="rounded accent-blue-700">
             <span>TTD Kepsek Sem 1</span>
