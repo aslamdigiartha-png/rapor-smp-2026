@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAPOR KMPM SMP Pro v14.6 — ASLAM DigiArtha Education Suite</title>
+  <title>RAPOR KMPM SMP Pro v14.5 — ASLAM DigiArtha Education Suite</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome CDN -->
@@ -816,7 +816,7 @@
       <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-amber-500/25 border border-amber-300/40 backdrop-blur flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg">
         <i class="fa-solid fa-graduation-cap text-amber-300"></i>
       </div>
-      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14.6</span></h1>
+      <h1 class="text-lg font-extrabold tracking-tight">RAPOR KMPM SMP <span class="text-amber-300">PRO v14.5</span></h1>
       <p id="login-school-name" class="text-[11px] text-emerald-100/90 mt-1">Kurikulum Merdeka, Pembelajaran Mendalam &amp; Rapor Kekhasan Keislaman</p>
       <div class="mt-3 flex items-center justify-center gap-2">
         <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-emerald-100 border border-white/20">
@@ -906,7 +906,7 @@
           <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L14.8 6.2L19.8 5.2L18.8 10.2L22 14L17.4 16.2L17.2 21.2L12 19L6.8 21.2L6.6 16.2L2 14L5.2 10.2L4.2 5.2L9.2 6.2L12 2Z" stroke="currentColor" stroke-width="1.8" fill="rgba(251,191,36,0.22)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
           <span>ASLAM DigiArtha</span>
         </div>
-        <span class="text-slate-500 font-semibold">&copy;2026 v14.6 Pro</span>
+        <span class="text-slate-500 font-semibold">&copy;2026 v14.5 Pro</span>
       </div>
     </div>
   </aside>
@@ -1204,16 +1204,6 @@ function ensureExtraMulokDataStructures(mapelKey) {
       if (!b.tpPmStageByJenjang[j]) b.tpPmStageByJenjang[j] = createEmptyTPStages();
       if (!Array.isArray(b.tpPmStageByJenjang[j][mapelKey])) b.tpPmStageByJenjang[j][mapelKey] = Array(10).fill('');
     });
-    if (b.tpByClass && typeof b.tpByClass === 'object') {
-      Object.keys(b.tpByClass).forEach(cn => {
-        if (b.tpByClass[cn] && !Array.isArray(b.tpByClass[cn][mapelKey])) b.tpByClass[cn][mapelKey] = Array(10).fill('');
-      });
-    }
-    if (b.tpPmStageByClass && typeof b.tpPmStageByClass === 'object') {
-      Object.keys(b.tpPmStageByClass).forEach(cn => {
-        if (b.tpPmStageByClass[cn] && !Array.isArray(b.tpPmStageByClass[cn][mapelKey])) b.tpPmStageByClass[cn][mapelKey] = Array(10).fill('');
-      });
-    }
     if (!b.scores) b.scores = {};
     if (!b.scores[mapelKey] || typeof b.scores[mapelKey] !== 'object') b.scores[mapelKey] = {};
   });
@@ -2008,15 +1998,6 @@ function addKeislamanElem(group) {
               DIRTY_KEYS.add(`sem.${sk}.tp.${j}.${fpaiKey}`);
             }
           });
-          if (b.tpByClass && typeof b.tpByClass === 'object') {
-            Object.keys(b.tpByClass).forEach(cn => {
-              if (b.tpByClass[cn] && Array.isArray(b.tpByClass[cn][fpaiKey])) {
-                b.tpByClass[cn][fpaiKey].splice(insertPos, 0, '');
-                b.tpByClass[cn][fpaiKey] = b.tpByClass[cn][fpaiKey].slice(0, 10);
-                DIRTY_KEYS.add(`sem.${sk}.tpClass.${cn}.${fpaiKey}`);
-              }
-            });
-          }
           if (b.scores && b.scores[fpaiKey]) {
             Object.keys(b.scores[fpaiKey]).forEach(sid => {
               const sc = b.scores[fpaiKey][sid];
@@ -2098,15 +2079,6 @@ function removeKeislamanElem(group, idx) {
           DIRTY_KEYS.add(`sem.${sk}.tp.${j}.${fpaiKey}`);
         }
       });
-      if (b.tpByClass && typeof b.tpByClass === 'object') {
-        Object.keys(b.tpByClass).forEach(cn => {
-          if (b.tpByClass[cn] && Array.isArray(b.tpByClass[cn][fpaiKey])) {
-            b.tpByClass[cn][fpaiKey].splice(tpRemoveIdx, 1);
-            b.tpByClass[cn][fpaiKey].push('');
-            DIRTY_KEYS.add(`sem.${sk}.tpClass.${cn}.${fpaiKey}`);
-          }
-        });
-      }
       if (b.scores && b.scores[fpaiKey]) {
         Object.keys(b.scores[fpaiKey]).forEach(sid => {
           const sc = b.scores[fpaiKey][sid];
@@ -2178,11 +2150,10 @@ function getKQTTP6ForClusterAndJenjang(klasterKey, jenjang = 'VII') {
 
 function getKQTTPArrayForStudent(st, semNum = null, mapelKey = null) {
   const jenjang = getStudentJenjang(st);
-  const clsName = (st && st.kelas) ? st.kelas : null;
   const klaster = getStudentKQTKlaster(st ? st.id : '', semNum);
   const base6 = getKQTTP6ForClusterAndJenjang(klaster, jenjang);
-  const extra = (mapelKey && typeof getTPListForClass === 'function')
-    ? getTPListForClass(mapelKey, clsName, semNum).slice(6, 10)
+  const extra = (mapelKey && typeof getTPListForJenjang === 'function')
+    ? getTPListForJenjang(mapelKey, jenjang, semNum).slice(6, 10)
     : ['', '', '', ''];
   return [...base6, ...extra];
 }
@@ -2510,40 +2481,33 @@ function getEffectiveKQTTPText(idx, jenjang, klaster = 'ulya', semNum = null) {
   return '';
 }
 
-function getEffectiveFiqihTPText(idx, jenjang, semNum = null, className = null) {
+function getEffectiveFiqihTPText(idx, jenjang, semNum = null) {
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
-  const { fpaiKey } = detectKeislamanSourceMapels();
-  // Jika rombel (mis. kelas jauh) punya TP FPAI mandiri yang diedit khusus di Menu 3, hormati TP rombel tersebut
-  if (className && fpaiKey && typeof hasCustomClassTP === 'function' && hasCustomClassTP(fpaiKey, className, semNum)) {
-    const clsTps = getTPListForClass(fpaiKey, className, semNum);
-    const ct = cleanTpFragment(clsTps[idx] || '');
-    if (ct) return `${ct}.`;
-  }
   const fiqihList = getFpaiBankTPList('fiqih', j);
+  // Prioritas #1 MUTLAK: Bank TP Fikih Praktis Kekhasan Keislaman per Jenjang (tidak tertimpa TP Umum)
   const bankTp = cleanTpFragment(fiqihList[idx] || '');
   if (bankTp) return `${bankTp}.`;
-  if (fpaiKey && typeof getTPListForClass === 'function') {
-    const mapelTps = className ? getTPListForClass(fpaiKey, className, semNum) : getTPListForJenjang(fpaiKey, j, semNum);
+  // Cadangan hanya jika Bank TP Fikih di menu Keislaman dikosongkan
+  const { fpaiKey } = detectKeislamanSourceMapels();
+  if (fpaiKey && typeof getTPListForJenjang === 'function') {
+    const mapelTps = getTPListForJenjang(fpaiKey, j, semNum);
     const t = cleanTpFragment(mapelTps[idx] || '');
     if (t) return `${t}.`;
   }
   return '';
 }
 
-function getEffectiveAdabTPText(idx, jenjang, semNum = null, className = null) {
+function getEffectiveAdabTPText(idx, jenjang, semNum = null) {
   const j = JENJANG_LIST.includes(jenjang) ? jenjang : 'VII';
   const fLen = getFiqihElems().length;
-  const { fpaiKey } = detectKeislamanSourceMapels();
-  if (className && fpaiKey && typeof hasCustomClassTP === 'function' && hasCustomClassTP(fpaiKey, className, semNum)) {
-    const clsTps = getTPListForClass(fpaiKey, className, semNum);
-    const ct = cleanTpFragment(clsTps[fLen + idx] || '');
-    if (ct) return `${ct}.`;
-  }
   const adabList = getFpaiBankTPList('adab', j);
+  // Prioritas #1 MUTLAK: Bank TP Adab Islami Kekhasan Keislaman per Jenjang (tidak tertimpa TP Umum)
   const bankTp = cleanTpFragment(adabList[idx] || '');
   if (bankTp) return `${bankTp}.`;
-  if (fpaiKey && typeof getTPListForClass === 'function') {
-    const mapelTps = className ? getTPListForClass(fpaiKey, className, semNum) : getTPListForJenjang(fpaiKey, j, semNum);
+  // Cadangan hanya jika Bank TP Adab di menu Keislaman dikosongkan
+  const { fpaiKey } = detectKeislamanSourceMapels();
+  if (fpaiKey && typeof getTPListForJenjang === 'function') {
+    const mapelTps = getTPListForJenjang(fpaiKey, j, semNum);
     const t = cleanTpFragment(mapelTps[fLen + idx] || '');
     if (t) return `${t}.`;
   }
@@ -2563,8 +2527,7 @@ function syncBankTPFpaiWithMapelUmum(direction = 'bank_to_umum', targetJenjang =
   const cfg = getKeislamanConfig();
   const fLen = getFiqihElems().length;
   const aLen = getAdabElems().length;
-  const activeCls = getActiveClassObj();
-  const jenjang = JENJANG_LIST.includes(targetJenjang) ? targetJenjang : (activeCls.jenjang || 'VII');
+  const jenjang = JENJANG_LIST.includes(targetJenjang) ? targetJenjang : (getActiveClassObj().jenjang || 'VII');
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
   if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
@@ -2573,31 +2536,19 @@ function syncBankTPFpaiWithMapelUmum(direction = 'bank_to_umum', targetJenjang =
   const adabList = getFpaiBankTPList('adab', jenjang);
 
   if (direction === 'bank_to_umum') {
-    if (CURRENT_VIEW === 'tp' && activeCls.jenjang === jenjang) {
-      // Saat dipicu dari Menu 3, salin khusus ke rombel aktif agar tidak mengganggu rombel lain
-      const clsArr = ensureClassTPArray(b, activeCls.nama, fpaiKey);
-      for (let i = 0; i < fLen && i < 10; i++) clsArr[i] = cleanTpFragment(fiqihList[i] || '');
-      for (let i = 0; i < aLen && (fLen + i) < 10; i++) clsArr[fLen + i] = cleanTpFragment(adabList[i] || '');
-      APP_STATE.tp[fpaiKey] = [...clsArr];
-      DIRTY_KEYS.add(`sem.${sKey}.tpClass.${activeCls.nama}.${fpaiKey}`);
-    } else {
-      for (let i = 0; i < fLen && i < 10; i++) b.tpByJenjang[jenjang][fpaiKey][i] = cleanTpFragment(fiqihList[i] || '');
-      for (let i = 0; i < aLen && (fLen + i) < 10; i++) b.tpByJenjang[jenjang][fpaiKey][fLen + i] = cleanTpFragment(adabList[i] || '');
-      if (jenjang === activeCls.jenjang) {
-        APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
-      }
-      DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${fpaiKey}`);
+    for (let i = 0; i < fLen && i < 10; i++) b.tpByJenjang[jenjang][fpaiKey][i] = cleanTpFragment(fiqihList[i] || '');
+    for (let i = 0; i < aLen && (fLen + i) < 10; i++) b.tpByJenjang[jenjang][fpaiKey][fLen + i] = cleanTpFragment(adabList[i] || '');
+    if (jenjang === (getActiveClassObj().jenjang || 'VII')) {
+      APP_STATE.tp[fpaiKey] = [...b.tpByJenjang[jenjang][fpaiKey]];
     }
+    DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${fpaiKey}`);
     if (!silent) {
       saveState();
       if (CURRENT_VIEW === 'tp') navigate('tp');
-      const scopeLabel = (CURRENT_VIEW === 'tp' && activeCls.jenjang === jenjang) ? `Kelas ${formatKelasDisplayLabel(activeCls.nama)}` : `Jenjang ${jenjang}`;
-      showToast(`Bank TP Fikih (TP1–TP${fLen}) & Adab (TP${fLen + 1}–TP${fLen + aLen}) disalin ke TP ${getMapelDisplayName(fpaiKey)} (${scopeLabel})!`);
+      showToast(`Bank TP Fikih (TP1–TP${fLen}) & Adab (TP${fLen + 1}–TP${fLen + aLen}) Jenjang ${jenjang} disalin ke TP Umum ${getMapelDisplayName(fpaiKey)}!`);
     }
   } else {
-    const src = (activeCls.jenjang === jenjang && hasCustomClassTP(fpaiKey, activeCls.nama, sKey))
-      ? getTPListForClass(fpaiKey, activeCls.nama, sKey)
-      : b.tpByJenjang[jenjang][fpaiKey];
+    const src = b.tpByJenjang[jenjang][fpaiKey];
     let copied = 0;
     for (let i = 0; i < fLen && i < 10; i++) {
       if (src[i] && src[i].trim()) {
@@ -2687,9 +2638,9 @@ function calcKQTPredAndDesc(val, idx, jenjang, klaster = 'ulya', semNum = null) 
   return { pred, pembuka, desc: tp ? `${pembuka} ${tp}` : '' };
 }
 
-function calcFiqihPredAndDesc(val, idx, jenjang = 'VII', semNum = null, className = null) {
+function calcFiqihPredAndDesc(val, idx, jenjang = 'VII', semNum = null) {
   const n = parseKeislamanNum(val);
-  const tp = cleanTpFragment(getEffectiveFiqihTPText(idx, jenjang, semNum, className));
+  const tp = cleanTpFragment(getEffectiveFiqihTPText(idx, jenjang, semNum));
   const th = getKeislamanConfig().thresholds.fiqihAdab;
   const fElems = getFiqihElems();
   const meta = fElems[idx] || { target: '' };
@@ -2716,9 +2667,9 @@ function calcFiqihPredAndDesc(val, idx, jenjang = 'VII', semNum = null, classNam
   return { pred, desc: tp ? `${status} ${getKeislamanPembukaUmum(n)} ${tp}.` : status };
 }
 
-function calcAdabPredAndDesc(val, idx, jenjang = 'VII', semNum = null, className = null) {
+function calcAdabPredAndDesc(val, idx, jenjang = 'VII', semNum = null) {
   const n = parseKeislamanNum(val);
-  const tp = cleanTpFragment(getEffectiveAdabTPText(idx, jenjang, semNum, className));
+  const tp = cleanTpFragment(getEffectiveAdabTPText(idx, jenjang, semNum));
   const th = getKeislamanConfig().thresholds.fiqihAdab;
   if (n === null) return { pred: '-', desc: '' };
   let pred = 'D (Perlu Bimbingan)';
@@ -2949,7 +2900,7 @@ function getKeislamanRecord(studentId, semNum = null) {
       if (v !== '') {
         rec.fiqih[i].nilai = v;
         if (!rec.fiqih[i].manualDesc && (cfg.autoDesc || !rec.fiqih[i].desc)) {
-          rec.fiqih[i].desc = calcFiqihPredAndDesc(v, i, j, semNum, st ? st.kelas : null).desc;
+          rec.fiqih[i].desc = calcFiqihPredAndDesc(v, i, j, semNum).desc;
         }
       }
     }
@@ -2959,7 +2910,7 @@ function getKeislamanRecord(studentId, semNum = null) {
       if (v !== '') {
         rec.adab[i].nilai = v;
         if (!rec.adab[i].manualDesc && (cfg.autoDesc || !rec.adab[i].desc)) {
-          rec.adab[i].desc = calcAdabPredAndDesc(v, i, j, semNum, st ? st.kelas : null).desc;
+          rec.adab[i].desc = calcAdabPredAndDesc(v, i, j, semNum).desc;
         }
       }
     }
@@ -2985,12 +2936,12 @@ function getKeislamanRecord(studentId, semNum = null) {
     });
     rec.fiqih.forEach((item, i) => {
       if (!item.manualDesc) {
-        item.desc = calcFiqihPredAndDesc(item.nilai, i, j, semNum, st ? st.kelas : null).desc;
+        item.desc = calcFiqihPredAndDesc(item.nilai, i, j, semNum).desc;
       }
     });
     rec.adab.forEach((item, i) => {
       if (!item.manualDesc) {
-        item.desc = calcAdabPredAndDesc(item.nilai, i, j, semNum, st ? st.kelas : null).desc;
+        item.desc = calcAdabPredAndDesc(item.nilai, i, j, semNum).desc;
       }
     });
   }
@@ -3251,8 +3202,6 @@ function getDefaultState() {
       VIII: cloneObj(defaultTP),
       IX: cloneObj(defaultTP)
     },
-    tpByClass: {},
-    tpPmStageByClass: {},
     scores: cloneObj(scores),
     kokurikulerNilai: cloneObj(kokurikulerNilai),
     kehadiran: cloneObj(kehadiran),
@@ -3274,8 +3223,6 @@ function getDefaultState() {
       VIII: cloneObj(defaultTP),
       IX: cloneObj(defaultTP)
     },
-    tpByClass: {},
-    tpPmStageByClass: {},
     tpPmStageByJenjang: {
       VII: createEmptyTPStages(),
       VIII: createEmptyTPStages(),
@@ -3458,8 +3405,6 @@ function getSemesterBundle(semNum = null) {
       if (!Array.isArray(b.tpByJenjang[j][m.key])) b.tpByJenjang[j][m.key] = Array(10).fill('');
     });
   });
-  if (!b.tpByClass || typeof b.tpByClass !== 'object') b.tpByClass = {};
-  if (!b.tpPmStageByClass || typeof b.tpPmStageByClass !== 'object') b.tpPmStageByClass = {};
   if (!b.scores || typeof b.scores !== 'object') b.scores = {};
   MAPEL_MASTER.forEach(m => {
     if (!b.scores[m.key] || typeof b.scores[m.key] !== 'object') b.scores[m.key] = {};
@@ -3502,8 +3447,6 @@ function syncActiveSemesterPointers() {
   const b = getSemesterBundle();
   APP_STATE.tpByJenjang = b.tpByJenjang;
   APP_STATE.tpPmStageByJenjang = b.tpPmStageByJenjang;
-  APP_STATE.tpByClass = b.tpByClass;
-  APP_STATE.tpPmStageByClass = b.tpPmStageByClass;
   APP_STATE.scores = b.scores;
   APP_STATE.kokurikulerConfig = b.kokurikulerConfig;
   APP_STATE.kokurikulerNilai = b.kokurikulerNilai;
@@ -3801,22 +3744,6 @@ function normalizeState(parsed) {
   const activeSem = String(periodikObj.semester || '1 (Ganjil)').trim().startsWith('2') ? '2' : '1';
   const rawSemData = (parsed.semesterData && typeof parsed.semesterData === 'object') ? parsed.semesterData : {};
 
-  const normalizeTpByClassObj = (rawObj) => {
-    const out = {};
-    if (!rawObj || typeof rawObj !== 'object') return out;
-    Object.keys(rawObj).forEach(clsKey => {
-      const mObj = rawObj[clsKey];
-      if (!mObj || typeof mObj !== 'object') return;
-      out[clsKey] = {};
-      Object.keys(mObj).forEach(mk => {
-        if (Array.isArray(mObj[mk])) {
-          out[clsKey][mk] = Array.from({ length: 10 }, (_, idx) => mObj[mk][idx] !== undefined ? String(mObj[mk][idx]) : '');
-        }
-      });
-    });
-    return out;
-  };
-
   const buildSemBundle = (sKey) => {
     const src = (rawSemData[sKey] && typeof rawSemData[sKey] === 'object') ? rawSemData[sKey] : {};
     const isCurrent = (sKey === activeSem);
@@ -3824,11 +3751,9 @@ function normalizeState(parsed) {
       tpByJenjang: src.tpByJenjang
         ? normalizeTpByJenjangObj(src.tpByJenjang, src.tp || normalizedTp)
         : (isCurrent ? cloneObj(normalizedTpByJenjang) : normalizeTpByJenjangObj(null, createEmptyTP())),
-      tpByClass: normalizeTpByClassObj(src.tpByClass || (isCurrent ? parsed.tpByClass : null)),
       tpPmStageByJenjang: (src.tpPmStageByJenjang && typeof src.tpPmStageByJenjang === 'object')
         ? cloneObj(src.tpPmStageByJenjang)
         : { VII: createEmptyTPStages(), VIII: createEmptyTPStages(), IX: createEmptyTPStages() },
-      tpPmStageByClass: normalizeTpByClassObj(src.tpPmStageByClass || (isCurrent ? parsed.tpPmStageByClass : null)),
       kokurikulerConfig: (src.kokurikulerConfig && typeof src.kokurikulerConfig === 'object')
         ? cloneObj(src.kokurikulerConfig)
         : cloneObj({ ...def.kokurikulerConfig, ...rawKoku, dimensi: normalizedDimensi }),
@@ -4060,33 +3985,29 @@ function collectVisibleInputsIntoState() {
       }
     }
   } else if (CURRENT_VIEW === 'tp') {
-    const activeCls = getActiveClassObj();
-    const clsName = activeCls.nama;
-    const jenjang = activeCls.jenjang || 'VII';
-    const curTps = getTPListForClass(ACTIVE_TP_MAPEL, clsName, sKey);
+    const jenjang = getActiveClassObj().jenjang || 'VII';
+    if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+    if (!b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]) b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL] = Array(10).fill('');
     const textareas = document.querySelectorAll('textarea[data-tp-idx]');
     if (textareas.length > 0) {
       let tpChanged = false;
-      let targetArr = null;
       textareas.forEach(ta => {
         const idx = Number(ta.getAttribute('data-tp-idx'));
         if (!isNaN(idx) && idx >= 0 && idx < 10) {
           const nextV = ta.value.trim();
-          const prevV = String(curTps[idx] || '').trim();
+          const prevV = String(b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL][idx] || '').trim();
           if (prevV !== nextV) {
-            if (!targetArr) targetArr = ensureClassTPArray(b, clsName, ACTIVE_TP_MAPEL);
-            targetArr[idx] = nextV;
+            b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL][idx] = nextV;
             tpChanged = true;
           }
         }
       });
-      if (tpChanged && targetArr) {
-        APP_STATE.tp[ACTIVE_TP_MAPEL] = [...targetArr];
-        DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${ACTIVE_TP_MAPEL}`);
-        const sameJenjangCnt = getClassesList().filter(c => c.jenjang === jenjang).length;
-        if (sameJenjangCnt <= 1 && isFPAIMapelKey(ACTIVE_TP_MAPEL) && getKeislamanConfig().syncFpaiUmumAuto) {
+      if (tpChanged) {
+        APP_STATE.tp[ACTIVE_TP_MAPEL] = [...b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL]];
+        DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${ACTIVE_TP_MAPEL}`);
+        if (isFPAIMapelKey(ACTIVE_TP_MAPEL) && getKeislamanConfig().syncFpaiUmumAuto) {
           const kCfg = getKeislamanConfig();
-          targetArr.forEach((txt, tIdx) => {
+          b.tpByJenjang[jenjang][ACTIVE_TP_MAPEL].forEach((txt, tIdx) => {
             const meta = getFpaiElemMetaForTP(tIdx);
             if (!meta) return;
             if (meta.group === 'fiqih') { kCfg.tpFiqihByJenjang[jenjang][meta.idx] = txt; kCfg.tpFiqih[meta.idx] = txt; }
@@ -4845,32 +4766,6 @@ function mergeSemBundle(cloudSem, localSem, sKey) {
     });
   });
 
-  if (!merged.tpByClass || typeof merged.tpByClass !== 'object') merged.tpByClass = {};
-  if (!merged.tpPmStageByClass || typeof merged.tpPmStageByClass !== 'object') merged.tpPmStageByClass = {};
-  if (DIRTY_KEYS.has(`sem.${sKey}.tpClassAll`)) {
-    merged.tpByClass = cloneObj(localSem.tpByClass || {});
-    merged.tpPmStageByClass = cloneObj(localSem.tpPmStageByClass || {});
-  } else {
-    const classKeysToCheck = new Set([
-      ...Object.keys(localSem.tpByClass || {}),
-      ...Object.keys(localSem.tpPmStageByClass || {})
-    ]);
-    classKeysToCheck.forEach(cn => {
-      MAPEL_MASTER.forEach(m => {
-        if (DIRTY_KEYS.has(`sem.${sKey}.tpClass.${cn}.${m.key}`)) {
-          if (localSem.tpByClass && localSem.tpByClass[cn] && Array.isArray(localSem.tpByClass[cn][m.key])) {
-            if (!merged.tpByClass[cn]) merged.tpByClass[cn] = {};
-            merged.tpByClass[cn][m.key] = [...localSem.tpByClass[cn][m.key]];
-          }
-          if (localSem.tpPmStageByClass && localSem.tpPmStageByClass[cn] && Array.isArray(localSem.tpPmStageByClass[cn][m.key])) {
-            if (!merged.tpPmStageByClass[cn]) merged.tpPmStageByClass[cn] = {};
-            merged.tpPmStageByClass[cn][m.key] = [...localSem.tpPmStageByClass[cn][m.key]];
-          }
-        }
-      });
-    });
-  }
-
   MAPEL_MASTER.forEach(m => {
     if (!merged.scores[m.key]) merged.scores[m.key] = {};
     const lMap = (localSem.scores && localSem.scores[m.key]) ? localSem.scores[m.key] : {};
@@ -5056,11 +4951,9 @@ function mergeCloudWithLocal(cloudRaw, localState) {
   const activeSem = String(merged.periodik.semester || '1 (Ganjil)').trim().startsWith('2') ? '2' : '1';
   const curB = merged.semesterData[activeSem];
   merged.tpByJenjang = curB.tpByJenjang;
-  merged.tpByClass = curB.tpByClass || {};
   merged.scores = curB.scores;
   merged.kokurikulerConfig = curB.kokurikulerConfig;
   merged.tpPmStageByJenjang = curB.tpPmStageByJenjang;
-  merged.tpPmStageByClass = curB.tpPmStageByClass || {};
   merged.kokurikulerNilai = curB.kokurikulerNilai;
   merged.kehadiran = curB.kehadiran;
   merged.ekskulNilai = curB.ekskulNilai;
@@ -5962,54 +5855,6 @@ function validateKKTPRules(rules) {
   return issues;
 }
 
-function getJenjangForClassName(className) {
-  const cn = String(className || '').trim();
-  if (!cn) return getActiveClassObj().jenjang || 'VII';
-  const found = getClassesList().find(c => c.nama === cn);
-  if (found && found.jenjang) return found.jenjang;
-  const up = cn.toUpperCase();
-  if (up.startsWith('IX') || up.startsWith('9')) return 'IX';
-  if (up.startsWith('VIII') || up.startsWith('8')) return 'VIII';
-  return 'VII';
-}
-
-function hasCustomClassTP(mapelKey, className = null, semNum = null) {
-  const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
-  const cn = className || getActiveClassName();
-  const b = getSemesterBundle(semNum);
-  return !!(b.tpByClass && b.tpByClass[cn] && Array.isArray(b.tpByClass[cn][actualKey]));
-}
-
-function ensureClassTPArray(bundle, className, mapelKey) {
-  const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
-  const cn = className || getActiveClassName();
-  if (!bundle.tpByClass || typeof bundle.tpByClass !== 'object') bundle.tpByClass = {};
-  if (!bundle.tpByClass[cn] || typeof bundle.tpByClass[cn] !== 'object') bundle.tpByClass[cn] = {};
-  if (!Array.isArray(bundle.tpByClass[cn][actualKey])) {
-    const j = getJenjangForClassName(cn);
-    const fallback = (bundle.tpByJenjang && bundle.tpByJenjang[j] && Array.isArray(bundle.tpByJenjang[j][actualKey]))
-      ? bundle.tpByJenjang[j][actualKey]
-      : Array(10).fill('');
-    bundle.tpByClass[cn][actualKey] = Array.from({ length: 10 }, (_, idx) => fallback[idx] !== undefined ? String(fallback[idx]) : '');
-  }
-  return bundle.tpByClass[cn][actualKey];
-}
-
-function ensureClassTPStageArray(bundle, className, mapelKey) {
-  const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
-  const cn = className || getActiveClassName();
-  if (!bundle.tpPmStageByClass || typeof bundle.tpPmStageByClass !== 'object') bundle.tpPmStageByClass = {};
-  if (!bundle.tpPmStageByClass[cn] || typeof bundle.tpPmStageByClass[cn] !== 'object') bundle.tpPmStageByClass[cn] = {};
-  if (!Array.isArray(bundle.tpPmStageByClass[cn][actualKey])) {
-    const j = getJenjangForClassName(cn);
-    const fallback = (bundle.tpPmStageByJenjang && bundle.tpPmStageByJenjang[j] && Array.isArray(bundle.tpPmStageByJenjang[j][actualKey]))
-      ? bundle.tpPmStageByJenjang[j][actualKey]
-      : Array(10).fill('');
-    bundle.tpPmStageByClass[cn][actualKey] = Array.from({ length: 10 }, (_, idx) => fallback[idx] !== undefined ? String(fallback[idx]) : '');
-  }
-  return bundle.tpPmStageByClass[cn][actualKey];
-}
-
 function getTPStageListForJenjang(mapelKey, jenjang = null, semNum = null) {
   const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
   const j = jenjang || getActiveClassObj().jenjang || 'VII';
@@ -6028,26 +5873,6 @@ function getTPListForJenjang(mapelKey, jenjang = null, semNum = null) {
     return b.tpByJenjang[j][actualKey];
   }
   return Array(10).fill('');
-}
-
-function getTPListForClass(mapelKey, className = null, semNum = null) {
-  const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
-  const cn = className || getActiveClassName();
-  const b = getSemesterBundle(semNum);
-  if (b.tpByClass && b.tpByClass[cn] && Array.isArray(b.tpByClass[cn][actualKey])) {
-    return b.tpByClass[cn][actualKey];
-  }
-  return getTPListForJenjang(actualKey, getJenjangForClassName(cn), semNum);
-}
-
-function getTPStageListForClass(mapelKey, className = null, semNum = null) {
-  const actualKey = mapelKey === 'agama' ? 'agama_islam' : mapelKey;
-  const cn = className || getActiveClassName();
-  const b = getSemesterBundle(semNum);
-  if (b.tpPmStageByClass && b.tpPmStageByClass[cn] && Array.isArray(b.tpPmStageByClass[cn][actualKey])) {
-    return b.tpPmStageByClass[cn][actualKey];
-  }
-  return getTPStageListForJenjang(actualKey, getJenjangForClassName(cn), semNum);
 }
 
 function getStudentAgamaMapelKey() {
@@ -6269,7 +6094,7 @@ function calcMapelStudent(mapelKey, st, semNum = null) {
     const useKlasterForThis = !!(kCfg.useKlasterKQT && isKQTMapelKey(actualKey));
     let tps = useKlasterForThis
       ? getKQTTPArrayForStudent(st, semNum, actualKey)
-      : [...getTPListForClass(actualKey, st.kelas || clsObj.nama, semNum)];
+      : [...getTPListForJenjang(actualKey, clsObj.jenjang, semNum)];
     if (!useKlasterForThis && _fpaiKey && actualKey === _fpaiKey) {
       const fLen = getFiqihElems().length;
       const aLen = getAdabElems().length;
@@ -6677,12 +6502,11 @@ function calcProgressStats() {
   const pctSiswa = students.length > 0 ? Math.round((siswaFilled / students.length) * 100) : 0;
 
   const kCfg = getKeislamanConfig();
-  const activeClsName = getActiveClassName();
   let tpFilled = 0;
   mapels.forEach(m => {
     const arr = (kCfg.useKlasterKQT && isKQTMapelKey(m.key))
       ? getKQTTP6ForClusterAndJenjang('ulya', jenjang)
-      : getTPListForClass(m.key, activeClsName);
+      : getTPListForJenjang(m.key, jenjang);
     if (arr.some(t => t && t.trim() !== '')) tpFilled++;
   });
   const pctTP = mapels.length > 0 ? Math.round((tpFilled / mapels.length) * 100) : 0;
@@ -7400,17 +7224,16 @@ function renderDashboard(container) {
                 const targetCls = mapelClasses.some(c => c.nama === activeCls.nama) ? activeCls : (mapelClasses[0] || activeCls);
                 const tpCount = (getKeislamanConfig().useKlasterKQT && isKQTMapelKey(m.key))
                   ? getKQTTP6ForClusterAndJenjang('ulya', targetCls.jenjang).filter(t => t && t.trim()).length
-                  : getTPListForClass(m.key, targetCls.nama).filter(t => t && t.trim()).length;
+                  : getTPListForJenjang(m.key, targetCls.jenjang).filter(t => t && t.trim()).length;
                 const targetStudents = (APP_STATE.students || []).filter(st => st.kelas === targetCls.nama);
                 const filledCount = targetStudents.filter(st => calcMapelStudent(m.key, st).nr !== null).length;
                 const pct = targetStudents.length ? Math.round((filledCount / targetStudents.length) * 100) : 0;
-                const dispTargetCls = formatKelasDisplayLabel(targetCls.nama);
                 return `
                   <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
                     <div>
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(m.code)}</span>
-                        <span class="text-[10px] font-bold text-slate-500">TP ${escapeHtml(dispTargetCls)}: ${tpCount} • Nilai ${escapeHtml(dispTargetCls)}: ${filledCount}/${targetStudents.length} (${pct}%)</span>
+                        <span class="text-[10px] font-bold text-slate-500">TP ${escapeHtml(targetCls.jenjang)}: ${tpCount} • Nilai ${escapeHtml(formatKelasDisplayLabel(targetCls.nama))}: ${filledCount}/${targetStudents.length} (${pct}%)</span>
                       </div>
                       <div class="font-bold text-slate-800 text-sm mt-1.5">${escapeHtml(getMapelDisplayName(m.key))}</div>
                       <div class="flex flex-wrap gap-1 mt-2">
@@ -7421,7 +7244,7 @@ function renderDashboard(container) {
                       </div>
                     </div>
                     <div class="flex gap-2">
-                      <button onclick="ACTIVE_CLASS='${escapeHtml(targetCls.nama)}'; ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="flex-1 py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"><i class="fa-solid fa-bullseye mr-1"></i> Input TP (${escapeHtml(dispTargetCls)})</button>
+                      <button onclick="ACTIVE_TP_MAPEL='${m.key}'; navigate('tp');" class="flex-1 py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"><i class="fa-solid fa-bullseye mr-1"></i> Input TP (${escapeHtml(targetCls.jenjang)})</button>
                       <button onclick="openTeacherNilai('${m.key}','${escapeHtml(targetCls.nama)}')" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i> Input Nilai</button>
                     </div>
                   </div>
@@ -8706,19 +8529,6 @@ function saveClassModal(id, isEdit) {
       APP_STATE.classes[idx] = { id, jenjang, rombel, nama, waliNama, waliNip, waliTtdDataUrl: prevTtd };
       if (oldNama !== nama) {
         APP_STATE.students.forEach(st => { if (st.kelas === oldNama) st.kelas = nama; });
-        ['1', '2'].forEach(sk => {
-          const bSem = getSemesterBundle(sk);
-          if (bSem.tpByClass && bSem.tpByClass[oldNama]) {
-            bSem.tpByClass[nama] = bSem.tpByClass[oldNama];
-            delete bSem.tpByClass[oldNama];
-            DIRTY_KEYS.add(`sem.${sk}.tpClassAll`);
-          }
-          if (bSem.tpPmStageByClass && bSem.tpPmStageByClass[oldNama]) {
-            bSem.tpPmStageByClass[nama] = bSem.tpPmStageByClass[oldNama];
-            delete bSem.tpPmStageByClass[oldNama];
-            DIRTY_KEYS.add(`sem.${sk}.tpClassAll`);
-          }
-        });
         APP_STATE.users.forEach(u => {
           if (u.role === 'walikelas' && u.kelas === oldNama) {
             u.kelas = nama;
@@ -8782,17 +8592,6 @@ function doDeleteClassItem(id) {
   APP_STATE.classes = APP_STATE.classes.filter(c => c.id !== id);
   const fallback = APP_STATE.classes[0].nama;
   APP_STATE.students.forEach(st => { if (st.kelas === target.nama) st.kelas = fallback; });
-  ['1', '2'].forEach(sk => {
-    const bSem = getSemesterBundle(sk);
-    if (bSem.tpByClass && bSem.tpByClass[target.nama]) {
-      delete bSem.tpByClass[target.nama];
-      DIRTY_KEYS.add(`sem.${sk}.tpClassAll`);
-    }
-    if (bSem.tpPmStageByClass && bSem.tpPmStageByClass[target.nama]) {
-      delete bSem.tpPmStageByClass[target.nama];
-      DIRTY_KEYS.add(`sem.${sk}.tpClassAll`);
-    }
-  });
   APP_STATE.users.forEach(u => {
     if (u.kelas === target.nama) u.kelas = fallback;
     if (Array.isArray(u.classes)) u.classes = u.classes.filter(cn => cn !== target.nama);
@@ -9134,8 +8933,8 @@ function executeYearEndPromotion() {
   const ekCount = Math.max(5, (APP_STATE.ekskulNames || []).length);
   const freshEkTP = Array.from({ length: ekCount }, () => ['', '', '']);
   APP_STATE.semesterData = {
-    '1': { tpByJenjang: cloneObj(freshTpJ), tpByClass: {}, tpPmStageByJenjang: cloneObj(freshStagesJ), tpPmStageByClass: {}, kokurikulerConfig: getDefaultKokurikulerConfig(), kokurikulerByJenjang: cloneObj(freshKokuJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: cloneObj(freshEkTP), keislamanNilai: {} },
-    '2': { tpByJenjang: cloneObj(freshTpJ), tpByClass: {}, tpPmStageByJenjang: cloneObj(freshStagesJ), tpPmStageByClass: {}, kokurikulerConfig: getDefaultKokurikulerConfig(), kokurikulerByJenjang: cloneObj(freshKokuJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: cloneObj(freshEkTP), keislamanNilai: {} }
+    '1': { tpByJenjang: cloneObj(freshTpJ), tpPmStageByJenjang: cloneObj(freshStagesJ), kokurikulerConfig: getDefaultKokurikulerConfig(), kokurikulerByJenjang: cloneObj(freshKokuJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: cloneObj(freshEkTP), keislamanNilai: {} },
+    '2': { tpByJenjang: cloneObj(freshTpJ), tpPmStageByJenjang: cloneObj(freshStagesJ), kokurikulerConfig: getDefaultKokurikulerConfig(), kokurikulerByJenjang: cloneObj(freshKokuJ), scores: cloneObj(emptySc), kokurikulerNilai: {}, kehadiran: {}, ekskulNilai: {}, ekskulPredikat: {}, ekskulTP: cloneObj(freshEkTP), keislamanNilai: {} }
   };
   syncActiveSemesterPointers();
 
@@ -10428,7 +10227,7 @@ function importSiswaExcel(event) {
 }
 
 /* =========================================================================
-   7. MODUL C: DATA TP (TUJUAN PEMBELAJARAN MANDIRI PER ROMBEL / KELAS JAUH)
+   7. MODUL C: DATA TP (TUJUAN PEMBELAJARAN PER JENJANG VII / VIII / IX + KOSONGKAN)
    ========================================================================= */
 function renderDataTP(container) {
   const allowedMapels = getAllowedMapels();
@@ -10444,69 +10243,33 @@ function renderDataTP(container) {
     ACTIVE_TP_MAPEL = allowedMapels[0].key;
   }
   const activeCls = getActiveClassObj();
-  const clsName = activeCls.nama;
-  const displayCls = formatKelasDisplayLabel(clsName);
   const jenjang = activeCls.jenjang || 'VII';
-  const sKey = getActiveSemesterNum();
-  const tps = getTPListForClass(ACTIVE_TP_MAPEL, clsName, sKey);
-  const tpStages = getTPStageListForClass(ACTIVE_TP_MAPEL, clsName, sKey);
-  const isCustomRombel = hasCustomClassTP(ACTIVE_TP_MAPEL, clsName, sKey);
+  const tps = getTPListForJenjang(ACTIVE_TP_MAPEL, jenjang);
+  const tpStages = getTPStageListForJenjang(ACTIVE_TP_MAPEL, jenjang);
   const currentMapel = allowedMapels.find(m => m.key === ACTIVE_TP_MAPEL) || allowedMapels[0];
-
-  const allClasses = getClassesList();
-  const otherClasses = allClasses.filter(c => c.nama !== clsName);
-  const pushableClasses = (CURRENT_USER && CURRENT_USER.role === 'admin')
-    ? otherClasses
-    : getAllowedClasses(ACTIVE_TP_MAPEL).filter(c => c.nama !== clsName);
-
-  const sameJenjangOther = otherClasses.filter(c => c.jenjang === jenjang);
-  const diffJenjangOther = otherClasses.filter(c => c.jenjang !== jenjang);
+  const otherJenjangs = JENJANG_LIST.filter(j => j !== jenjang);
 
   container.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2">
             <h3 class="font-bold text-slate-800 text-sm">Tujuan Pembelajaran (TP1 – TP10)</h3>
-            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold">Kelas ${escapeHtml(displayCls)} (Jenjang ${escapeHtml(jenjang)}) • Sem ${sKey}</span>
-            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border ${isCustomRombel ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}" title="${isCustomRombel ? 'TP rombel ini sudah tersimpan mandiri dan terpisah dari rombel lain' : 'Saat mulai diedit, TP otomatis dipisahkan khusus untuk rombel ini'}">
-              <i class="fa-solid ${isCustomRombel ? 'fa-shield-halved text-emerald-600' : 'fa-code-branch text-slate-500'} mr-1"></i>${isCustomRombel ? 'TP Mandiri Rombel' : 'Siap Kustom Per Rombel'}
-            </span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold">Jenjang Kelas ${escapeHtml(jenjang)} • Sem ${getActiveSemesterNum()}</span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">TP tersimpan <strong>mandiri per Rombel/Kelas</strong> &amp; Semester (cocok untuk <strong>Kelas Jauh / Cabang</strong> yang berbeda TP dengan Sekolah Induk). Mengedit TP di <strong>Kelas ${escapeHtml(displayCls)}</strong> tidak mengganggu rombel lain.</p>
+          <p class="text-xs text-slate-500 mt-0.5">TP tersimpan terpisah per Jenjang (VII / VIII / IX) & Semester agar tidak bertumpuk. Awali kata kerja operasional huruf kecil.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          ${otherClasses.length > 0 ? `
-          <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2 py-1 text-xs">
-            <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Salin dari:</span>
-            <select id="tp-copy-source-class" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 outline-none cursor-pointer">
-              ${sameJenjangOther.length ? `<optgroup label="Rombel Sejenjang (${escapeHtml(jenjang)})">
-                ${sameJenjangOther.map(c => {
-                  const cnt = getTPListForClass(ACTIVE_TP_MAPEL, c.nama, sKey).filter(t => t && t.trim()).length;
-                  return `<option value="${escapeHtml(c.nama)}">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} (${cnt} TP)</option>`;
-                }).join('')}
-              </optgroup>` : ''}
-              ${diffJenjangOther.length ? `<optgroup label="Jenjang Lain">
-                ${diffJenjangOther.map(c => {
-                  const cnt = getTPListForClass(ACTIVE_TP_MAPEL, c.nama, sKey).filter(t => t && t.trim()).length;
-                  return `<option value="${escapeHtml(c.nama)}">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} — ${escapeHtml(c.jenjang)} (${cnt} TP)</option>`;
-                }).join('')}
-              </optgroup>` : ''}
-            </select>
-            <button type="button" onclick="copyTPFromSelectedClass('${ACTIVE_TP_MAPEL}','${escapeHtml(clsName)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] whitespace-nowrap">
-              <i class="fa-solid fa-copy mr-1"></i>Salin
-            </button>
-          </div>` : ''}
-          ${pushableClasses.length > 0 ? `
-          <button type="button" onclick="openPushTPToClassesModal('${ACTIVE_TP_MAPEL}','${escapeHtml(clsName)}')" title="Terapkan TP Kelas ${escapeHtml(displayCls)} ke rombel lain yang dipilih" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-share-nodes"></i> Bagikan ke Rombel Lain
-          </button>` : ''}
-          <button type="button" id="btn-delete-selected-tp" onclick="deleteSelectedTPs('${ACTIVE_TP_MAPEL}','${escapeHtml(clsName)}')" ${SELECTED_TP_INDICES.size === 0 ? 'disabled' : ''} class="${SELECTED_TP_INDICES.size === 0 ? 'opacity-50' : ''} px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+          <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-xl px-2 py-1 text-xs">
+            <span class="text-[11px] font-semibold text-slate-600">Salin dari:</span>
+            ${otherJenjangs.map(oj => `<button type="button" onclick="copyTPFromJenjang('${ACTIVE_TP_MAPEL}','${oj}','${jenjang}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 font-bold text-[11px]">Kelas ${oj}</button>`).join('')}
+          </div>
+          <button type="button" id="btn-delete-selected-tp" onclick="deleteSelectedTPs('${ACTIVE_TP_MAPEL}','${jenjang}')" ${SELECTED_TP_INDICES.size === 0 ? 'disabled' : ''} class="${SELECTED_TP_INDICES.size === 0 ? 'opacity-50' : ''} px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
             <i class="fa-solid fa-trash-can"></i> Hapus TP Terpilih (<span id="tp-selected-count">${SELECTED_TP_INDICES.size}</span>)
           </button>
           ${(CURRENT_USER && CURRENT_USER.role === 'admin') ? `
-          <button type="button" onclick="confirmClearAllTP('${ACTIVE_TP_MAPEL}','${escapeHtml(clsName)}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-broom"></i> Hapus Semua TP
+          <button type="button" onclick="confirmClearAllTP('${ACTIVE_TP_MAPEL}','${jenjang}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-broom"></i> Hapus Semua TP (Admin)
           </button>
           ` : ''}
           ${isWaliMulok ? `
@@ -10530,7 +10293,7 @@ function renderDataTP(container) {
         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="font-extrabold"><i class="fa-solid fa-layer-group text-emerald-700 mr-1.5"></i>Sistem Klaster KQT Aktif (Ibtida / Wustho / Ulya)</div>
-            <p class="text-[11px] text-emerald-800 mt-0.5">Untuk Mapel KQT, redaksi <strong>TP1–TP6</strong> otomatis ditarik sesuai <strong>Klaster masing-masing siswa</strong> (Kitabah per Jenjang, Tahsin &amp; Tahfidz per Klaster Ibtida/Wustho/Ulya) pada menu <strong>Bank TP Keislaman</strong>. Slot TP7–TP10 di bawah tersimpan mandiri khusus untuk <strong>Kelas ${escapeHtml(displayCls)}</strong>.</p>
+            <p class="text-[11px] text-emerald-800 mt-0.5">Untuk Mapel KQT, redaksi <strong>TP1–TP6</strong> otomatis ditarik sesuai <strong>Klaster masing-masing siswa</strong> (Kitabah per Jenjang, Tahsin &amp; Tahfidz per Klaster Ibtida/Wustho/Ulya) pada menu <strong>Bank TP Keislaman</strong>. Slot TP7–TP10 di bawah tetap dapat dipakai jika ada TP tambahan.</p>
           </div>
           <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shrink-0">
             <i class="fa-solid fa-sliders mr-1"></i> Kelola Bank TP 3 Klaster
@@ -10547,11 +10310,11 @@ function renderDataTP(container) {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="font-extrabold"><i class="fa-solid fa-link text-teal-700 mr-1.5"></i>Terhubung dengan Elemen Fikih Praktis (TP1–TP${fLen}) &amp; Adab Islami (TP${fLen + 1}–TP${fLen + aLen})</div>
-                <p class="text-[11px] text-teal-800 mt-0.5">Pengeditan TP di sini tersimpan khusus untuk <strong>Kelas ${escapeHtml(displayCls)}</strong> sehingga kelas jauh tetap bisa memiliki TP FPAI berbeda tanpa mengubah Bank TP rombel lain.</p>
+                <p class="text-[11px] text-teal-800 mt-0.5">Nama elemen dapat diubah manual sesuai kondisi pembelajaran guru. Perubahan TP di sini otomatis tersambung ke <strong>Bank TP Kekhasan Keislaman</strong> bila sinkronisasi aktif.</p>
               </div>
               <div class="flex flex-wrap gap-1.5 shrink-0">
                 <button type="button" onclick="syncBankTPFpaiWithMapelUmum('bank_to_umum')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-teal-100 text-teal-900 border border-teal-300 text-[11px] font-bold">
-                  <i class="fa-solid fa-download mr-1"></i> Tarik Bank TP ke Kelas ${escapeHtml(displayCls)}
+                  <i class="fa-solid fa-download mr-1"></i> Tarik dari Bank TP Keislaman
                 </button>
                 <button type="button" onclick="KEISLAMAN_ACTIVE_TAB='tp'; navigate('keislaman');" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold">
                   <i class="fa-solid fa-sliders mr-1"></i> Atur Elemen &amp; Bank TP FPAI
@@ -10559,26 +10322,26 @@ function renderDataTP(container) {
               </div>
             </div>
             <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-teal-900">
-              <input type="checkbox" ${kCfg.syncFpaiUmumAuto ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.syncFpaiUmumAuto=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); showToast('Sinkronisasi otomatis Bank TP Keislaman ' + (this.checked ? 'DIAKTIFKAN' : 'DINONAKTIFKAN') + '.');" class="rounded accent-teal-700">
-              <span>Aktifkan sinkronisasi Bank TP FPAI saat jenjang hanya memiliki 1 rombel / penarikan manual</span>
+              <input type="checkbox" ${kCfg.syncFpaiUmumAuto ? 'checked' : ''} onchange="APP_STATE.keislamanConfig.syncFpaiUmumAuto=this.checked; DIRTY_KEYS.add('keislamanConfig'); saveState(); showToast('Sinkronisasi otomatis TP Umum FPAI ↔ Bank TP Keislaman ' + (this.checked ? 'DIAKTIFKAN' : 'DINONAKTIFKAN') + '.');" class="rounded accent-teal-700">
+              <span>Sinkronkan otomatis edit TP Umum Mapel FPAI &harr; Bank TP Kekhasan Keislaman</span>
             </label>
           </div>
         `;
       })() : ''}
 
-      ${renderSaveActionBar(`TP ${getMapelDisplayName(currentMapel.key)} (${displayCls})`, `Perubahan & penghapusan TP hanya berlaku pada Kelas ${displayCls} saja.`)}
+      ${renderSaveActionBar(`TP ${getMapelDisplayName(currentMapel.key)} (${jenjang})`, 'Penghapusan TP hanya berlaku pada mapel & jenjang ini saja.')}
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+      <div class="bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <label class="inline-flex items-center gap-1.5 cursor-pointer bg-emerald-800/80 px-2.5 py-1 rounded-lg">
             <input id="cb-select-all-tp" type="checkbox" onchange="toggleSelectAllTPs(this.checked)" ${SELECTED_TP_INDICES.size === 10 ? 'checked' : ''} class="rounded accent-rose-500 cursor-pointer">
             <span class="text-[11px]">Pilih Semua</span>
           </label>
-          <span>TP MATA PELAJARAN: ${escapeHtml(getMapelDisplayName(currentMapel.key))} — KELAS ${escapeHtml(displayCls)} (JENJANG ${escapeHtml(jenjang)})</span>
+          <span>TP MATA PELAJARAN: ${escapeHtml(getMapelDisplayName(currentMapel.key))} — JENJANG KELAS ${escapeHtml(jenjang)}</span>
         </div>
-        <button type="button" onclick="explicitSaveData('TP ${escapeHtml(getMapelDisplayName(currentMapel.key))} (${escapeHtml(displayCls)})')" class="px-3 py-1 rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 text-[11px] font-extrabold shadow-xs">
+        <button type="button" onclick="explicitSaveData('TP ${escapeHtml(getMapelDisplayName(currentMapel.key))}')" class="px-3 py-1 rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 text-[11px] font-extrabold shadow-xs">
           <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan TP
         </button>
       </div>
@@ -10595,12 +10358,12 @@ function renderDataTP(container) {
                 TP${idx + 1}
                 ${fpaiMeta ? `<div class="text-[9.5px] font-semibold truncate px-1 mt-0.5" title="${escapeHtml(fpaiMeta.elem.label)}">${fpaiMeta.group === 'fiqih' ? 'Fikih' : 'Adab'}: ${escapeHtml(fpaiMeta.elem.label)}</div>` : ''}
               </div>
-              <select onchange="updateTPStage('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" title="Tahap Pengalaman Belajar Pembelajaran Mendalam (Khusus Kelas ${escapeHtml(displayCls)})" class="w-full text-[10px] font-bold border border-indigo-200 bg-indigo-50/70 text-indigo-900 rounded-lg px-1.5 py-1 outline-none">
+              <select onchange="updateTPStage('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" title="Tahap Pengalaman Belajar Pembelajaran Mendalam" class="w-full text-[10px] font-bold border border-indigo-200 bg-indigo-50/70 text-indigo-900 rounded-lg px-1.5 py-1 outline-none">
                 ${PM_STAGES.map(stObj => `<option value="${stObj.key}" ${(tpStages[idx] || '') === stObj.key ? 'selected' : ''}>PM: ${stObj.label}</option>`).join('')}
               </select>
             </div>
-            <textarea rows="2" data-tp-idx="${idx}" placeholder="${fpaiMeta ? `Redaksi TP untuk Elemen ${escapeHtml(fpaiMeta.elem.label)} khusus Kelas ${escapeHtml(displayCls)} (tanpa titik di akhir)...` : `Ketik redaksi Tujuan Pembelajaran ke-${idx + 1} khusus Kelas ${escapeHtml(displayCls)} (tanpa titik di akhir)...`}" oninput="handleTPInput('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" onchange="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">${escapeHtml(text)}</textarea>
-            <button type="button" onclick="clearSingleTP('${ACTIVE_TP_MAPEL}', ${idx})" title="Hapus TP${idx + 1} di Kelas ${escapeHtml(displayCls)}" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 mt-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            <textarea rows="2" data-tp-idx="${idx}" placeholder="${fpaiMeta ? `Redaksi TP untuk Elemen ${escapeHtml(fpaiMeta.elem.label)} (tanpa titik di akhir)...` : `Ketik redaksi Tujuan Pembelajaran ke-${idx + 1} untuk Jenjang ${escapeHtml(jenjang)} (tanpa titik di akhir)...`}" oninput="handleTPInput('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" onchange="updateTP('${ACTIVE_TP_MAPEL}', ${idx}, this.value)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">${escapeHtml(text)}</textarea>
+            <button type="button" onclick="clearSingleTP('${ACTIVE_TP_MAPEL}', ${idx})" title="Hapus TP${idx + 1}" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 mt-1"><i class="fa-solid fa-trash text-xs"></i></button>
           </div>
         `;
           }).join('');
@@ -10640,30 +10403,30 @@ function updateTPBulkUI() {
   if (master) master.checked = SELECTED_TP_INDICES.size === 10;
 }
 
-async function deleteSelectedTPs(mapelKey, className = null) {
+async function deleteSelectedTPs(mapelKey, jenjang) {
   if (!isMapelKeyAllowedForUser(mapelKey)) {
     showToast('Akses ditolak! Anda tidak memiliki izin menghapus TP mata pelajaran ini.', 'error');
     return;
   }
   if (SELECTED_TP_INDICES.size === 0) return;
-  const clsName = className || getActiveClassName();
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const arr = ensureClassTPArray(b, clsName, mapelKey);
+  if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+  if (!b.tpByJenjang[jenjang][mapelKey]) b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
   const count = SELECTED_TP_INDICES.size;
   SELECTED_TP_INDICES.forEach(idx => {
-    arr[idx] = '';
+    b.tpByJenjang[jenjang][mapelKey][idx] = '';
   });
   SELECTED_TP_INDICES.clear();
-  APP_STATE.tp[mapelKey] = [...arr];
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${mapelKey}`);
+  APP_STATE.tp[mapelKey] = [...b.tpByJenjang[jenjang][mapelKey]];
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
   saveState(true);
   navigate('tp', true);
   if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
     clearTimeout(SUPABASE_SYNC_TIMER);
     await pushToSupabase(false);
   }
-  showToast(`${count} TP terpilih pada Kelas ${formatKelasDisplayLabel(clsName)} berhasil dihapus (rombel lain tetap aman).`, 'info');
+  showToast(`${count} TP terpilih berhasil dihapus secara permanen.`, 'info');
 }
 
 async function clearSingleTP(mapelKey, idx) {
@@ -10671,50 +10434,48 @@ async function clearSingleTP(mapelKey, idx) {
     showToast('Akses ditolak! Anda tidak memiliki izin menghapus TP mata pelajaran ini.', 'error');
     return;
   }
-  const clsName = getActiveClassName();
+  const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const arr = ensureClassTPArray(b, clsName, mapelKey);
-  arr[idx] = '';
-  APP_STATE.tp[mapelKey] = [...arr];
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${mapelKey}`);
+  if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+  if (!b.tpByJenjang[jenjang][mapelKey]) b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
+  b.tpByJenjang[jenjang][mapelKey][idx] = '';
+  APP_STATE.tp[mapelKey] = [...b.tpByJenjang[jenjang][mapelKey]];
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
   saveState(true);
   navigate('tp', true);
   if (SUPABASE_CONNECTED && SUPABASE_CLIENT) {
     clearTimeout(SUPABASE_SYNC_TIMER);
     await pushToSupabase(false);
   }
-  showToast(`TP${idx + 1} pada Kelas ${formatKelasDisplayLabel(clsName)} dihapus.`, 'info');
+  showToast(`TP${idx + 1} dihapus secara permanen.`, 'info');
 }
 
-function confirmClearAllTP(mapelKey, className = null) {
+function confirmClearAllTP(mapelKey, jenjang) {
   if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
     showToast('Akses ditolak! Fitur hapus semua hanya untuk Admin.', 'error');
     return;
   }
-  const clsName = className || getActiveClassName();
-  const dispCls = formatKelasDisplayLabel(clsName);
   openModal(
-    `Hapus Semua TP — ${getMapelDisplayName(mapelKey)} (Kelas ${dispCls})`,
-    `<p class="text-xs">Yakin ingin mengosongkan seluruh <strong>TP1 – TP10</strong> untuk mata pelajaran <strong>${escapeHtml(getMapelDisplayName(mapelKey))}</strong> khusus pada <strong>Kelas ${escapeHtml(dispCls)}</strong>? TP rombel lain dan nilai siswa tetap aman.</p>`,
+    `Hapus Semua TP — ${getMapelDisplayName(mapelKey)} (${jenjang})`,
+    `<p class="text-xs">Yakin ingin mengosongkan seluruh <strong>TP1 – TP10</strong> untuk mata pelajaran <strong>${escapeHtml(getMapelDisplayName(mapelKey))}</strong> pada Jenjang <strong>${escapeHtml(jenjang)}</strong>? Nilai dan data pada menu lain tetap aman.</p>`,
     `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
-     <button onclick="doClearAllTP('${mapelKey}','${escapeHtml(clsName)}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Hapus Semua TP Kelas ${escapeHtml(dispCls)}</button>`
+     <button onclick="doClearAllTP('${mapelKey}','${jenjang}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Hapus Semua TP</button>`
   );
 }
 
-async function doClearAllTP(mapelKey, className = null) {
+async function doClearAllTP(mapelKey, jenjang) {
   if (!CURRENT_USER || CURRENT_USER.role !== 'admin') {
     showToast('Akses ditolak! Fitur hapus semua hanya untuk Admin.', 'error');
     return;
   }
-  const clsName = className || getActiveClassName();
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const arr = ensureClassTPArray(b, clsName, mapelKey);
-  for (let i = 0; i < 10; i++) arr[i] = '';
+  if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+  b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
   APP_STATE.tp[mapelKey] = Array(10).fill('');
   SELECTED_TP_INDICES.clear();
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${mapelKey}`);
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
   saveState(true);
   closeModal();
   navigate('tp', true);
@@ -10722,139 +10483,31 @@ async function doClearAllTP(mapelKey, className = null) {
     clearTimeout(SUPABASE_SYNC_TIMER);
     await pushToSupabase(false);
   }
-  showToast(`Seluruh TP pada Kelas ${formatKelasDisplayLabel(clsName)} telah dikosongkan (rombel lain tetap aman).`, 'info');
+  showToast('Seluruh TP pada mapel ini telah dihapus secara permanen.', 'info');
 }
 
-function copyTPFromSelectedClass(mapelKey, toClassName) {
-  const sel = document.getElementById('tp-copy-source-class');
-  if (!sel || !sel.value) return;
-  copyTPFromClass(mapelKey, sel.value, toClassName);
-}
-
-function copyTPFromClass(mapelKey, fromClassName, toClassName) {
+function copyTPFromJenjang(mapelKey, fromJenjang, toJenjang) {
   if (!isMapelKeyAllowedForUser(mapelKey)) {
     showToast('Akses ditolak! Anda tidak memiliki izin menyalin TP mata pelajaran ini.', 'error');
     return;
   }
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const srcTp = getTPListForClass(mapelKey, fromClassName, sKey);
-  const srcStg = getTPStageListForClass(mapelKey, fromClassName, sKey);
-  if (!srcTp.some(t => t && t.trim())) {
-    showToast(`TP pada Kelas ${formatKelasDisplayLabel(fromClassName)} masih kosong.`, 'info');
+  const src = getTPListForJenjang(mapelKey, fromJenjang);
+  if (!src.some(t => t && t.trim())) {
+    showToast(`TP pada Jenjang ${fromJenjang} masih kosong.`, 'info');
     return;
   }
-  const dstTp = ensureClassTPArray(b, toClassName, mapelKey);
-  const dstStg = ensureClassTPStageArray(b, toClassName, mapelKey);
-  for (let i = 0; i < 10; i++) {
-    dstTp[i] = srcTp[i] || '';
-    dstStg[i] = srcStg[i] || '';
+  if (!b.tpByJenjang[toJenjang]) b.tpByJenjang[toJenjang] = createEmptyTP();
+  b.tpByJenjang[toJenjang][mapelKey] = [...src];
+  APP_STATE.tp[mapelKey] = [...src];
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${toJenjang}.${mapelKey}`);
+  if (isFPAIMapelKey(mapelKey) && getKeislamanConfig().syncFpaiUmumAuto) {
+    syncBankTPFpaiWithMapelUmum('umum_to_bank', toJenjang, true);
   }
-  APP_STATE.tp[mapelKey] = [...dstTp];
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${toClassName}.${mapelKey}`);
   saveState();
   navigate('tp');
-  showToast(`Berhasil menyalin TP & Tahap PM dari Kelas ${formatKelasDisplayLabel(fromClassName)} ke Kelas ${formatKelasDisplayLabel(toClassName)}!`);
-}
-
-function copyTPFromJenjang(mapelKey, fromJenjang, toJenjang) {
-  const fromCls = getClassesList().find(c => c.jenjang === fromJenjang);
-  const toCls = getActiveClassName();
-  if (fromCls) {
-    copyTPFromClass(mapelKey, fromCls.nama, toCls);
-  }
-}
-
-function openPushTPToClassesModal(mapelKey, fromClassName) {
-  if (!isMapelKeyAllowedForUser(mapelKey)) {
-    showToast('Akses ditolak! Anda tidak memiliki izin membagikan TP mata pelajaran ini.', 'error');
-    return;
-  }
-  collectVisibleInputsIntoState();
-  const sKey = getActiveSemesterNum();
-  const srcTp = getTPListForClass(mapelKey, fromClassName, sKey);
-  const filledCnt = srcTp.filter(t => t && t.trim()).length;
-  if (filledCnt === 0) {
-    showToast(`TP pada Kelas ${formatKelasDisplayLabel(fromClassName)} masih kosong.`, 'info');
-    return;
-  }
-  const fromJenjang = getJenjangForClassName(fromClassName);
-  const allowedTargets = (CURRENT_USER && CURRENT_USER.role === 'admin')
-    ? getClassesList().filter(c => c.nama !== fromClassName)
-    : getAllowedClasses(mapelKey).filter(c => c.nama !== fromClassName);
-
-  if (!allowedTargets.length) {
-    showToast('Tidak ada rombel tujuan lain yang tersedia untuk akun Anda.', 'info');
-    return;
-  }
-
-  const bodyHtml = `
-    <div class="space-y-3 text-xs">
-      <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900">
-        Salin <strong>${filledCnt} TP aktif</strong> (${escapeHtml(getMapelDisplayName(mapelKey))}) dari <strong>Kelas ${escapeHtml(formatKelasDisplayLabel(fromClassName))}</strong> ke rombel tujuan di bawah ini. <strong>Hilangkan centang</strong> pada rombel jauh/cabang yang ingin mempertahankan TP berbeda.
-      </div>
-      <div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-        ${allowedTargets.map(c => {
-          const isSameJ = c.jenjang === fromJenjang;
-          const curCnt = getTPListForClass(mapelKey, c.nama, sKey).filter(t => t && t.trim()).length;
-          const isCustom = hasCustomClassTP(mapelKey, c.nama, sKey);
-          return `
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isSameJ ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'} cursor-pointer hover:bg-emerald-50">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" class="tp-push-target-cb rounded accent-teal-700 w-4 h-4" value="${escapeHtml(c.nama)}" ${isSameJ ? 'checked' : ''}>
-                <div>
-                  <div class="font-bold text-slate-800">Kelas ${escapeHtml(formatKelasDisplayLabel(c.nama))} <span class="text-[10px] font-semibold text-slate-500">(Jenjang ${escapeHtml(c.jenjang)})</span></div>
-                  <div class="text-[10px] text-slate-500">Wali: ${escapeHtml(c.waliNama || '-')}</div>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">${curCnt} TP</span>
-                ${isCustom ? '<div class="text-[9px] font-bold text-amber-700 mt-0.5">Punya TP Mandiri</div>' : ''}
-              </div>
-            </label>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-
-  openModal(
-    `Bagikan TP Kelas ${formatKelasDisplayLabel(fromClassName)} ke Rombel Lain`,
-    bodyHtml,
-    `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
-     <button onclick="executePushTPToClasses('${mapelKey}','${escapeHtml(fromClassName)}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Terapkan ke Rombel Tercentang</button>`
-  );
-}
-
-function executePushTPToClasses(mapelKey, fromClassName) {
-  if (!isMapelKeyAllowedForUser(mapelKey)) {
-    showToast('Akses ditolak!', 'error');
-    return;
-  }
-  const targets = Array.from(document.querySelectorAll('input.tp-push-target-cb:checked')).map(cb => cb.value).filter(Boolean);
-  if (!targets.length) {
-    showToast('Pilih minimal 1 rombel tujuan.', 'error');
-    return;
-  }
-  const sKey = getActiveSemesterNum();
-  const b = getSemesterBundle(sKey);
-  const srcTp = getTPListForClass(mapelKey, fromClassName, sKey);
-  const srcStg = getTPStageListForClass(mapelKey, fromClassName, sKey);
-
-  targets.forEach(targetCls => {
-    const dstTp = ensureClassTPArray(b, targetCls, mapelKey);
-    const dstStg = ensureClassTPStageArray(b, targetCls, mapelKey);
-    for (let i = 0; i < 10; i++) {
-      dstTp[i] = srcTp[i] || '';
-      dstStg[i] = srcStg[i] || '';
-    }
-    DIRTY_KEYS.add(`sem.${sKey}.tpClass.${targetCls}.${mapelKey}`);
-  });
-
-  saveState();
-  closeModal();
-  navigate('tp');
-  showToast(`TP dari Kelas ${formatKelasDisplayLabel(fromClassName)} berhasil diterapkan ke ${targets.length} rombel (${targets.map(formatKelasDisplayLabel).join(', ')})!`);
+  showToast(`Berhasil menyalin TP dari Jenjang ${fromJenjang} ke Jenjang ${toJenjang}!`);
 }
 
 function syncSingleFpaiBankTPToUmum(group, elemIdx, textVal, targetJenjang = null) {
@@ -10882,18 +10535,16 @@ function handleTPInput(mapelKey, idx, val) {
     showToast('Akses ditolak! Anda tidak memiliki izin mengedit TP mata pelajaran ini.', 'error');
     return;
   }
-  const activeCls = getActiveClassObj();
-  const clsName = activeCls.nama;
-  const jenjang = activeCls.jenjang || 'VII';
+  const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const arr = ensureClassTPArray(b, clsName, mapelKey);
+  if (!b.tpByJenjang[jenjang]) b.tpByJenjang[jenjang] = createEmptyTP();
+  if (!b.tpByJenjang[jenjang][mapelKey]) b.tpByJenjang[jenjang][mapelKey] = Array(10).fill('');
   const clean = val.trim();
-  arr[idx] = clean;
-  APP_STATE.tp[mapelKey] = [...arr];
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${mapelKey}`);
-  const sameJenjangCnt = getClassesList().filter(c => c.jenjang === jenjang).length;
-  if (sameJenjangCnt <= 1 && isFPAIMapelKey(mapelKey) && getKeislamanConfig().syncFpaiUmumAuto) {
+  b.tpByJenjang[jenjang][mapelKey][idx] = clean;
+  APP_STATE.tp[mapelKey] = [...b.tpByJenjang[jenjang][mapelKey]];
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
+  if (isFPAIMapelKey(mapelKey) && getKeislamanConfig().syncFpaiUmumAuto) {
     const meta = getFpaiElemMetaForTP(idx);
     if (meta) {
       const kCfg = getKeislamanConfig();
@@ -10924,12 +10575,13 @@ function updateTPStage(mapelKey, idx, stageVal) {
     showToast('Akses ditolak! Anda tidak memiliki izin mengubah tahap TP mata pelajaran ini.', 'error');
     return;
   }
-  const clsName = getActiveClassName();
+  const jenjang = getActiveClassObj().jenjang || 'VII';
   const sKey = getActiveSemesterNum();
   const b = getSemesterBundle(sKey);
-  const stgArr = ensureClassTPStageArray(b, clsName, mapelKey);
-  stgArr[idx] = stageVal;
-  DIRTY_KEYS.add(`sem.${sKey}.tpClass.${clsName}.${mapelKey}`);
+  if (!b.tpPmStageByJenjang[jenjang]) b.tpPmStageByJenjang[jenjang] = createEmptyTPStages();
+  if (!Array.isArray(b.tpPmStageByJenjang[jenjang][mapelKey])) b.tpPmStageByJenjang[jenjang][mapelKey] = Array(10).fill('');
+  b.tpPmStageByJenjang[jenjang][mapelKey][idx] = stageVal;
+  DIRTY_KEYS.add(`sem.${sKey}.tp.${jenjang}.${mapelKey}`);
   saveState();
 }
 
@@ -11324,8 +10976,8 @@ function renderNilaiMapel(container) {
               <th class="p-2 bg-slate-800 border border-slate-700 text-left min-w-[190px]">Nama Siswa</th>
               ${isKqtClusterMode ? `<th class="p-2 bg-emerald-800 border border-emerald-900 text-center min-w-[138px]" title="Pilih Klaster KQT per siswa (Ibtida / Wustho / Ulya)">Klaster KQT</th>` : ''}
               ${(() => {
-                const _tps = getTPListForClass(ACTIVE_NILAI_MAPEL, activeClsObj.nama);
-                const _stg = getTPStageListForClass(ACTIVE_NILAI_MAPEL, activeClsObj.nama);
+                const _tps = getTPListForJenjang(ACTIVE_NILAI_MAPEL, activeClsObj.jenjang);
+                const _stg = getTPStageListForJenjang(ACTIVE_NILAI_MAPEL, activeClsObj.jenjang);
                 const isFpaiMapel = isFPAIMapelKey(ACTIVE_NILAI_MAPEL);
                 const kqtSubTags = ['Kitabah 1', 'Kitabah 2', 'Tahsin 1', 'Tahsin 2', 'Tahfidz 1', 'Tahfidz 2'];
                 return Array.from({length: 10}, (_, i) => {
@@ -11337,7 +10989,7 @@ function renderNilaiMapel(container) {
                         ? `<br><span class="text-[9px] font-normal opacity-90">${escapeHtml(shortElem)}</span>`
                         : (_stg[i] ? `<br><span class="text-[9px] font-normal opacity-85">${escapeHtml(_stg[i].slice(0,8))}</span>` : ''));
                   const effFpaiTp = fpaiMeta
-                    ? (fpaiMeta.group === 'fiqih' ? getEffectiveFiqihTPText(fpaiMeta.idx, activeClsObj.jenjang, null, activeClsObj.nama) : getEffectiveAdabTPText(fpaiMeta.idx, activeClsObj.jenjang, null, activeClsObj.nama))
+                    ? (fpaiMeta.group === 'fiqih' ? getEffectiveFiqihTPText(fpaiMeta.idx, activeClsObj.jenjang) : getEffectiveAdabTPText(fpaiMeta.idx, activeClsObj.jenjang))
                     : '';
                   const tip = isKqtClusterMode && i < 6
                     ? `TP${i+1} (${kqtSubTags[i]}) — Redaksi otomatis mengikuti Klaster KQT & Jenjang siswa. Klik LIHAT TP untuk melihat detail 3 klaster.`
@@ -11519,16 +11171,13 @@ function openLihatTPModal(mapelKey) {
     return;
   }
 
-  const activeCls = getActiveClassObj();
-  const clsName = activeCls.nama;
-  const dispCls = formatKelasDisplayLabel(clsName);
-  const tps = getTPListForClass(mapelKey, clsName);
-  const stages = getTPStageListForClass(mapelKey, clsName);
+  const tps = getTPListForJenjang(mapelKey, jenjang);
+  const stages = getTPStageListForJenjang(mapelKey, jenjang);
   const isFpai = isFPAIMapelKey(mapelKey);
   const stageColor = { Memahami: 'bg-sky-100 text-sky-800', Mengaplikasi: 'bg-amber-100 text-amber-900', Merefleksi: 'bg-purple-100 text-purple-900' };
   const rows = tps.map((t, i) => {
     const fMeta = isFpai ? getFpaiElemMetaForTP(i) : null;
-    const effText = t || (fMeta ? (fMeta.group === 'fiqih' ? getEffectiveFiqihTPText(fMeta.idx, jenjang, null, clsName) : getEffectiveAdabTPText(fMeta.idx, jenjang, null, clsName)) : '');
+    const effText = t || (fMeta ? (fMeta.group === 'fiqih' ? getEffectiveFiqihTPText(fMeta.idx, jenjang) : getEffectiveAdabTPText(fMeta.idx, jenjang)) : '');
     return `
     <tr class="border-b border-slate-200">
       <td class="p-2 font-bold text-emerald-800 bg-emerald-50 w-16 text-center">TP${i+1}</td>
@@ -11540,9 +11189,9 @@ function openLihatTPModal(mapelKey) {
   `;
   }).join('');
   openModal(
-    `Daftar TP Kelas ${dispCls} — ${getMapelDisplayName(mapelKey)}`,
+    `Daftar TP Jenjang ${jenjang} — ${getMapelDisplayName(mapelKey)}`,
     `<table class="w-full border-collapse border border-slate-200">${rows}</table>`,
-    `<button onclick="closeModal(); ACTIVE_TP_MAPEL='${mapelKey}'; navigate('tp');" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Edit TP (Kelas ${escapeHtml(dispCls)})</button>
+    `<button onclick="closeModal(); ACTIVE_TP_MAPEL='${mapelKey}'; navigate('tp');" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Edit TP (${jenjang})</button>
      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>`
   );
 }
@@ -12657,15 +12306,14 @@ function buildKetuntasanRemedialHTML(clsName, displayCls, mapels, classStudents)
   `;
 }
 
-function buildPMAnalyticsHTML(jenjang, className = null) {
-  const clsName = className || getActiveClassName();
+function buildPMAnalyticsHTML(jenjang) {
   const mapels = getActiveReportMapels();
   const counts = { Memahami: 0, Mengaplikasi: 0, Merefleksi: 0, Umum: 0 };
   const perMapel = [];
 
   mapels.forEach(m => {
-    const tps = getTPListForClass(m.key, clsName);
-    const stg = getTPStageListForClass(m.key, clsName);
+    const tps = getTPListForJenjang(m.key, jenjang);
+    const stg = getTPStageListForJenjang(m.key, jenjang);
     const mc = { Memahami: 0, Mengaplikasi: 0, Merefleksi: 0, Umum: 0, total: 0 };
     tps.forEach((t, i) => {
       if (t && t.trim()) {
@@ -12687,7 +12335,7 @@ function buildPMAnalyticsHTML(jenjang, className = null) {
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-brain text-indigo-600 mr-1.5"></i>Analitik Kedalaman Pembelajaran Mendalam (PM) — Kelas ${escapeHtml(formatKelasDisplayLabel(clsName))} (Sem ${getActiveSemesterNum()})</h4>
+          <h4 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-brain text-indigo-600 mr-1.5"></i>Analitik Kedalaman Pembelajaran Mendalam (PM) — Jenjang ${escapeHtml(jenjang)} (Sem ${getActiveSemesterNum()})</h4>
           <p class="text-xs text-slate-500">Memantau sebaran Tujuan Pembelajaran (TP) pada 3 Pengalaman Belajar PM (<strong>Memahami, Mengaplikasi, Merefleksi</strong>) dari total <strong>${grandTotal} TP aktif</strong>.</p>
         </div>
         <span class="px-3 py-1 rounded-xl text-xs font-bold ${deepPct >= 40 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
@@ -14073,12 +13721,11 @@ function renderPenerimaanRapor(container) {
 function renderGrafikPrestasi(container) {
   const { rows } = calcAllRankings();
   const mapels = getActiveReportMapels();
-  const activeCls = getActiveClassObj();
-  const jenjang = activeCls.jenjang || 'VII';
+  const jenjang = getActiveClassObj().jenjang || 'VII';
   const pmCounts = { Memahami: 0, Mengaplikasi: 0, Merefleksi: 0, Umum: 0 };
   mapels.forEach(m => {
-    const tps = getTPListForClass(m.key, activeCls.nama);
-    const stg = getTPStageListForClass(m.key, activeCls.nama);
+    const tps = getTPListForJenjang(m.key, jenjang);
+    const stg = getTPStageListForJenjang(m.key, jenjang);
     tps.forEach((t, i) => {
       if (t && t.trim()) {
         const k = (stg[i] && pmCounts[stg[i]] !== undefined) ? stg[i] : 'Umum';
