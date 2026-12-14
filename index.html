@@ -17889,5 +17889,677 @@ function renderPenilaianKokurikuler(container) {
   `;
 }
 </script>
+<!-- =========================================================================
+     PATCH CATATAN OTOMATIS & EDITABLE (KEKHASAN KEISLAMAN + RAPOR UMUM)
+     Tempelkan blok ini tepat di atas tag </body> pada index (20).html
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__AUTO_CATATAN_PATCH_V1__) return;
+  window.__AUTO_CATATAN_PATCH_V1__ = true;
+
+  /* -----------------------------------------------------------------------
+     BAGIAN 1: MESIN CATATAN OTOMATIS KEKHASAN KEISLAMAN
+     ----------------------------------------------------------------------- */
+  function buildAutoKeislamanCatatan(studentId, semNum = null, preRec = null) {
+    const cfg = getKeislamanConfig();
+    const thKqt = (cfg.thresholds && cfg.thresholds.kqt) || { mumtaz: 86, jayyidJiddan: 76, jayyid: 65 };
+    const thFA = (cfg.thresholds && cfg.thresholds.fiqihAdab) || { a: 90, b: 80, c: 70 };
+    const thIb = (cfg.thresholds && cfg.thresholds.ibadah) || { istiqamah: 90, baik: 75, cukup: 60 };
+
+    const rec = preRec;
+    if (!rec || !isKeislamanRecordFilled(rec)) return '';
+
+    const kl = normalizeKQTKlaster(rec.klaster);
+    const klMeta = getKQTKlasterMeta(kl);
+
+    // 1. Rekap KQT
+    const kqtItems = [];
+    const kqtWeak = [];
+    KEISLAMAN_KQT_LABELS.forEach((lbl, i) => {
+      const v = parseKeislamanNum(rec.kqt && rec.kqt[i] ? rec.kqt[i].nilai : '');
+      if (v !== null) {
+        kqtItems.push({ label: lbl.label, val: v });
+        if (v < Number(thKqt.jayyid)) kqtWeak.push(lbl.label);
+      }
+    });
+    const kqtAvg = kqtItems.length ? (kqtItems.reduce((a, b) => a + b.val, 0) / kqtItems.length) : null;
+
+    // 2. Rekap Fikih Praktis
+    const fiqihElems = getFiqihElems();
+    const fiqihItems = [];
+    const fiqihWeak = [];
+    fiqihElems.forEach((el, i) => {
+      const v = parseKeislamanNum(rec.fiqih && rec.fiqih[i] ? rec.fiqih[i].nilai : '');
+      if (v !== null) {
+        fiqihItems.push({ label: el.label, val: v });
+        if (v < Number(thFA.c)) fiqihWeak.push(el.label);
+      }
+    });
+    const fiqihAvg = fiqihItems.length ? (fiqihItems.reduce((a, b) => a + b.val, 0) / fiqihItems.length) : null;
+
+    // 3. Rekap Adab Islami
+    const adabElems = getAdabElems();
+    const adabItems = [];
+    const adabWeak = [];
+    adabElems.forEach((el, i) => {
+      const v = parseKeislamanNum(rec.adab && rec.adab[i] ? rec.adab[i].nilai : '');
+      if (v !== null) {
+        adabItems.push({ label: el.label, val: v });
+        if (v < Number(thFA.c)) adabWeak.push(el.label);
+      }
+    });
+    const adabAvg = adabItems.length ? (adabItems.reduce((a, b) => a + b.val, 0) / adabItems.length) : null;
+
+    // 4. Rekap Pembiasaan Ibadah Harian (Mutaba'ah)
+    const ibadahElems = getIbadahElems();
+    const ibadahItems = [];
+    const ibadahWeak = [];
+    ibadahElems.forEach((el, i) => {
+      const v = parseKeislamanNum(rec.ibadah && rec.ibadah[i] ? rec.ibadah[i].nilai : '');
+      if (v !== null) {
+        ibadahItems.push({ label: el.label, val: v });
+        if (v < Number(thIb.baik)) ibadahWeak.push(el.label);
+      }
+    });
+    const ibadahAvg = ibadahItems.length ? (ibadahItems.reduce((a, b) => a + b.val, 0) / ibadahItems.length) : null;
+
+    // Rata-rata keseluruhan
+    const allAvgs = [kqtAvg, fiqihAvg, adabAvg, ibadahAvg].filter(v => v !== null);
+    const overallAvg = allAvgs.length ? (allAvgs.reduce((a, b) => a + b, 0) / allAvgs.length) : 0;
+
+    let mutuFrasa = 'perkembangan yang cukup baik';
+    if (overallAvg >= 88 && kqtWeak.length === 0 && fiqihWeak.length === 0 && adabWeak.length === 0) {
+      mutuFrasa = 'perkembangan yang sangat baik dan membanggakan';
+    } else if (overallAvg >= 78) {
+      mutuFrasa = 'perkembangan yang baik';
+    } else if (overallAvg < 68) {
+      mutuFrasa = 'semangat belajar yang baik namun masih memerlukan pendampingan lebih intensif';
+    }
+
+    const sentences = [];
+
+    // Kalimat 1: Ringkasan Umum + KQT + Klaster + Hafalan
+    const capaianHaf = String((rec.hafalan && rec.hafalan.capaian) || '').trim();
+    const klInfo = cfg.useKlasterKQT ? ` (${klMeta.label})` : '';
+    if (kqtAvg !== null) {
+      let s1 = `Alhamdulillah, Ananda menunjukkan ${mutuFrasa} pada pembelajaran Kecakapan Al-Qur'an Terpadu${klInfo}`;
+      if (capaianHaf) {
+        s1 += ` dengan capaian ${capaianHaf}`;
+      }
+      sentences.push(s1 + '.');
+    } else {
+      sentences.push(`Alhamdulillah, Ananda menunjukkan ${mutuFrasa} pada program Kekhasan Keislaman semester ini.`);
+    }
+
+    // Kalimat 2: Ringkasan Fikih Praktis, Adab Islami & Pembiasaan Ibadah
+    const faStrong = [...fiqihItems, ...adabItems]
+      .filter(x => x.val >= Number(thFA.b))
+      .sort((a, b) => b.val - a.val)
+      .slice(0, 2)
+      .map(x => x.label);
+
+    const pilarParts = [];
+    if (fiqihAvg !== null || adabAvg !== null) {
+      if (faStrong.length > 0) {
+        pilarParts.push(`menonjol pada ${faStrong.join(' dan ')}`);
+      } else {
+        pilarParts.push('mulai menunjukkan pemahaman yang baik dalam Fikih Praktis dan Adab Islami');
+      }
+    }
+    if (ibadahAvg !== null) {
+      if (ibadahAvg >= Number(thIb.istiqamah)) {
+        pilarParts.push('sangat istiqamah dalam pembiasaan ibadah harian');
+      } else if (ibadahAvg >= Number(thIb.baik)) {
+        pilarParts.push('konsisten mengikuti pembiasaan ibadah harian');
+      } else if (ibadahAvg >= Number(thIb.cukup)) {
+        pilarParts.push('cukup baik dalam pembiasaan ibadah harian namun perlu peningkatan kedisiplinan');
+      } else {
+        pilarParts.push('perlu pembiasaan dan pendampingan lebih lanjut dalam kedisiplinan ibadah harian');
+      }
+    }
+    if (pilarParts.length > 0) {
+      sentences.push(`Pada aspek amaliyah dan pembinaan karakter Islami, Ananda ${pilarParts.join(', serta ')}.`);
+    }
+
+    // Kalimat 3: Area Perlu Penguatan (jika ada) + Sinergi Orang Tua sesuai Klaster
+    const allWeak = [...kqtWeak, ...fiqihWeak, ...adabWeak, ...ibadahWeak].slice(0, 3);
+    if (allWeak.length > 0) {
+      sentences.push(`Ke depan, Ananda perlu terus dibimbing dan berlatih lebih rutin pada ${allWeak.join(', ')}.`);
+    }
+
+    if (kl === 'ibtida') {
+      sentences.push('Mohon sinergi Orang Tua/Wali di rumah untuk mendampingi latihan membaca Metode Ishlah Juz 1 serta menjaga pembiasaan ibadah harian minimal 15 menit setiap hari.');
+    } else if (kl === 'wustho') {
+      sentences.push('Mohon dukungan Orang Tua/Wali di rumah untuk mendampingi latihan bacaan Metode Ishlah Juz 2, tajwid dasar, serta murajaah surah pendek secara rutin.');
+    } else {
+      sentences.push('Mohon sinergi Orang Tua/Wali di rumah untuk terus mendampingi murajaah hafalan Juz 30 serta menjaga keistiqamahan ibadah harian Ananda.');
+    }
+
+    return sentences.join(' ');
+  }
+
+  /* -----------------------------------------------------------------------
+     BAGIAN 2: MESIN CATATAN WALI KELAS OTOMATIS RAPOR UMUM (INTRA + ABSENSI)
+     ----------------------------------------------------------------------- */
+  function shortenMapelNameForCatatan(rawName) {
+    const n = String(rawName || '').trim();
+    const map = {
+      'Pendidikan Agama Islam dan Budi Pekerti': 'PAI dan Budi Pekerti',
+      'Pendidikan Jasmani, Olahraga dan Kesehatan': 'PJOK',
+      'Ilmu Pengetahuan Alam': 'IPA',
+      'Ilmu Pengetahuan Sosial': 'IPS',
+      'Koding dan Kecerdasan Artifisial': 'Koding & KA'
+    };
+    return map[n] || n;
+  }
+
+  function joinListIndoCap(items) {
+    const arr = (items || []).filter(Boolean);
+    if (arr.length === 0) return '';
+    if (arr.length === 1) return arr[0];
+    if (arr.length === 2) return `${arr[0]} dan ${arr[1]}`;
+    return `${arr.slice(0, -1).join(', ')}, serta ${arr[arr.length - 1]}`;
+  }
+
+  function buildAutoWaliCatatan(studentId, semNum = null) {
+    const sKey = semNum || getActiveSemesterNum();
+    const b = getSemesterBundle(sKey);
+    const st = (APP_STATE.students || []).find(s => s.id === studentId);
+    if (!st) return '';
+
+    const mapels = getActiveReportMapels();
+    const scored = [];
+    const belowKKTP = [];
+
+    mapels.forEach(m => {
+      const c = calcMapelStudent(m.key, st, sKey);
+      if (c && c.nr !== null && !isNaN(Number(c.nr))) {
+        const nr = Number(c.nr);
+        const minTuntas = getKKTPMinTuntas(m.key);
+        const dispName = shortenMapelNameForCatatan(m.name);
+        scored.push({ key: m.key, name: dispName, nr, minTuntas, tuntas: nr >= minTuntas });
+        if (nr < minTuntas) belowKKTP.push({ name: dispName, nr });
+      }
+    });
+
+    const h = (b.kehadiran && b.kehadiran[studentId]) ? b.kehadiran[studentId] : { sakit: 0, izin: 0, alpha: 0 };
+    const sakit = Math.max(0, Number(h.sakit || 0));
+    const izin = Math.max(0, Number(h.izin || 0));
+    const alpha = Math.max(0, Number(h.alpha || 0));
+    const totalAbsen = sakit + izin + alpha;
+
+    const sentences = [];
+    let avg = null;
+
+    // 1. Kesimpulan Intrakurikuler
+    if (scored.length > 0) {
+      avg = scored.reduce((a, b) => a + b.nr, 0) / scored.length;
+      const topStrong = [...scored]
+        .filter(x => x.tuntas)
+        .sort((a, b) => b.nr - a.nr)
+        .slice(0, 2)
+        .map(x => x.name);
+      const needList = [...belowKKTP]
+        .sort((a, b) => a.nr - b.nr)
+        .slice(0, 3)
+        .map(x => x.name);
+
+      if (belowKKTP.length === 0) {
+        if (avg >= 90) {
+          sentences.push(`Ananda menunjukkan prestasi belajar yang sangat membanggakan dan tuntas pada seluruh mata pelajaran${topStrong.length ? `, khususnya sangat menonjol pada ${joinListIndoCap(topStrong)}` : ''}.`);
+        } else if (avg >= 80) {
+          sentences.push(`Ananda menunjukkan capaian belajar yang baik dan tuntas pada seluruh mata pelajaran${topStrong.length ? `, dengan keunggulan pada ${joinListIndoCap(topStrong)}` : ''}.`);
+        } else {
+          sentences.push(`Ananda telah menuntaskan seluruh mata pelajaran pada semester ini${topStrong.length ? ` dengan capaian terbaik pada ${joinListIndoCap(topStrong)}` : ''}; terus tingkatkan ketekunan agar hasil belajar semakin optimal.`);
+        }
+      } else {
+        if (topStrong.length > 0) {
+          sentences.push(`Ananda menunjukkan potensi yang baik pada ${joinListIndoCap(topStrong)}, namun masih memerlukan pendampingan dan latihan rutin pada ${joinListIndoCap(needList)} agar seluruh kompetensi dapat tercapai optimal.`);
+        } else {
+          sentences.push(`Ananda perlu meningkatkan semangat belajar serta memperoleh pendampingan lebih intensif pada ${joinListIndoCap(needList)} agar capaian kompetensi terus meningkat.`);
+        }
+      }
+    }
+
+    // 2. Kesimpulan Kehadiran & Kedisiplinan
+    if (totalAbsen === 0) {
+      sentences.push('Kedisiplinan kehadiran sangat baik karena tidak pernah absen sepanjang semester.');
+    } else if (alpha === 0 && totalAbsen <= 3) {
+      sentences.push('Kedisiplinan kehadiran terjaga dengan baik tanpa ketidakhadiran tanpa keterangan (alpa).');
+    } else if (alpha === 0 && sakit >= 4) {
+      sentences.push(`Ananda tidak memiliki catatan alpa, namun tercatat ${sakit} hari sakit; semoga senantiasa diberikan kesehatan agar dapat mengikuti pembelajaran secara penuh.`);
+    } else if (alpha === 0) {
+      sentences.push(`Ananda tidak memiliki catatan alpa, namun perlu menjaga konsistensi kehadiran di sekolah (${sakit} hari sakit, ${izin} hari izin).`);
+    } else if (alpha <= 2) {
+      sentences.push(`Tingkatkan lagi kedisiplinan kehadiran dengan menghindari ketidakhadiran tanpa keterangan (${alpha} hari alpa).`);
+    } else {
+      sentences.push(`Perlu perhatian bersama antara sekolah dan orang tua untuk memperbaiki kedisiplinan kehadiran karena tercatat ${alpha} hari tanpa keterangan (alpa).`);
+    }
+
+    // 3. Penutup Motivasi
+    if (avg !== null && avg >= 85 && belowKKTP.length === 0 && alpha === 0) {
+      sentences.push('Pertahankan semangat belajar, sikap santun, dan prestasi terbaikmu pada semester berikutnya!');
+    } else if (belowKKTP.length === 0 && alpha === 0) {
+      sentences.push('Terus pertahankan semangat belajar dan rasa ingin tahu agar prestasi semakin gemilang.');
+    } else {
+      sentences.push('Dengan belajar lebih teratur serta sinergi guru dan orang tua, Ananda pasti mampu meraih hasil yang lebih baik.');
+    }
+
+    return sentences.join(' ');
+  }
+
+  /* -----------------------------------------------------------------------
+     BAGIAN 3: HOOK DATA LAYER (PRESERVE FLAG MANUAL & AUTO-FILL AMAN)
+     ----------------------------------------------------------------------- */
+  if (typeof window.normalizeKeislamanRecord === 'function') {
+    const _origNormKeis = window.normalizeKeislamanRecord;
+    window.normalizeKeislamanRecord = function(raw, jenjang, fallbackKlaster) {
+      const res = _origNormKeis(raw, jenjang, fallbackKlaster);
+      res.manualCatatan = !!(raw && raw.manualCatatan);
+      res.catatanMode = (raw && raw.catatanMode) ? String(raw.catatanMode) : (res.catatan ? 'legacy' : 'auto');
+      return res;
+    };
+  }
+
+  if (typeof window.getKeislamanRecord === 'function') {
+    const _origGetKeis = window.getKeislamanRecord;
+    window.getKeislamanRecord = function(studentId, semNum = null) {
+      const rec = _origGetKeis(studentId, semNum);
+      if (rec && isKeislamanRecordFilled(rec) && !rec.manualCatatan) {
+        if (!String(rec.catatan || '').trim() || rec.catatanMode === 'auto') {
+          const autoTxt = buildAutoKeislamanCatatan(studentId, semNum, rec);
+          if (autoTxt) {
+            rec.catatan = autoTxt;
+            rec.catatanMode = 'auto';
+          }
+        }
+      }
+      return rec;
+    };
+  }
+
+  function ensureAutoWaliCatatanForStudents(students, semNum = null, forceOverwriteManual = false) {
+    const sKey = semNum || getActiveSemesterNum();
+    const b = getSemesterBundle(sKey);
+    let updatedCount = 0;
+
+    (students || []).forEach(st => {
+      const defKep = getDefaultKeputusanByJenjang(getStudentJenjang(st));
+      if (!b.kehadiran[st.id]) {
+        b.kehadiran[st.id] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep, manualCatatan: false, catatanMode: 'auto' };
+      }
+      const h = b.kehadiran[st.id];
+      const shouldFill = forceOverwriteManual || (!h.manualCatatan && (!String(h.catatan || '').trim() || h.catatanMode === 'auto'));
+      if (shouldFill) {
+        const autoTxt = buildAutoWaliCatatan(st.id, sKey);
+        if (autoTxt) {
+          h.catatan = autoTxt;
+          h.manualCatatan = false;
+          h.catatanMode = 'auto';
+          DIRTY_KEYS.add(`sem.${sKey}.kehadiran.${st.id}`);
+          updatedCount++;
+        }
+      }
+    });
+    return updatedCount;
+  }
+
+  /* -----------------------------------------------------------------------
+     BAGIAN 4: AKSI TOMBOL PUBLIK (PER SISWA & MASSAL 1 KELAS)
+     ----------------------------------------------------------------------- */
+  window.regenAutoKeislamanCatatan = function(studentId) {
+    const perms = getKeislamanSectionPerms();
+    if (!perms.catatan || isClassLocked()) {
+      showToast('Akses edit catatan dibatasi atau kelas sedang dikunci.', 'error');
+      return;
+    }
+    const sKey = getActiveSemesterNum();
+    const effRec = getKeislamanRecord(studentId, sKey);
+    const autoTxt = buildAutoKeislamanCatatan(studentId, sKey, effRec);
+    if (!autoTxt) {
+      showToast('Belum ada nilai Kekhasan Keislaman yang terisi untuk dirangkum.', 'info');
+      return;
+    }
+    const rec = ensureKeislamanRecord(studentId, sKey);
+    rec.catatan = autoTxt;
+    rec.manualCatatan = false;
+    rec.catatanMode = 'auto';
+    DIRTY_KEYS.add(`sem.${sKey}.keislaman.${studentId}`);
+    syncActiveSemesterPointers();
+    saveState();
+
+    const ta = document.querySelector(`[data-keis-cat-sid="${studentId}"]`);
+    if (ta) ta.value = autoTxt;
+    const badge = document.getElementById(`keis_cat_badge_${studentId}`);
+    if (badge) {
+      badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      badge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Otomatis dari Rekap';
+    }
+    showToast('Catatan Kekhasan Keislaman berhasil diperbarui otomatis dari rekap nilai!');
+  };
+
+  window.bulkAutoKeislamanCatatan = function(forceOverwrite) {
+    const perms = getKeislamanSectionPerms();
+    if (!perms.catatan || isClassLocked()) {
+      showToast('Akses edit catatan dibatasi atau kelas sedang dikunci.', 'error');
+      return;
+    }
+    const sKey = getActiveSemesterNum();
+    const students = getActiveClassStudents();
+    let count = 0;
+
+    students.forEach(st => {
+      const effRec = getKeislamanRecord(st.id, sKey);
+      if (!isKeislamanRecordFilled(effRec)) return;
+      const stored = ensureKeislamanRecord(st.id, sKey);
+      if (!forceOverwrite && stored.manualCatatan) return;
+      const autoTxt = buildAutoKeislamanCatatan(st.id, sKey, effRec);
+      if (autoTxt) {
+        stored.catatan = autoTxt;
+        stored.manualCatatan = false;
+        stored.catatanMode = 'auto';
+        DIRTY_KEYS.add(`sem.${sKey}.keislaman.${st.id}`);
+        count++;
+      }
+    });
+
+    syncActiveSemesterPointers();
+    saveState();
+    navigate('keislaman');
+    showToast(count > 0
+      ? `${count} Catatan Kekhasan Keislaman siswa berhasil dibuat otomatis dari rekap!`
+      : 'Belum ada siswa dengan nilai Keislaman terisi untuk digenerate.',
+      count > 0 ? 'success' : 'info'
+    );
+  };
+
+  window.regenAutoWaliCatatan = function(studentId) {
+    if (isClassLocked()) {
+      showToast('Nilai kelas ini sedang dikunci.', 'error');
+      return;
+    }
+    const sKey = getActiveSemesterNum();
+    const b = getSemesterBundle(sKey);
+    const st = (APP_STATE.students || []).find(s => s.id === studentId);
+    if (!st) return;
+    const defKep = getDefaultKeputusanByJenjang(getStudentJenjang(st));
+    if (!b.kehadiran[studentId]) {
+      b.kehadiran[studentId] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+    }
+    const autoTxt = buildAutoWaliCatatan(studentId, sKey);
+    b.kehadiran[studentId].catatan = autoTxt;
+    b.kehadiran[studentId].manualCatatan = false;
+    b.kehadiran[studentId].catatanMode = 'auto';
+    DIRTY_KEYS.add(`sem.${sKey}.kehadiran.${studentId}`);
+    syncActiveSemesterPointers();
+    saveState();
+
+    const ta = document.querySelector(`[data-hadir-sid="${studentId}"][data-hadir-field="catatan"]`);
+    if (ta) ta.value = autoTxt;
+    const badge = document.getElementById(`wali_cat_badge_${studentId}`);
+    if (badge) {
+      badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      badge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Otomatis (Nilai + Absensi)';
+    }
+    showToast(`Catatan Wali Kelas untuk ${st.nama} berhasil dibuat otomatis!`);
+  };
+
+  window.bulkAutoWaliCatatan = function(forceOverwrite) {
+    if (isClassLocked()) {
+      showToast('Nilai kelas ini sedang dikunci.', 'error');
+      return;
+    }
+    const sKey = getActiveSemesterNum();
+    const students = getActiveClassStudents();
+    const count = ensureAutoWaliCatatanForStudents(students, sKey, !!forceOverwrite);
+    syncActiveSemesterPointers();
+    saveState();
+    navigate('kehadiran');
+    showToast(`${count} Catatan Wali Kelas berhasil dibuat otomatis dari Rekap Intrakurikuler & Kehadiran!`);
+  };
+
+  /* -----------------------------------------------------------------------
+     BAGIAN 5: DEKORASI UI MENU 7 (KEISLAMAN), MENU 9 (KEHADIRAN) & CETAK
+     ----------------------------------------------------------------------- */
+  function enhanceKeislamanCatatanUI(container) {
+    if (!container) return;
+    const sKey = getActiveSemesterNum();
+    const perms = getKeislamanSectionPerms();
+    const locked = isClassLocked();
+    const canEdit = perms.catatan && !locked;
+
+    // 1. Pasang kontrol otomatis pada setiap textarea Catatan Keislaman ([data-keis-cat-sid])
+    const catEls = container.querySelectorAll('[data-keis-cat-sid]');
+    catEls.forEach(ta => {
+      if (ta.dataset.autoEnhanced === '1') return;
+      ta.dataset.autoEnhanced = '1';
+      const sid = ta.getAttribute('data-keis-cat-sid');
+      if (!sid) return;
+
+      const b = getSemesterBundle(sKey);
+      const rawStored = (b.keislamanNilai && b.keislamanNilai[sid]) ? b.keislamanNilai[sid] : null;
+      const effRec = getKeislamanRecord(sid, sKey);
+
+      // Jika catatan kosong atau mode auto (bukan manual), sinkronkan langsung ke textarea
+      if (effRec && isKeislamanRecordFilled(effRec) && !(rawStored && rawStored.manualCatatan)) {
+        if (!String(ta.value || '').trim() || (rawStored && rawStored.catatanMode === 'auto')) {
+          const autoTxt = buildAutoKeislamanCatatan(sid, sKey, effRec);
+          if (autoTxt) ta.value = autoTxt;
+        }
+      }
+
+      const isManual = !!(rawStored && rawStored.manualCatatan);
+      const bar = document.createElement('div');
+      bar.className = 'flex flex-wrap items-center justify-between gap-2 mb-1.5';
+      bar.innerHTML = `
+        <span id="keis_cat_badge_${escapeHtml(sid)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isManual ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
+          <i class="fa-solid ${isManual ? 'fa-pen' : 'fa-wand-magic-sparkles'}"></i> ${isManual ? 'Diedit Manual' : 'Otomatis dari Rekap'}
+        </span>
+        ${canEdit ? `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="regenAutoKeislamanCatatan('${escapeHtml(sid)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-bold flex items-center gap-1 shadow-xs">
+              <i class="fa-solid fa-rotate"></i> Buat Otomatis dari Rekap
+            </button>
+            <button type="button" onclick="bulkAutoKeislamanCatatan(true)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10.5px] font-extrabold flex items-center gap-1 shadow-xs">
+              <i class="fa-solid fa-users-gear"></i> Otomatis 1 Kelas
+            </button>
+          </div>
+        ` : ''}
+      `;
+      ta.parentNode.insertBefore(bar, ta);
+
+      ta.addEventListener('input', () => {
+        const rec = ensureKeislamanRecord(sid, sKey);
+        rec.manualCatatan = true;
+        rec.catatanMode = 'manual';
+        const badge = document.getElementById(`keis_cat_badge_${sid}`);
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200';
+          badge.innerHTML = '<i class="fa-solid fa-pen"></i> Diedit Manual';
+        }
+      });
+    });
+
+    // 2. Listener real-time saat nilai Keislaman diubah pada halaman yang sama
+    if (!container.dataset.keisAutoWatch && canEdit) {
+      container.dataset.keisAutoWatch = '1';
+      container.addEventListener('change', (ev) => {
+        const target = ev.target;
+        if (!target) return;
+        const sid = target.getAttribute('data-keis-sid') || target.getAttribute('data-keis-haf-sid');
+        if (!sid) return;
+        setTimeout(() => {
+          const b = getSemesterBundle(getActiveSemesterNum());
+          const stored = b.keislamanNilai && b.keislamanNilai[sid];
+          if (stored && stored.manualCatatan) return;
+          const ta = container.querySelector(`[data-keis-cat-sid="${sid}"]`);
+          if (!ta) return;
+          const eff = getKeislamanRecord(sid, getActiveSemesterNum());
+          const autoTxt = buildAutoKeislamanCatatan(sid, getActiveSemesterNum(), eff);
+          if (autoTxt) {
+            ta.value = autoTxt;
+            const r = ensureKeislamanRecord(sid, getActiveSemesterNum());
+            r.catatan = autoTxt;
+            r.catatanMode = 'auto';
+          }
+        }, 60);
+      });
+    }
+  }
+
+  function enhanceKehadiranCatatanUI(container) {
+    if (!container) return;
+    const sKey = getActiveSemesterNum();
+    const locked = isClassLocked();
+    const students = getActiveClassStudents();
+
+    // Auto-isi bagi siswa yang catatannya masih kosong atau sedang dalam mode otomatis
+    const autoFilled = ensureAutoWaliCatatanForStudents(students, sKey, false);
+    if (autoFilled > 0) {
+      syncActiveSemesterPointers();
+    }
+
+    // Sisipkan panel kendali Catatan Otomatis Wali Kelas di bagian atas halaman Menu 9
+    if (!document.getElementById('wali_auto_catatan_banner') && !locked) {
+      const banner = document.createElement('div');
+      banner.id = 'wali_auto_catatan_banner';
+      banner.className = 'mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs';
+      banner.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-700 text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <div class="font-extrabold text-emerald-950">Catatan Wali Kelas Otomatis (Rekap Intrakurikuler &amp; Kehadiran)</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Catatan dirangkum otomatis dari rata-rata nilai mapel, ketuntasan KKTP, mapel unggulan, serta jumlah Sakit/Izin/Alpa — tetap dapat Anda edit bebas kapan saja.</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="bulkAutoWaliCatatan(false)" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-sparkles"></i> Isi Otomatis (Kosong / Auto)
+          </button>
+          <button type="button" onclick="bulkAutoWaliCatatan(true)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-rotate"></i> Segarkan Semua 1 Kelas
+          </button>
+        </div>
+      `;
+      container.insertBefore(banner, container.firstChild);
+    }
+
+    // Pasang badge status & tombol Auto per siswa pada setiap textarea catatan ([data-hadir-field="catatan"])
+    const b = getSemesterBundle(sKey);
+    const catInputs = container.querySelectorAll('[data-hadir-sid][data-hadir-field="catatan"]');
+    catInputs.forEach(ta => {
+      if (ta.dataset.waliAutoEnhanced === '1') return;
+      ta.dataset.waliAutoEnhanced = '1';
+      const sid = ta.getAttribute('data-hadir-sid');
+      if (!sid) return;
+
+      const h = (b.kehadiran && b.kehadiran[sid]) ? b.kehadiran[sid] : {};
+      if (h.catatan && !String(ta.value || '').trim()) {
+        ta.value = h.catatan;
+      }
+      const isManual = !!h.manualCatatan || (h.catatanMode !== 'auto' && !!String(h.catatan || '').trim());
+
+      const miniBar = document.createElement('div');
+      miniBar.className = 'flex items-center justify-between gap-1.5 mb-1';
+      miniBar.innerHTML = `
+        <span id="wali_cat_badge_${escapeHtml(sid)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold ${isManual ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
+          <i class="fa-solid ${isManual ? 'fa-pen' : 'fa-wand-magic-sparkles'}"></i> ${isManual ? 'Diedit Manual' : 'Otomatis (Nilai + Absensi)'}
+        </span>
+        ${!locked ? `
+          <button type="button" onclick="regenAutoWaliCatatan('${escapeHtml(sid)}')" title="Generate ulang otomatis dari Rekap Nilai Intrakurikuler &amp; Kehadiran siswa ini" class="px-2 py-0.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold flex items-center gap-1">
+            <i class="fa-solid fa-rotate"></i> Auto
+          </button>
+        ` : ''}
+      `;
+      ta.parentNode.insertBefore(miniBar, ta);
+
+      ta.addEventListener('input', () => {
+        const bundle = getSemesterBundle(getActiveSemesterNum());
+        const st = (APP_STATE.students || []).find(s => s.id === sid);
+        const defKep = getDefaultKeputusanByJenjang(getStudentJenjang(st));
+        if (!bundle.kehadiran[sid]) {
+          bundle.kehadiran[sid] = { sakit: 0, izin: 0, alpha: 0, catatan: '', keputusan: defKep };
+        }
+        bundle.kehadiran[sid].manualCatatan = true;
+        bundle.kehadiran[sid].catatanMode = 'manual';
+        const badge = document.getElementById(`wali_cat_badge_${sid}`);
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 text-amber-900 border border-amber-200';
+          badge.innerHTML = '<i class="fa-solid fa-pen"></i> Diedit Manual';
+        }
+      });
+    });
+
+    // Live-refresh catatan otomatis saat angka Sakit / Izin / Alpa diubah
+    const absInputs = container.querySelectorAll('[data-hadir-sid][data-hadir-field="sakit"], [data-hadir-sid][data-hadir-field="izin"], [data-hadir-sid][data-hadir-field="alpha"]');
+    absInputs.forEach(inp => {
+      if (inp.dataset.waliAbsWatch === '1') return;
+      inp.dataset.waliAbsWatch = '1';
+      inp.addEventListener('change', () => {
+        const sid = inp.getAttribute('data-hadir-sid');
+        setTimeout(() => {
+          const curSem = getActiveSemesterNum();
+          const bundle = getSemesterBundle(curSem);
+          const h = bundle.kehadiran && bundle.kehadiran[sid];
+          if (!h || h.manualCatatan || h.catatanMode !== 'auto') return;
+          const autoTxt = buildAutoWaliCatatan(sid, curSem);
+          if (autoTxt) {
+            h.catatan = autoTxt;
+            const ta = container.querySelector(`[data-hadir-sid="${sid}"][data-hadir-field="catatan"]`);
+            if (ta) ta.value = autoTxt;
+            DIRTY_KEYS.add(`sem.${curSem}.kehadiran.${sid}`);
+            syncActiveSemesterPointers();
+            saveState();
+          }
+        }, 60);
+      });
+    });
+  }
+
+  // Bungkus (decorate) fungsi render bawaan agar 100% fitur lama tetap utuh
+  if (typeof window.renderPenilaianKeislaman === 'function') {
+    const _origRenderKeis = window.renderPenilaianKeislaman;
+    window.renderPenilaianKeislaman = function(container) {
+      _origRenderKeis(container);
+      enhanceKeislamanCatatanUI(container);
+    };
+  }
+
+  if (typeof window.renderKehadiran === 'function') {
+    const _origRenderHadir = window.renderKehadiran;
+    window.renderKehadiran = function(container) {
+      _origRenderHadir(container);
+      enhanceKehadiranCatatanUI(container);
+    };
+  }
+
+  if (typeof window.renderCetakRapor === 'function') {
+    const _origRenderRapor = window.renderCetakRapor;
+    window.renderCetakRapor = function(container, sem) {
+      ensureAutoWaliCatatanForStudents(getActiveClassStudents(), String(sem || getActiveSemesterNum()), false);
+      syncActiveSemesterPointers();
+      return _origRenderRapor(container, sem);
+    };
+  }
+
+  if (typeof window.renderCetakMasal === 'function') {
+    const _origRenderMasal = window.renderCetakMasal;
+    window.renderCetakMasal = function(container) {
+      const students = getActiveClassStudents();
+      ensureAutoWaliCatatanForStudents(students, '1', false);
+      ensureAutoWaliCatatanForStudents(students, '2', false);
+      syncActiveSemesterPointers();
+      return _origRenderMasal(container);
+    };
+  }
+
+  // Ekspor fungsi generator agar bisa dipanggil atau diuji dari konsol/menu lain
+  window.buildAutoKeislamanCatatan = buildAutoKeislamanCatatan;
+  window.buildAutoWaliCatatan = buildAutoWaliCatatan;
+})();
+</script>
 </body>
 </html>
