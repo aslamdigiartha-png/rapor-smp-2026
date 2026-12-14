@@ -16759,5 +16759,1135 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 </script>
+<!-- =========================================================================
+     PATCH MODUL KOKURIKULER v2 — KEPKA BSKAP NO. 058/H/KR/2025 (JENJANG SMP/MTs)
+     Dilengkapi Pengaitan Tema & Nama Kegiatan pada Narasi Deskripsi + Excel
+     Tempelkan blok ini tepat di atas tag </body> pada index (20).html
+     ========================================================================= -->
+<script>
+const BSKAP_058_DIMENSI_LIST = [
+  'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',
+  'Kewargaan',
+  'Penalaran Kritis',
+  'Kreativitas',
+  'Kolaborasi',
+  'Kemandirian',
+  'Kesehatan',
+  'Komunikasi'
+];
+
+const BSKAP_058_SMP_ALUR = {
+  'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa': {
+    aliases: ['keimanan dan ketakwaan terhadap tuhan yme', 'keimanan dan ketakwaan'],
+    subdimensi: [
+      {
+        nama: 'Hubungan dengan Tuhan Yang Maha Esa',
+        berkembang: 'memahami dan mengamalkan ajaran Tuhan Yang Maha Esa yang dianutnya belum berdasarkan kesadaran diri atau masih berdasarkan perintah orang lain',
+        cakap: 'memahami dan mengamalkan ajaran Tuhan Yang Maha Esa yang dianutnya berdasarkan kesadaran dirinya secara konsisten',
+        mahir: 'memahami dan mengamalkan ajaran Tuhan Yang Maha Esa lebih mendalam berdasarkan kesadaran diri secara konsisten dan mampu mengajak orang lain dalam kehidupan sehari-hari'
+      },
+      {
+        nama: 'Hubungan dengan Sesama Manusia',
+        berkembang: 'menunjukkan perilaku akhlak mulia dalam kehidupan sosial dengan saling menghormati dan berintegritas namun belum konsisten',
+        cakap: 'menunjukkan perilaku akhlak mulia dengan mengembangkan sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab secara konsisten dalam kehidupan pribadi dan sosial',
+        mahir: 'menunjukkan perilaku akhlak mulia dengan mengembangkan sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab secara konsisten dalam kehidupan pribadi dan sosial serta mampu mengajak orang lain'
+      },
+      {
+        nama: 'Hubungan dengan Lingkungan Alam',
+        berkembang: 'memiliki kesadaran untuk menjaga keseimbangan dan kelestarian lingkungan alam sesuai dengan pengetahuan yang dimilikinya',
+        cakap: 'menjaga keseimbangan dan kelestarian lingkungan alam dengan menggunakan pengetahuan yang dimilikinya',
+        mahir: 'menjaga keseimbangan dan kelestarian lingkungan alam dengan menggunakan pengetahuan yang dimilikinya bersama-sama dengan orang lain'
+      }
+    ]
+  },
+  'Kewargaan': {
+    aliases: ['kewargaan'],
+    subdimensi: [
+      {
+        nama: 'Kewargaan Lokal',
+        berkembang: 'menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di masyarakatnya',
+        cakap: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat sekitarnya dengan bimbingan',
+        mahir: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di masyarakatnya dan mampu mengajak orang lain untuk melakukan hal yang sama secara mandiri'
+      },
+      {
+        nama: 'Kewargaan Nasional',
+        berkembang: 'memiliki ketertarikan dalam menghargai keragaman masyarakat, budaya nasional untuk menguatkan wawasan kebangsaan',
+        cakap: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dan menghargai keberagaman budayanya, serta berinisiatif menjaga Negara Kesatuan Republik Indonesia (NKRI)',
+        mahir: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dan berinisiatif untuk menjaga NKRI, serta mampu mengajak orang lain melakukan hal yang sama'
+      },
+      {
+        nama: 'Kewargaan Global',
+        berkembang: 'memiliki ketertarikan dalam menghargai keragaman masyarakat, budaya global untuk menguatkan wawasan kebangsaan',
+        cakap: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional',
+        mahir: 'berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional, serta mampu mengajak orang lain melakukan yang sama'
+      }
+    ]
+  },
+  'Penalaran Kritis': {
+    aliases: ['penalaran kritis'],
+    subdimensi: [
+      {
+        nama: 'Penyampaian Argumentasi',
+        berkembang: 'menyampaikan argumen logis secara runtut disertai alasan sederhana',
+        cakap: 'menyampaikan argumen logis secara runtut disertai alasan yang kuat',
+        mahir: 'menyampaikan argumen yang logis secara runtut, didukung data dan bukti kuat yang relevan, dan mampu menghargai dan menanggapi argumen orang lain'
+      },
+      {
+        nama: 'Pengambilan Keputusan',
+        berkembang: 'membuat keputusan secara logis dengan membandingkan beberapa pendapat/sudut pandang serta beberapa informasi yang relevan dengan bimbingan',
+        cakap: 'membuat keputusan secara logis dengan membandingkan beberapa pendapat/sudut pandang serta beberapa informasi yang relevan secara mandiri',
+        mahir: 'membuat keputusan secara logis dengan membandingkan beberapa pendapat/sudut pandang serta beberapa informasi yang relevan secara mandiri serta mempertimbangkan dampak yang ditimbulkan'
+      },
+      {
+        nama: 'Penyelesaian Masalah',
+        berkembang: 'menyelesaikan masalah sederhana menghasilkan solusi logis dan kontekstual namun kurang tepat',
+        cakap: 'menyelesaikan masalah sederhana dan menghasilkan solusi logis dan kontekstual yang tepat dengan bimbingan',
+        mahir: 'menyelesaikan masalah sederhana dan menghasilkan solusi logis dan kontekstual yang tepat secara mandiri'
+      }
+    ]
+  },
+  'Kreativitas': {
+    aliases: ['kreativitas'],
+    subdimensi: [
+      {
+        nama: 'Gagasan Baru',
+        berkembang: 'menyampaikan gagasan inovatif dari contoh atau referensi yang diberikan',
+        cakap: 'mengembangkan gagasan inovatif untuk menyelesaikan masalah sekitar',
+        mahir: 'mengembangkan beberapa gagasan inovatif untuk menyelesaikan masalah di lingkungan yang lebih luas'
+      },
+      {
+        nama: 'Fleksibilitas Berpikir',
+        berkembang: 'menemukan solusi masalah di lingkungan sekitar',
+        cakap: 'menemukan beberapa alternatif solusi masalah di lingkungan sekitar dan memberikan umpan balik',
+        mahir: 'menemukan beberapa alternatif solusi masalah di lingkungan sekitar dan mengevaluasi alternatif solusinya'
+      },
+      {
+        nama: 'Karya',
+        berkembang: 'menciptakan tindakan dan/atau karya kreatif serta dapat mengidentifikasi dampaknya bagi dirinya',
+        cakap: 'menciptakan tindakan dan/atau karya kreatif yang kompleks serta dapat menganalisis dampaknya bagi dirinya dan orang lain',
+        mahir: 'menciptakan tindakan dan/atau karya kreatif yang kompleks serta dapat mengevaluasi dampaknya bagi orang lain dan lingkungan sekitarnya'
+      }
+    ]
+  },
+  'Kolaborasi': {
+    aliases: ['kolaborasi'],
+    subdimensi: [
+      {
+        nama: 'Peduli',
+        berkembang: 'menunjukkan kepedulian untuk berkolaborasi namun belum konsisten',
+        cakap: 'menunjukkan kepedulian secara konsisten untuk berkolaborasi',
+        mahir: 'mengajak teman untuk peduli berkolaborasi'
+      },
+      {
+        nama: 'Berbagi',
+        berkembang: 'saling berkontribusi dalam pemanfaatan bersama sumber daya, pengetahuan, dan gagasan untuk tujuan saling memberdayakan namun belum konsisten',
+        cakap: 'saling berkontribusi dalam pemanfaatan bersama sumber daya, pengetahuan, dan gagasan untuk tujuan saling memberdayakan',
+        mahir: 'mengambil inisiatif untuk saling berkontribusi dalam pemanfaatan bersama sumber daya, pengetahuan, dan gagasan untuk tujuan saling memberdayakan'
+      },
+      {
+        nama: 'Kerja Sama',
+        berkembang: 'bekerjasama dengan berbagai pihak dari dalam satuan pendidikan untuk peningkatan kualitas bersama namun belum konsisten',
+        cakap: 'bekerjasama dengan berbagai pihak dari dalam satuan pendidikan untuk peningkatan kualitas bersama secara konsisten',
+        mahir: 'mengambil inisiatif untuk bekerjasama dengan berbagai pihak dari dalam dan luar satuan pendidikan untuk peningkatan kualitas bersama'
+      }
+    ]
+  },
+  'Kemandirian': {
+    aliases: ['kemandirian'],
+    subdimensi: [
+      {
+        nama: 'Bertanggung Jawab',
+        berkembang: 'menetapkan target pembelajaran dan melakukan upaya untuk mencapainya dengan bimbingan penuh',
+        cakap: 'menetapkan target pembelajaran dan melakukan upaya untuk mencapainya dengan bimbingan',
+        mahir: 'menetapkan target pembelajaran dan melakukan upaya untuk mencapainya dengan bimbingan minimal'
+      },
+      {
+        nama: 'Kepemimpinan',
+        berkembang: 'memotivasi dan meregulasi diri sendiri dalam mencapai target yang ditetapkan dengan bimbingan penuh',
+        cakap: 'memotivasi dan meregulasi diri sendiri dalam mencapai target yang ditetapkan dengan bimbingan',
+        mahir: 'memotivasi dan mengorganisasi teman sebaya untuk mencapai target yang ditetapkan bersama secara tuntas dengan bimbingan minimal'
+      },
+      {
+        nama: 'Pengembangan Diri',
+        berkembang: 'mengidentifikasi potensi dan bakat diri, menyusun rencana pengembangan diri untuk mewujudkan cita-cita dengan bimbingan penuh',
+        cakap: 'mengidentifikasi potensi dan bakat diri, menyusun dan mengaktualisasi rencana pengembangan diri untuk mewujudkan cita-cita dengan bimbingan',
+        mahir: 'mengaktualisasi rencana pengembangan diri untuk mewujudkan cita-cita serta mampu beradaptasi dengan perubahan dan menghadapi tantangan dengan bimbingan minimal'
+      }
+    ]
+  },
+  'Kesehatan': {
+    aliases: ['kesehatan'],
+    subdimensi: [
+      {
+        nama: 'Hidup Bersih dan Sehat',
+        berkembang: 'menjaga kebersihan diri dan keluarga untuk meraih kesehatan namun belum konsisten',
+        cakap: 'menjaga kebersihan diri dan keluarga untuk meraih kesehatan secara konsisten',
+        mahir: 'mengajak orang lain untuk bersama-sama menjaga kebersihan diri dan keluarga guna meraih kesehatan yang prima'
+      },
+      {
+        nama: 'Kebugaran, Kesehatan Fisik, dan Kesehatan Mental',
+        berkembang: 'meningkatkan kebugaran, kesehatan fisik, dan kesehatan mental dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, mencegah dan mengatasi stress, serta mengendalikan emosi dengan bimbingan penuh',
+        cakap: 'meningkatkan kebugaran, kesehatan fisik, dan kesehatan mental dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, mencegah dan mengatasi stress, serta mengendalikan emosi dengan bimbingan',
+        mahir: 'meningkatkan kebugaran, kesehatan fisik, dan kesehatan mental dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, mencegah dan mengatasi stress, serta mengendalikan emosi dengan bimbingan minimal'
+      },
+      {
+        nama: 'Kesehatan Lingkungan',
+        berkembang: 'berperan aktif meningkatkan kesehatan lingkungan rumah dan sekolah',
+        cakap: 'berperan aktif meningkatkan kesehatan lingkungan rumah, sekolah, dan masyarakat luas',
+        mahir: 'mengajak orang lain untuk meningkatkan kesehatan lingkungan rumah, sekolah, dan masyarakat luas'
+      }
+    ]
+  },
+  'Komunikasi': {
+    aliases: ['komunikasi'],
+    subdimensi: [
+      {
+        nama: 'Menyimak',
+        berkembang: 'mendengarkan secara aktif sejumlah teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit',
+        cakap: 'mendengarkan secara aktif sejumlah teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit, dan memberikan tanggapan yang relevan',
+        mahir: 'mendengarkan secara aktif sejumlah teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit, dan memberikan tanggapan relevan dan kritis'
+      },
+      {
+        nama: 'Berbicara',
+        berkembang: 'menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi namun belum tepat dan lancar',
+        cakap: 'menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi dengan cara yang cukup tepat, lancar, dan efektif',
+        mahir: 'menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi dengan cara yang benar, tepat, lancar, dan efektif'
+      },
+      {
+        nama: 'Membaca',
+        berkembang: 'membaca secara aktif sejumlah teks tertulis yang dipilih untuk mendapatkan informasi eksplisit dan implisit',
+        cakap: 'membaca secara aktif sejumlah teks tertulis yang dipilih untuk mendapatkan informasi eksplisit dan implisit, dan memberikan tanggapan yang relevan',
+        mahir: 'membaca secara aktif sejumlah teks tertulis yang dipilih untuk mendapatkan informasi eksplisit dan implisit, dan memberikan tanggapan relevan dan kritis'
+      },
+      {
+        nama: 'Menulis',
+        berkembang: 'menyampaikan, menggali, dan menanggapi informasi secara tertulis dengan beberapa jenis teks terpilih namun belum tepat dan lancar',
+        cakap: 'menyampaikan, menggali, dan menanggapi informasi secara tertulis dengan beberapa jenis teks terpilih dengan cara yang cukup tepat, lancar, dan efektif',
+        mahir: 'menyampaikan, menggali, dan menanggapi informasi secara tertulis dengan beberapa jenis teks terpilih dengan cara yang benar, tepat, lancar, dan efektif'
+      }
+    ]
+  }
+};
+
+function resolveBskapDimensiKey(rawDimName) {
+  const clean = String(rawDimName || '').trim().toLowerCase();
+  if (!clean) return '';
+  for (const key of Object.keys(BSKAP_058_SMP_ALUR)) {
+    if (key.toLowerCase() === clean) return key;
+    const aliases = BSKAP_058_SMP_ALUR[key].aliases || [];
+    if (aliases.includes(clean)) return key;
+  }
+  return '';
+}
+
+function getBskapSubdimensiList(rawDimName) {
+  const key = resolveBskapDimensiKey(rawDimName);
+  return key ? BSKAP_058_SMP_ALUR[key].subdimensi : [];
+}
+
+function findBskapSubdimensiDetail(rawDimName, rawSubName) {
+  const list = getBskapSubdimensiList(rawDimName);
+  const cleanSub = String(rawSubName || '').trim().toLowerCase();
+  if (!cleanSub || !list.length) return null;
+  return list.find(s => s.nama.toLowerCase() === cleanSub) || null;
+}
+
+function getDefaultKokurikulerConfig() {
+  return {
+    tema: 'Hidup Sehat',
+    namaKegiatan: 'Gerakan 7KAIH',
+    bentukKegiatan: 'Pembiasaan dan Praktik',
+    tujuan: 'memahami manfaat berolahraga bagi tubuh dan pembiasaan berolahraga',
+    descMode: 'bskap_lengkap',
+    contextLinkMode: 'kegiatan_dan_tema', // 'kegiatan_dan_tema' | 'kegiatan_saja' | 'tema_saja'
+    dimensi: [
+      { nama: 'Kesehatan', sub: ['Hidup Bersih dan Sehat', 'Kebugaran, Kesehatan Fisik, dan Kesehatan Mental', '', ''] },
+      { nama: 'Kemandirian', sub: ['Bertanggung Jawab', '', '', ''] },
+      { nama: 'Penalaran Kritis', sub: ['Penyampaian Argumentasi', '', '', ''] }
+    ],
+    kegiatan2Active: false,
+    tema2: '',
+    namaKegiatan2: '',
+    bentukKegiatan2: '',
+    tujuan2: ''
+  };
+}
+
+function buildKokuActivityPhrase(keg, tema, mode) {
+  const k = String(keg || '').trim();
+  const t = String(tema || '').trim();
+  const same = k && t && k.toLowerCase() === t.toLowerCase();
+
+  if (mode === 'tema_saja') {
+    if (t) return `kokurikuler bertema "${t}"`;
+    return k ? `kokurikuler ${k}` : 'kokurikuler';
+  }
+  if (mode === 'kegiatan_saja') {
+    if (k) return `kokurikuler ${k}`;
+    return t ? `kokurikuler bertema "${t}"` : 'kokurikuler';
+  }
+  // Default: kegiatan_dan_tema
+  if (k && t && !same) return `kokurikuler ${k} bertema "${t}"`;
+  if (k) return `kokurikuler ${k}`;
+  if (t) return `kokurikuler bertema "${t}"`;
+  return 'kokurikuler';
+}
+
+function buildKokuDimContextLead(dIdx, cfg, mode) {
+  const fullKeg = String(cfg.namaKegiatan || '').trim();
+  const shortKeg = fullKeg ? fullKeg.split(':')[0].trim() : '';
+  const tema = String(cfg.tema || '').trim();
+  const hasKeg = !!shortKeg;
+  const hasTema = !!tema;
+  const same = hasKeg && hasTema && shortKeg.toLowerCase() === tema.toLowerCase();
+
+  if (!hasKeg && !hasTema) return '';
+
+  if (mode === 'tema_saja') {
+    const labelTema = hasTema ? tema : shortKeg;
+    if (dIdx === 0) return `Dalam kegiatan bertema "${labelTema}", `;
+    if (dIdx === 1) return `Terkait penguatan tema "${labelTema}", `;
+    return `Melalui pembelajaran bertema "${labelTema}", `;
+  }
+
+  if (mode === 'kegiatan_saja') {
+    const labelKeg = hasKeg ? shortKeg : tema;
+    if (dIdx === 0) return `Dalam pelaksanaan kegiatan ${labelKeg}, `;
+    if (dIdx === 1) return `Melalui rangkaian kegiatan ${labelKeg}, `;
+    return `Dalam praktik kegiatan ${labelKeg}, `;
+  }
+
+  // Default: kegiatan_dan_tema (bergantian natural antara Nama Kegiatan dan Tema)
+  if (hasKeg && hasTema && !same) {
+    if (dIdx === 0) return `Dalam pelaksanaan kegiatan ${shortKeg}, `;
+    if (dIdx === 1) return `Terkait tema "${tema}", `;
+    return `Melalui kegiatan ${shortKeg}, `;
+  }
+  if (hasKeg) {
+    if (dIdx === 0) return `Dalam pelaksanaan kegiatan ${shortKeg}, `;
+    if (dIdx === 1) return `Melalui rangkaian kegiatan ${shortKeg}, `;
+    return `Dalam praktik kegiatan ${shortKeg}, `;
+  }
+  if (dIdx === 0) return `Dalam kegiatan bertema "${tema}", `;
+  if (dIdx === 1) return `Terkait penguatan tema "${tema}", `;
+  return `Melalui pembelajaran bertema "${tema}", `;
+}
+
+function composeKokurikulerDescFromData(cfg, val) {
+  const linkMode = cfg.contextLinkMode || 'kegiatan_dan_tema';
+  const useBskapLengkap = cfg.descMode !== 'ringkas';
+
+  const phrase1 = buildKokuActivityPhrase(cfg.namaKegiatan, cfg.tema, linkMode);
+  const keg2Active = !!cfg.kegiatan2Active && !!(String(cfg.namaKegiatan2 || '').trim() || String(cfg.tema2 || '').trim());
+  const phrase2 = keg2Active ? buildKokuActivityPhrase(cfg.namaKegiatan2, cfg.tema2, linkMode) : '';
+  const tujuan1Clean = cleanTpFragment(cfg.tujuan || '');
+
+  let pembuka = '';
+  if (val && val.capaian && val.capaian.trim()) {
+    const capTxt = val.capaian.trim().toLowerCase();
+    const activityCombined = phrase2 ? `${phrase1} serta ${phrase2}` : phrase1;
+    pembuka = `Melalui kegiatan ${activityCombined}, ananda menunjukkan capaian yang ${capTxt} dalam penguatan profil lulusan`;
+    pembuka += tujuan1Clean ? ` untuk ${tujuan1Clean}.` : '.';
+  }
+
+  const dKeys = ['d1', 'd2', 'd3'];
+  const dimDescs = [];
+  const dimensiList = Array.isArray(cfg.dimensi) ? cfg.dimensi : [];
+
+  dimensiList.forEach((dim, dIdx) => {
+    if (!dim || !dim.nama || !dim.nama.trim()) return;
+    const dimTitle = resolveBskapDimensiKey(dim.nama) || dim.nama.trim();
+    const subArr = Array.isArray(dim.sub) ? dim.sub : [];
+    const nilaiArr = Array.isArray(val[dKeys[dIdx]]) ? val[dKeys[dIdx]] : [];
+    const ctxLead = buildKokuDimContextLead(dIdx, cfg, linkMode);
+    const dimIntro = ctxLead ? `${ctxLead}pada dimensi ${dimTitle}` : `Pada dimensi ${dimTitle}`;
+
+    if (!useBskapLengkap) {
+      const kuatParts = [];
+      const penguatanParts = [];
+      subArr.forEach((subName, sIdx) => {
+        const cleanSub = cleanTpFragment(subName || '');
+        const pred = (nilaiArr[sIdx] || '').trim().toLowerCase();
+        if (cleanSub && pred) {
+          if (pred === 'mahir' || pred === 'cakap') kuatParts.push(`${pred} dalam subdimensi ${cleanSub}`);
+          else penguatanParts.push(`${cleanSub} (${pred})`);
+        }
+      });
+      const sentences = [];
+      if (kuatParts.length > 0) {
+        sentences.push(`${dimIntro}, ananda ${kuatParts.join(', ')}.`);
+      }
+      if (penguatanParts.length > 0) {
+        const refIntro = kuatParts.length > 0
+          ? `Ananda perlu penguatan berkelanjutan pada dimensi ${dimTitle}`
+          : `${dimIntro}, ananda perlu penguatan berkelanjutan`;
+        sentences.push(`${refIntro} khususnya dalam hal ${penguatanParts.join(', ')}.`);
+      }
+      if (sentences.length > 0) dimDescs.push(sentences.join(' '));
+      return;
+    }
+
+    const mahirClauses = [];
+    const cakapClauses = [];
+    const berkembangClauses = [];
+
+    subArr.forEach((subName, sIdx) => {
+      const rawSub = String(subName || '').trim();
+      const pred = (nilaiArr[sIdx] || '').trim().toLowerCase();
+      if (!rawSub || !pred) return;
+
+      const detail = findBskapSubdimensiDetail(dimTitle, rawSub);
+      const subLabel = detail ? detail.nama : rawSub;
+      const rumusan = detail ? cleanTpFragment(detail[pred] || '') : '';
+
+      if (pred === 'mahir') {
+        mahirClauses.push(
+          rumusan
+            ? `subdimensi ${subLabel} (Mahir), yakni mampu ${rumusan}`
+            : `subdimensi ${subLabel} pada tahap Mahir (melampaui standar)`
+        );
+      } else if (pred === 'cakap') {
+        cakapClauses.push(
+          rumusan
+            ? `subdimensi ${subLabel} (Cakap), yakni ${rumusan}`
+            : `subdimensi ${subLabel} pada tahap Cakap (memenuhi standar kelulusan)`
+        );
+      } else if (pred === 'berkembang') {
+        berkembangClauses.push(
+          rumusan
+            ? `subdimensi ${subLabel} (tahap Berkembang), yaitu ${rumusan}`
+            : `subdimensi ${subLabel} (tahap Berkembang)`
+        );
+      }
+    });
+
+    const sentences = [];
+    const capaiGabung = [...mahirClauses, ...cakapClauses];
+    if (capaiGabung.length > 0) {
+      sentences.push(`${dimIntro}, ananda menunjukkan capaian kompetensi pada ${joinIndonesianPhrases(capaiGabung)}.`);
+    }
+    if (berkembangClauses.length > 0) {
+      const prefix = capaiGabung.length > 0
+        ? `Sementara itu, dalam kegiatan tersebut ananda masih memerlukan pendampingan berkelanjutan pada`
+        : `${dimIntro}, ananda berada pada tahap menuju standar dan memerlukan pendampingan berkelanjutan pada`;
+      sentences.push(`${prefix} ${joinIndonesianPhrases(berkembangClauses)}.`);
+    }
+
+    if (sentences.length > 0) dimDescs.push(sentences.join(' '));
+  });
+
+  if (keg2Active && cfg.tujuan2 && cfg.tujuan2.trim() && (val && val.capaian && val.capaian.trim())) {
+    const labelKeg2 = buildKokuActivityPhrase(cfg.namaKegiatan2, cfg.tema2, linkMode);
+    dimDescs.push(`Selain itu, melalui kegiatan ${labelKeg2}, ananda turut berpartisipasi aktif dalam ${cleanTpFragment(cfg.tujuan2)}.`);
+  }
+
+  return { pembuka, dimDescs };
+}
+
+function getKokurikulerDesc(studentId, semNum = null) {
+  const b = getSemesterBundle(semNum);
+  const st = (APP_STATE.students || []).find(s => s.id === studentId);
+  const j = st ? getStudentJenjang(st) : (getActiveClassObj().jenjang || 'VII');
+  const cfg = getKokurikulerConfigForJenjang(j, semNum);
+  const val = (b.kokurikulerNilai && b.kokurikulerNilai[studentId])
+    ? b.kokurikulerNilai[studentId]
+    : { capaian: '', d1: [], d2: [], d3: [] };
+  return composeKokurikulerDescFromData(cfg, val);
+}
+
+function buildDplSamplePreviewHTML(cfg) {
+  const sampleVal = { capaian: 'sangat baik', d1: [], d2: [], d3: [] };
+  const dKeys = ['d1', 'd2', 'd3'];
+  const sampleStages = ['mahir', 'cakap', 'berkembang', 'cakap'];
+  let idxCounter = 0;
+
+  (cfg.dimensi || []).forEach((dim, dIdx) => {
+    if (!dim || !dim.nama) return;
+    (dim.sub || []).forEach((sName, sIdx) => {
+      if (sName && sName.trim()) {
+        sampleVal[dKeys[dIdx]][sIdx] = sampleStages[idxCounter % sampleStages.length];
+        idxCounter++;
+      }
+    });
+  });
+
+  if (idxCounter === 0) {
+    return '<span class="text-slate-400 italic">Pilih minimal 1 Dimensi dan Subdimensi untuk melihat simulasi deskripsi rapor.</span>';
+  }
+  const desc = composeKokurikulerDescFromData(cfg, sampleVal);
+  const paragraphs = [desc.pembuka, ...(desc.dimDescs || [])].filter(Boolean);
+  return paragraphs.map(p => `<p class="mb-1.5 last:mb-0">${escapeHtml(p)}</p>`).join('');
+}
+
+function refreshDplSamplePreviewLive(field, tempVal) {
+  const sKey = getActiveSemesterNum();
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = cloneObj(getKokurikulerConfigForJenjang(j, sKey));
+  if (field) cfg[field] = tempVal;
+  const el = document.getElementById('dpl_live_sample_preview');
+  if (el) el.innerHTML = buildDplSamplePreviewHTML(cfg);
+}
+
+function updateKokuConfigField(field, val, refresh = false) {
+  const sKey = getActiveSemesterNum();
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  cfg[field] = val;
+  APP_STATE.kokurikulerConfig = cfg;
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig.${j}`);
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig`);
+  DIRTY_KEYS.add('kokuConfig');
+  saveState();
+  if (refresh) navigate('dpl');
+  else refreshDplSamplePreviewLive();
+}
+
+function updateKokuDimensiName(dIdx, newDimName) {
+  const sKey = getActiveSemesterNum();
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  if (!cfg.dimensi[dIdx]) cfg.dimensi[dIdx] = { nama: '', sub: ['', '', '', ''] };
+  cfg.dimensi[dIdx].nama = String(newDimName || '').trim();
+
+  const officialSubs = getBskapSubdimensiList(cfg.dimensi[dIdx].nama);
+  if (officialSubs.length > 0) {
+    cfg.dimensi[dIdx].sub = [0, 1, 2, 3].map(i => officialSubs[i] ? officialSubs[i].nama : '');
+  }
+
+  APP_STATE.kokurikulerConfig = cfg;
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig.${j}`);
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig`);
+  DIRTY_KEYS.add('kokuConfig');
+  saveState();
+  navigate('dpl');
+  showToast(`Dimensi ${dIdx + 1} diperbarui & subdimensi resmi BSKAP 058 dimuat.`);
+}
+
+function updateKokuSubdimensiVal(dIdx, sIdx, newSubVal) {
+  const sKey = getActiveSemesterNum();
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  if (!cfg.dimensi[dIdx]) cfg.dimensi[dIdx] = { nama: '', sub: ['', '', '', ''] };
+  if (!Array.isArray(cfg.dimensi[dIdx].sub)) cfg.dimensi[dIdx].sub = ['', '', '', ''];
+  cfg.dimensi[dIdx].sub[sIdx] = String(newSubVal || '').trim();
+
+  APP_STATE.kokurikulerConfig = cfg;
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig.${j}`);
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig`);
+  DIRTY_KEYS.add('kokuConfig');
+  saveState();
+  navigate('dpl');
+}
+
+function applyAllOfficialSubdimensi(dIdx) {
+  const sKey = getActiveSemesterNum();
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  const dim = cfg.dimensi[dIdx];
+  if (!dim || !dim.nama) {
+    showToast('Pilih Dimensi Profil Lulusan terlebih dahulu.', 'error');
+    return;
+  }
+  const officialSubs = getBskapSubdimensiList(dim.nama);
+  if (!officialSubs.length) return;
+  dim.sub = [0, 1, 2, 3].map(i => officialSubs[i] ? officialSubs[i].nama : '');
+  APP_STATE.kokurikulerConfig = cfg;
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig.${j}`);
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig`);
+  DIRTY_KEYS.add('kokuConfig');
+  saveState();
+  navigate('dpl');
+  showToast(`Seluruh subdimensi resmi "${dim.nama}" berhasil diterapkan!`);
+}
+
+function copyKokuConfigToAllJenjang() {
+  const sKey = getActiveSemesterNum();
+  const curJ = getActiveClassObj().jenjang || 'VII';
+  const src = cloneObj(getKokurikulerConfigForJenjang(curJ, sKey));
+  const b = getSemesterBundle(sKey);
+  JENJANG_LIST.forEach(targetJ => {
+    b.kokurikulerByJenjang[targetJ] = cloneObj(src);
+    DIRTY_KEYS.add(`sem.${sKey}.kokuConfig.${targetJ}`);
+  });
+  DIRTY_KEYS.add(`sem.${sKey}.kokuConfig`);
+  DIRTY_KEYS.add('kokuConfig');
+  saveState();
+  showToast(`Konfigurasi Kokurikuler Jenjang ${curJ} disalin ke Jenjang VII, VIII, dan IX!`);
+}
+
+function renderDPLKokurikuler(container) {
+  const sKey = getActiveSemesterNum();
+  const activeCls = getActiveClassObj();
+  const j = activeCls.jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  const isLocked = isClassLocked(activeCls.nama);
+  const linkMode = cfg.contextLinkMode || 'kegiatan_dan_tema';
+
+  container.innerHTML = `
+    <div class="max-w-6xl space-y-5">
+      <div class="aslam-hero rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full aslam-gold-pill text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+            <i class="fa-solid fa-scale-balanced text-amber-300"></i> Kepka BSKAP No. 058/H/KR/2025 &amp; Permendikdasmen No. 13/2025
+          </div>
+          <h3 class="text-lg font-extrabold">Perencanaan Kokurikuler, Dimensi &amp; Subdimensi Profil Lulusan</h3>
+          <p class="text-xs text-emerald-100 mt-0.5">Pengaturan berlaku untuk <strong>Jenjang Kelas ${escapeHtml(j)}</strong> • Semester ${escapeHtml(APP_STATE.periodik.semester)} • TP ${escapeHtml(APP_STATE.periodik.tahunPelajaran)}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copyKokuConfigToAllJenjang()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> Samakan ke Semua Jenjang
+          </button>
+          <button type="button" onclick="navigate('kokurikuler')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-clipboard-check"></i> Lanjut ke Penilaian Kokurikuler &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div class="aslam-card overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
+          <span><i class="fa-solid fa-seedling text-amber-300 mr-1.5"></i> 1. Identitas Program &amp; Pengaitan Narasi Rapor (Jenjang ${escapeHtml(j)})</span>
+          <span class="text-[10px] text-emerald-200">Tema &amp; Nama Kegiatan otomatis terhubung ke deskripsi rapor</span>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Tema Kokurikuler</label>
+            <input type="text" value="${escapeHtml(cfg.tema || '')}" ${isLocked ? 'disabled' : ''} oninput="markUnsaved(); refreshDplSamplePreviewLive('tema', this.value)" onchange="updateKokuConfigField('tema', this.value)" placeholder="Contoh: Hidup Sehat / Kewargaan / Peduli Lingkungan" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium focus:border-emerald-600 outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Kegiatan Kokurikuler (Tercetak di Rapor)</label>
+            <input type="text" value="${escapeHtml(cfg.namaKegiatan || '')}" ${isLocked ? 'disabled' : ''} oninput="markUnsaved(); refreshDplSamplePreviewLive('namaKegiatan', this.value)" onchange="updateKokuConfigField('namaKegiatan', this.value)" placeholder="Contoh: Gerakan 7KAIH / Aksi Nyata Pelajar Peduli" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-emerald-950 focus:border-emerald-600 outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Bentuk Kegiatan</label>
+            <input type="text" value="${escapeHtml(cfg.bentukKegiatan || '')}" ${isLocked ? 'disabled' : ''} onchange="updateKokuConfigField('bentukKegiatan', this.value)" placeholder="Contoh: Pembelajaran Kolaboratif Lintas Disiplin / Gerakan 7KAIH" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium focus:border-emerald-600 outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Pengaitan Tema / Nama Kegiatan pada Narasi Deskripsi</label>
+            <select ${isLocked ? 'disabled' : ''} onchange="updateKokuConfigField('contextLinkMode', this.value, true)" class="w-full border border-amber-300 bg-amber-50/60 rounded-xl px-3 py-2 font-bold text-amber-950 outline-none">
+              <option value="kegiatan_dan_tema" ${linkMode === 'kegiatan_dan_tema' ? 'selected' : ''}>Kaitkan Nama Kegiatan &amp; Tema di Pembuka dan Dimensi (Rekomendasi)</option>
+              <option value="kegiatan_saja" ${linkMode === 'kegiatan_saja' ? 'selected' : ''}>Kaitkan Nama Kegiatan Saja di Pembuka dan Dimensi</option>
+              <option value="tema_saja" ${linkMode === 'tema_saja' ? 'selected' : ''}>Kaitkan Tema Saja di Pembuka dan Dimensi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Tujuan Kegiatan Kokurikuler <span class="font-normal text-slate-400">(Awali huruf kecil)</span></label>
+            <input type="text" value="${escapeHtml(cfg.tujuan || '')}" ${isLocked ? 'disabled' : ''} oninput="markUnsaved(); refreshDplSamplePreviewLive('tujuan', this.value)" onchange="updateKokuConfigField('tujuan', this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium focus:border-emerald-600 outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Format Detail Indikator Rapor</label>
+            <select ${isLocked ? 'disabled' : ''} onchange="updateKokuConfigField('descMode', this.value, true)" class="w-full border border-emerald-300 bg-emerald-50/50 rounded-xl px-3 py-2 font-bold text-emerald-950 outline-none">
+              <option value="bskap_lengkap" ${cfg.descMode !== 'ringkas' ? 'selected' : ''}>Standar Kemendikdasmen (Memuat Indikator Resmi Kepka BSKAP 058/H/KR/2025)</option>
+              <option value="ringkas" ${cfg.descMode === 'ringkas' ? 'selected' : ''}>Format Ringkas (Hanya Dimensi, Subdimensi &amp; Predikat)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2 pt-2 border-t border-slate-100">
+            <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+              <input type="checkbox" ${cfg.kegiatan2Active ? 'checked' : ''} ${isLocked ? 'disabled' : ''} onchange="updateKokuConfigField('kegiatan2Active', this.checked, true)" class="w-4 h-4 rounded accent-emerald-700">
+              <span>Aktifkan Kegiatan Kokurikuler Ke-2 dalam Semester Ini (Opsional)</span>
+            </label>
+            ${cfg.kegiatan2Active ? `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tema Kegiatan 2</label>
+                  <input type="text" value="${escapeHtml(cfg.tema2 || '')}" oninput="markUnsaved(); refreshDplSamplePreviewLive('tema2', this.value)" onchange="updateKokuConfigField('tema2', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Kegiatan 2</label>
+                  <input type="text" value="${escapeHtml(cfg.namaKegiatan2 || '')}" oninput="markUnsaved(); refreshDplSamplePreviewLive('namaKegiatan2', this.value)" onchange="updateKokuConfigField('namaKegiatan2', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tujuan Kegiatan 2</label>
+                  <input type="text" value="${escapeHtml(cfg.tujuan2 || '')}" oninput="markUnsaved(); refreshDplSamplePreviewLive('tujuan2', this.value)" onchange="updateKokuConfigField('tujuan2', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Simulasi Live Narasi Rapor -->
+          <div class="md:col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-emerald-950 uppercase tracking-wide"><i class="fa-solid fa-eye text-emerald-700 mr-1.5"></i>Simulasi Narasi Deskripsi Rapor (Otomatis Mengaitkan Tema &amp; Kegiatan)</span>
+              <span class="text-[10px] font-semibold text-emerald-700">Contoh campuran tahap Mahir / Cakap / Berkembang</span>
+            </div>
+            <div id="dpl_live_sample_preview" class="text-xs text-slate-800 leading-relaxed text-justify bg-white/90 border border-emerald-200/70 rounded-lg p-3">
+              ${buildDplSamplePreviewHTML(cfg)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        ${[0, 1, 2].map(dIdx => {
+          const dim = cfg.dimensi[dIdx] || { nama: '', sub: ['', '', '', ''] };
+          const resolvedKey = resolveBskapDimensiKey(dim.nama);
+          const officialSubs = getBskapSubdimensiList(dim.nama);
+          const maxSubSlots = resolvedKey === 'Komunikasi' ? 4 : 3;
+          const badgeColors = ['from-emerald-800 to-teal-700', 'from-sky-800 to-indigo-800', 'from-amber-700 to-orange-700'];
+
+          return `
+            <div class="aslam-card overflow-hidden flex flex-col justify-between">
+              <div>
+                <div class="bg-gradient-to-r ${badgeColors[dIdx]} text-white px-4 py-2.5 text-xs font-bold uppercase flex items-center justify-between">
+                  <span><i class="fa-solid fa-layer-group text-amber-300 mr-1.5"></i> Dimensi Fokus ${dIdx + 1}</span>
+                  ${resolvedKey ? `<span class="px-2 py-0.5 rounded bg-white/20 text-[10px]">BSKAP 058</span>` : ''}
+                </div>
+                <div class="p-4 space-y-3 text-xs">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Pilih Dimensi Profil Lulusan</label>
+                    <select data-koku-dim="${dIdx}" ${isLocked ? 'disabled' : ''} onchange="updateKokuDimensiName(${dIdx}, this.value)" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-800 bg-slate-50 focus:bg-white focus:border-emerald-600 outline-none">
+                      <option value="">-- Tidak Digunakan / Kosong --</option>
+                      ${BSKAP_058_DIMENSI_LIST.map(dName => `<option value="${escapeHtml(dName)}" ${(resolvedKey === dName || dim.nama === dName) ? 'selected' : ''}>${escapeHtml(dName)}</option>`).join('')}
+                    </select>
+                  </div>
+
+                  ${officialSubs.length > 0 ? `
+                    <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                      <span class="text-[11px] text-emerald-900 font-semibold">${officialSubs.length} Subdimensi Baku SMP</span>
+                      <button type="button" ${isLocked ? 'disabled' : ''} onclick="applyAllOfficialSubdimensi(${dIdx})" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Muat Semua
+                      </button>
+                    </div>
+                  ` : ''}
+
+                  <div class="space-y-2.5 pt-1">
+                    ${Array.from({ length: maxSubSlots }, (_, sIdx) => {
+                      const curSub = (dim.sub && dim.sub[sIdx]) ? dim.sub[sIdx] : '';
+                      const matchedDetail = findBskapSubdimensiDetail(dim.nama, curSub);
+                      return `
+                        <div class="p-2.5 rounded-xl border ${matchedDetail ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/60'}">
+                          <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold text-slate-600 uppercase">Subdimensi ${dIdx + 1}.${sIdx + 1}</span>
+                            ${matchedDetail ? `<span class="text-[9.5px] font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-0.5"></i>Resmi BSKAP</span>` : ''}
+                          </div>
+                          <select ${isLocked ? 'disabled' : ''} onchange="updateKokuSubdimensiVal(${dIdx}, ${sIdx}, this.value)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 bg-white outline-none focus:border-emerald-600">
+                            <option value="">-- Kosong / Tidak Dinilai --</option>
+                            ${officialSubs.map(os => `<option value="${escapeHtml(os.nama)}" ${curSub.toLowerCase() === os.nama.toLowerCase() ? 'selected' : ''}>${escapeHtml(os.nama)}</option>`).join('')}
+                            ${curSub && !matchedDetail ? `<option value="${escapeHtml(curSub)}" selected>${escapeHtml(curSub)} (Kustom)</option>` : ''}
+                          </select>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[10.5px] text-slate-500">
+                Subdimensi kosong tidak akan ditampilkan di tabel penilaian maupun rapor.
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="aslam-card overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-3 text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+          <span><i class="fa-solid fa-book-open-reader text-amber-400 mr-1.5"></i> Referensi Rubrik Alur Perkembangan Kompetensi SMP (Kepka BSKAP No. 058/H/KR/2025)</span>
+          <span class="text-[10px] text-slate-300 font-normal">Tahap <strong>Cakap</strong> = Standar Kelulusan (SKL) | <strong>Mahir</strong> = Melampaui Standar</span>
+        </div>
+        <div class="p-4 overflow-x-auto">
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800">
+                <th class="border border-slate-300 p-2 text-left w-44">Dimensi &amp; Subdimensi</th>
+                <th class="border border-slate-300 p-2 text-left bg-amber-50 text-amber-950">Berkembang <span class="block text-[10px] font-normal">(Menuju Standar)</span></th>
+                <th class="border border-slate-300 p-2 text-left bg-sky-50 text-sky-950">Cakap <span class="block text-[10px] font-normal">(Standar Kelulusan / SKL)</span></th>
+                <th class="border border-slate-300 p-2 text-left bg-emerald-50 text-emerald-950">Mahir <span class="block text-[10px] font-normal">(Melampaui Standar)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(() => {
+                const rows = [];
+                cfg.dimensi.forEach(dim => {
+                  if (!dim || !dim.nama) return;
+                  const subList = getBskapSubdimensiList(dim.nama);
+                  const activeSubs = (dim.sub || []).filter(s => s && s.trim());
+                  const toShow = activeSubs.length
+                    ? activeSubs.map(sName => findBskapSubdimensiDetail(dim.nama, sName) || { nama: sName, berkembang: '-', cakap: '-', mahir: '-' })
+                    : subList;
+                  toShow.forEach(item => {
+                    rows.push(`
+                      <tr class="hover:bg-slate-50">
+                        <td class="border border-slate-300 p-2 align-top">
+                          <div class="text-[10px] font-bold text-emerald-800 uppercase">${escapeHtml(dim.nama)}</div>
+                          <div class="font-extrabold text-slate-900 mt-0.5">${escapeHtml(item.nama)}</div>
+                        </td>
+                        <td class="border border-slate-300 p-2 align-top text-slate-700 leading-relaxed">${escapeHtml(item.berkembang)}</td>
+                        <td class="border border-slate-300 p-2 align-top text-slate-800 font-medium leading-relaxed">${escapeHtml(item.cakap)}</td>
+                        <td class="border border-slate-300 p-2 align-top text-emerald-950 font-medium leading-relaxed">${escapeHtml(item.mahir)}</td>
+                      </tr>
+                    `);
+                  });
+                });
+                return rows.length
+                  ? rows.join('')
+                  : `<tr><td colspan="4" class="p-4 text-center text-slate-400 italic">Pilih Dimensi Profil Lulusan di atas untuk menampilkan indikator resminya.</td></tr>`;
+              })()}
+            </tbody>
+          </table>
+          ${renderSaveActionBar('Perencanaan Kokurikuler')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function computeAutoKokuCapaian(rec, cfg) {
+  const dKeys = ['d1', 'd2', 'd3'];
+  const vals = [];
+  (cfg.dimensi || []).forEach((dim, dIdx) => {
+    if (!dim || !dim.nama) return;
+    (dim.sub || []).forEach((subName, sIdx) => {
+      if (!subName || !subName.trim()) return;
+      const v = (rec[dKeys[dIdx]] && rec[dKeys[dIdx]][sIdx]) ? rec[dKeys[dIdx]][sIdx].trim().toLowerCase() : '';
+      if (v) vals.push(v);
+    });
+  });
+  if (!vals.length) return '';
+  const mahirCnt = vals.filter(v => v === 'mahir').length;
+  const berkCnt = vals.filter(v => v === 'berkembang').length;
+  if (mahirCnt >= Math.ceil(vals.length / 2) && berkCnt === 0) return 'sangat baik';
+  if (berkCnt > Math.floor(vals.length / 2)) return 'cukup';
+  return 'baik';
+}
+
+function updateKokurikulerScore(studentId, field, subIdx, rawVal) {
+  const sKey = getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  const j = getActiveClassObj().jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+
+  if (!b.kokurikulerNilai[studentId]) {
+    b.kokurikulerNilai[studentId] = { capaian: '', d1: ['', '', '', ''], d2: ['', '', '', ''], d3: ['', '', '', ''] };
+  }
+  const rec = b.kokurikulerNilai[studentId];
+
+  if (field === 'capaian') {
+    rec.capaian = String(rawVal || '').trim().toLowerCase();
+  } else {
+    if (!Array.isArray(rec[field])) rec[field] = ['', '', '', ''];
+    rec[field][subIdx] = String(rawVal || '').trim().toLowerCase();
+    const suggested = computeAutoKokuCapaian(rec, cfg);
+    if (suggested) {
+      rec.capaian = suggested;
+      const capSel = document.getElementById(`koku_cap_${studentId}`);
+      if (capSel) capSel.value = suggested;
+    }
+  }
+
+  DIRTY_KEYS.add(`sem.${sKey}.koku.${studentId}`);
+  syncActiveSemesterPointers();
+  saveState();
+
+  const prevBox = document.getElementById(`koku_preview_${studentId}`);
+  if (prevBox) {
+    const descObj = getKokurikulerDesc(studentId, sKey);
+    const fullText = [descObj.pembuka, ...(descObj.dimDescs || [])].filter(Boolean).join(' ');
+    prevBox.innerHTML = fullText
+      ? `<span class="text-slate-800">${escapeHtml(fullText)}</span>`
+      : `<span class="text-slate-400 italic">Belum ada nilai subdimensi yang dipilih.</span>`;
+  }
+}
+
+function bulkSetKokurikulerStage(stageVal) {
+  const cls = getActiveClassObj();
+  if (isClassLocked(cls.nama)) {
+    showToast('Nilai kelas ini sedang dikunci.', 'error');
+    return;
+  }
+  const sKey = getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  const cfg = getKokurikulerConfigForJenjang(cls.jenjang || 'VII', sKey);
+  const students = getActiveClassStudents();
+  const dKeys = ['d1', 'd2', 'd3'];
+
+  students.forEach(st => {
+    if (!b.kokurikulerNilai[st.id]) {
+      b.kokurikulerNilai[st.id] = { capaian: '', d1: ['', '', '', ''], d2: ['', '', '', ''], d3: ['', '', '', ''] };
+    }
+    const rec = b.kokurikulerNilai[st.id];
+    (cfg.dimensi || []).forEach((dim, dIdx) => {
+      if (!dim || !dim.nama) return;
+      (dim.sub || []).forEach((subName, sIdx) => {
+        if (subName && subName.trim()) rec[dKeys[dIdx]][sIdx] = stageVal;
+      });
+    });
+    rec.capaian = computeAutoKokuCapaian(rec, cfg);
+    DIRTY_KEYS.add(`sem.${sKey}.koku.${st.id}`);
+  });
+
+  syncActiveSemesterPointers();
+  saveState();
+  navigate('kokurikuler');
+  showToast(`Tahapan "${stageVal.toUpperCase()}" diterapkan ke ${students.length} siswa.`);
+}
+
+function getActiveKokuColumns(cfg) {
+  const dKeys = ['d1', 'd2', 'd3'];
+  const cols = [];
+  (cfg.dimensi || []).forEach((dim, dIdx) => {
+    if (!dim || !dim.nama || !dim.nama.trim()) return;
+    const dimTitle = resolveBskapDimensiKey(dim.nama) || dim.nama.trim();
+    (dim.sub || []).forEach((subName, sIdx) => {
+      if (!subName || !subName.trim()) return;
+      const detail = findBskapSubdimensiDetail(dimTitle, subName);
+      cols.push({
+        dIdx,
+        sIdx,
+        dKey: dKeys[dIdx],
+        dimTitle,
+        subName: detail ? detail.nama : subName.trim(),
+        detail
+      });
+    });
+  });
+  return cols;
+}
+
+function exportKokurikulerExcel() {
+  if (typeof XLSX === 'undefined') {
+    showToast('Library Excel belum siap.', 'error');
+    return;
+  }
+  const sKey = getActiveSemesterNum();
+  const cls = getActiveClassObj();
+  const cfg = getKokurikulerConfigForJenjang(cls.jenjang || 'VII', sKey);
+  const cols = getActiveKokuColumns(cfg);
+  const students = getActiveClassStudents();
+
+  const header = ['No', 'NIS', 'NISN', 'Nama Murid', 'Capaian Umum', ...cols.map(c => `${c.dimTitle} - ${c.subName}`), 'Pratinjau Deskripsi Rapor'];
+  const rows = [header];
+
+  students.forEach((st, idx) => {
+    const rec = (APP_STATE.kokurikulerNilai && APP_STATE.kokurikulerNilai[st.id])
+      ? APP_STATE.kokurikulerNilai[st.id]
+      : { capaian: '', d1: [], d2: [], d3: [] };
+    const descObj = getKokurikulerDesc(st.id, sKey);
+    const fullPreview = [descObj.pembuka, ...(descObj.dimDescs || [])].filter(Boolean).join(' ');
+    rows.push([
+      idx + 1,
+      st.nis || '',
+      st.nisn || '',
+      st.nama || '',
+      rec.capaian || '',
+      ...cols.map(c => (rec[c.dKey] && rec[c.dKey][c.sIdx]) ? rec[c.dKey][c.sIdx] : ''),
+      fullPreview
+    ]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Penilaian_Kokurikuler');
+  XLSX.writeFile(wb, `Kokurikuler_${cls.nama}_Sem${sKey}.xlsx`);
+  showToast('Template / Rekap Excel Kokurikuler berhasil diunduh!');
+}
+
+function importKokurikulerExcel(event) {
+  const file = event.target.files[0];
+  if (!file || typeof XLSX === 'undefined') return;
+  const sKey = getActiveSemesterNum();
+  const b = getSemesterBundle(sKey);
+  const cls = getActiveClassObj();
+  const cfg = getKokurikulerConfigForJenjang(cls.jenjang || 'VII', sKey);
+  const cols = getActiveKokuColumns(cfg);
+  const students = getActiveClassStudents();
+
+  const normalizeStage = (raw) => {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s === 'mahir' || s === 'm' || s === '3') return 'mahir';
+    if (s === 'cakap' || s === 'c' || s === '2') return 'cakap';
+    if (s === 'berkembang' || s === 'b' || s === '1') return 'berkembang';
+    return '';
+  };
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      let updated = 0;
+
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        const nis = String(row[1] || '').trim();
+        const nama = String(row[3] || '').trim().toLowerCase();
+        const st = students.find(s => (nis && String(s.nis || '').trim() === nis) || (nama && String(s.nama || '').trim().toLowerCase() === nama));
+        if (!st) continue;
+
+        if (!b.kokurikulerNilai[st.id]) {
+          b.kokurikulerNilai[st.id] = { capaian: '', d1: ['', '', '', ''], d2: ['', '', '', ''], d3: ['', '', '', ''] };
+        }
+        const rec = b.kokurikulerNilai[st.id];
+        cols.forEach((c, ci) => {
+          const stg = normalizeStage(row[5 + ci]);
+          if (stg) rec[c.dKey][c.sIdx] = stg;
+        });
+        const capRaw = String(row[4] || '').trim().toLowerCase();
+        rec.capaian = ['sangat baik', 'baik', 'cukup'].includes(capRaw) ? capRaw : computeAutoKokuCapaian(rec, cfg);
+        DIRTY_KEYS.add(`sem.${sKey}.koku.${st.id}`);
+        updated++;
+      }
+
+      syncActiveSemesterPointers();
+      saveState();
+      navigate('kokurikuler');
+      showToast(`${updated} data penilaian kokurikuler siswa berhasil diimpor dari Excel!`);
+    } catch (err) {
+      showToast('Gagal membaca file Excel Kokurikuler.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+function renderPenilaianKokurikuler(container) {
+  const sKey = getActiveSemesterNum();
+  const activeCls = getActiveClassObj();
+  const displayCls = formatKelasDisplayLabel(activeCls.nama);
+  const j = activeCls.jenjang || 'VII';
+  const cfg = getKokurikulerConfigForJenjang(j, sKey);
+  const students = getActiveClassStudents();
+  const isLocked = isClassLocked(activeCls.nama);
+  const activeColumns = getActiveKokuColumns(cfg);
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="aslam-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold uppercase">Kepka BSKAP No. 058/H/KR/2025</span>
+            <span class="text-xs font-bold text-slate-700">Kelas ${escapeHtml(displayCls)} (Jenjang ${escapeHtml(j)}) • Semester ${escapeHtml(APP_STATE.periodik.semester)}</span>
+          </div>
+          <h3 class="text-sm font-extrabold text-slate-900">Kegiatan: ${escapeHtml(cfg.namaKegiatan || '-')} <span class="font-normal text-slate-500">(Tema: ${escapeHtml(cfg.tema || '-')})</span></h3>
+          <div class="flex flex-wrap gap-2 text-[11px] pt-1">
+            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900"><strong>Berkembang</strong> = Menuju Standar</span>
+            <span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900"><strong>Cakap</strong> = Standar Kelulusan (SKL)</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"><strong>Mahir</strong> = Melampaui Standar</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          ${renderSearchFilterBar('Cari nama / NIS siswa...')}
+          ${activeColumns.length > 0 ? `
+            <button type="button" onclick="exportKokurikulerExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel"></i> Template / Export
+            </button>
+            ${!isLocked ? `
+              <label class="cursor-pointer px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-file-import"></i> Import Excel
+                <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importKokurikulerExcel(event)">
+              </label>
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px]">
+                <span class="px-1.5 font-bold text-slate-600">Set Massal:</span>
+                <button type="button" onclick="bulkSetKokurikulerStage('berkembang')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">Berkembang</button>
+                <button type="button" onclick="bulkSetKokurikulerStage('cakap')" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold">Cakap</button>
+                <button type="button" onclick="bulkSetKokurikulerStage('mahir')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Mahir</button>
+              </div>
+            ` : ''}
+          ` : ''}
+          <button type="button" onclick="navigate('dpl')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-amber-300 text-xs font-bold">
+            <i class="fa-solid fa-sliders mr-1"></i> Atur Tema &amp; Dimensi
+          </button>
+        </div>
+      </div>
+
+      ${activeColumns.length === 0 ? `
+        <div class="aslam-card p-8 text-center space-y-3">
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <h4 class="font-bold text-slate-800 text-sm">Belum Ada Subdimensi Kokurikuler yang Diaktifkan</h4>
+          <p class="text-xs text-slate-500 max-w-md mx-auto">Silakan pilih Dimensi Profil Lulusan dan Subdimensi terlebih dahulu pada Menu 5 (Tema &amp; Dimensi DPL).</p>
+          <button onclick="navigate('dpl')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Buka Pengaturan Tema &amp; Dimensi</button>
+        </div>
+      ` : `
+        <div class="aslam-card overflow-hidden">
+          <div class="overflow-x-auto max-h-[68vh]">
+            <table class="w-full text-xs border-collapse excel-table">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th rowspan="2" class="p-2.5 border border-slate-700 text-center w-10">No</th>
+                  <th rowspan="2" class="p-2.5 border border-slate-700 text-left min-w-[180px]">Nama Murid</th>
+                  ${[0, 1, 2].map(dIdx => {
+                    const cols = activeColumns.filter(c => c.dIdx === dIdx);
+                    if (!cols.length) return '';
+                    const hBg = ['bg-emerald-900', 'bg-sky-900', 'bg-amber-900'][dIdx];
+                    return `<th colspan="${cols.length}" class="p-2 border border-slate-700 text-center ${hBg}">${escapeHtml(cols[0].dimTitle)}</th>`;
+                  }).join('')}
+                  <th rowspan="2" class="p-2.5 border border-slate-700 text-center w-32 bg-indigo-950">Capaian Umum</th>
+                  <th rowspan="2" class="p-2.5 border border-slate-700 text-left min-w-[360px] bg-slate-800">Pratinjau Deskripsi Rapor (Terkait Tema &amp; Kegiatan)</th>
+                </tr>
+                <tr class="bg-slate-800 text-slate-100 text-[11px]">
+                  ${activeColumns.map(col => `
+                    <th class="p-2 border border-slate-700 text-center min-w-[138px]" title="${col.detail ? `Cakap (SKL): ${escapeHtml(col.detail.cakap)}` : ''}">
+                      <div class="font-bold leading-snug">${escapeHtml(col.subName)}</div>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${students.map((st, idx) => {
+                  const rec = (APP_STATE.kokurikulerNilai && APP_STATE.kokurikulerNilai[st.id])
+                    ? APP_STATE.kokurikulerNilai[st.id]
+                    : { capaian: '', d1: [], d2: [], d3: [] };
+                  const descObj = getKokurikulerDesc(st.id, sKey);
+                  const fullPreview = [descObj.pembuka, ...(descObj.dimDescs || [])].filter(Boolean).join(' ');
+
+                  return `
+                    <tr data-search="${escapeHtml((st.nama + ' ' + (st.nis || '')).toLowerCase())}" class="border-b border-slate-200 hover:bg-emerald-50/30">
+                      <td class="p-2 border border-slate-200 text-center font-semibold text-slate-500">${idx + 1}</td>
+                      <td class="p-2 border border-slate-200">
+                        <div class="font-bold text-slate-800">${escapeHtml(st.nama)}</div>
+                        <div class="text-[10px] text-slate-500">NIS: ${escapeHtml(st.nis || '-')}</div>
+                      </td>
+                      ${activeColumns.map(col => {
+                        const curVal = (rec[col.dKey] && rec[col.dKey][col.sIdx]) ? rec[col.dKey][col.sIdx].toLowerCase() : '';
+                        const selStyle = curVal === 'mahir'
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
+                          : curVal === 'cakap'
+                            ? 'bg-sky-50 border-sky-400 text-sky-900 font-bold'
+                            : curVal === 'berkembang'
+                              ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold'
+                              : 'bg-white border-slate-300 text-slate-600';
+                        const tipText = col.detail
+                          ? `Berkembang: ${col.detail.berkembang}\nCakap (SKL): ${col.detail.cakap}\nMahir: ${col.detail.mahir}`
+                          : '';
+                        return `
+                          <td class="p-1.5 border border-slate-200 text-center">
+                            <select ${isLocked ? 'disabled' : ''} title="${escapeHtml(tipText)}" onchange="updateKokurikulerScore('${st.id}', '${col.dKey}', ${col.sIdx}, this.value); this.className='w-full rounded-lg border px-2 py-1.5 text-xs outline-none cursor-pointer ' + (this.value==='mahir'?'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold':this.value==='cakap'?'bg-sky-50 border-sky-400 text-sky-900 font-bold':this.value==='berkembang'?'bg-amber-50 border-amber-400 text-amber-900 font-bold':'bg-white border-slate-300 text-slate-600');" class="w-full rounded-lg border px-2 py-1.5 text-xs outline-none cursor-pointer ${selStyle}">
+                              <option value="" ${!curVal ? 'selected' : ''}>- Pilih -</option>
+                              <option value="berkembang" ${curVal === 'berkembang' ? 'selected' : ''}>Berkembang</option>
+                              <option value="cakap" ${curVal === 'cakap' ? 'selected' : ''}>Cakap</option>
+                              <option value="mahir" ${curVal === 'mahir' ? 'selected' : ''}>Mahir</option>
+                            </select>
+                          </td>
+                        `;
+                      }).join('')}
+                      <td class="p-1.5 border border-slate-200 text-center">
+                        <select id="koku_cap_${st.id}" ${isLocked ? 'disabled' : ''} onchange="updateKokurikulerScore('${st.id}', 'capaian', 0, this.value)" class="w-full rounded-lg border border-indigo-200 bg-indigo-50/60 px-2 py-1.5 text-xs font-bold text-indigo-950 outline-none">
+                          <option value="" ${!rec.capaian ? 'selected' : ''}>- Otomatis -</option>
+                          <option value="sangat baik" ${rec.capaian === 'sangat baik' ? 'selected' : ''}>Sangat Baik</option>
+                          <option value="baik" ${rec.capaian === 'baik' ? 'selected' : ''}>Baik</option>
+                          <option value="cukup" ${rec.capaian === 'cukup' ? 'selected' : ''}>Cukup</option>
+                        </select>
+                      </td>
+                      <td id="koku_preview_${st.id}" class="p-2.5 border border-slate-200 text-[11px] leading-relaxed text-justify bg-slate-50/70">
+                        ${fullPreview
+                          ? `<span class="text-slate-800">${escapeHtml(fullPreview)}</span>`
+                          : `<span class="text-slate-400 italic">Belum ada nilai subdimensi yang dipilih.</span>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="p-4 bg-white border-t border-slate-200">
+            ${renderSaveActionBar('Penilaian Kokurikuler', 'Perubahan otomatis tersinkron ke Rapor Semester 1 & 2.')}
+          </div>
+        </div>
+      `}
+    </div>
+  `;
+}
+</script>
 </body>
 </html>
