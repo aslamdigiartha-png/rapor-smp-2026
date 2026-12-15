@@ -18561,5 +18561,630 @@ function renderPenilaianKokurikuler(container) {
   window.buildAutoWaliCatatan = buildAutoWaliCatatan;
 })();
 </script>
+<!-- =========================================================================
+     PATCH FILTER CETAK RAPOR UMUM & RAPOR KEKHASAN KEISLAMAN v2 (CETAK SAJA)
+     Judul Bagian & Header Kolom Tabel TETAP ADA; hanya baris elemen/mapel
+     tanpa nilai yang disembunyikan saat cetak.
+     Tempelkan blok ini tepat di atas tag </body> pada index (22).html
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__HIDE_EMPTY_PRINT_ALL_PATCH_V2__) return;
+  window.__HIDE_EMPTY_PRINT_ALL_PATCH_V2__ = true;
+
+  /* -----------------------------------------------------------------------
+     1. PENGATURAN TOGGLE (TERSIMPAN DI APP_STATE & CLOUD)
+     ----------------------------------------------------------------------- */
+  function isHideEmptyMapelEnabled() {
+    if (!APP_STATE || !APP_STATE.mapelConfig) return true;
+    return APP_STATE.mapelConfig.hideEmptyMapelOnPrint !== false;
+  }
+
+  function isHideEmptyKeislamanEnabled() {
+    if (!APP_STATE) return true;
+    const cfg = (typeof getKeislamanConfig === 'function') ? getKeislamanConfig() : (APP_STATE.keislamanConfig || {});
+    return cfg.hideEmptyElemOnPrint !== false;
+  }
+
+  window.toggleHideEmptyMapelOnPrint = function(checked) {
+    if (!APP_STATE.mapelConfig) APP_STATE.mapelConfig = {};
+    APP_STATE.mapelConfig.hideEmptyMapelOnPrint = !!checked;
+    if (typeof DIRTY_KEYS !== 'undefined') DIRTY_KEYS.add('mapelConfig');
+    if (typeof saveState === 'function') saveState();
+    if (typeof navigate === 'function' && typeof CURRENT_VIEW !== 'undefined') navigate(CURRENT_VIEW);
+    if (typeof showToast === 'function') {
+      showToast(
+        checked
+          ? 'Cetak Rapor Umum: Mapel tanpa nilai otomatis disembunyikan.'
+          : 'Cetak Rapor Umum: Semua mapel aktif ditampilkan meski kosong.',
+        'info'
+      );
+    }
+  };
+
+  window.toggleHideEmptyKeislamanOnPrint = function(checked) {
+    const cfg = (typeof getKeislamanConfig === 'function') ? getKeislamanConfig() : (APP_STATE.keislamanConfig = APP_STATE.keislamanConfig || {});
+    cfg.hideEmptyElemOnPrint = !!checked;
+    if (typeof DIRTY_KEYS !== 'undefined') DIRTY_KEYS.add('keislamanConfig');
+    if (typeof saveState === 'function') saveState();
+    if (typeof navigate === 'function' && typeof CURRENT_VIEW !== 'undefined') navigate(CURRENT_VIEW);
+    if (typeof showToast === 'function') {
+      showToast(
+        checked
+          ? 'Cetak Rapor Keislaman: Elemen tanpa nilai disembunyikan (judul tabel tetap tampil).'
+          : 'Cetak Rapor Keislaman: Semua elemen ditampilkan meski kosong.',
+        'info'
+      );
+    }
+  };
+
+  /* -----------------------------------------------------------------------
+     2. HELPER UMUM
+     ----------------------------------------------------------------------- */
+  function cleanCellText(el) {
+    return el ? (el.textContent || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function isEmptyScoreCell(td) {
+    const raw = cleanCellText(td);
+    const cleaned = raw.replace(/%/g, '').replace(',', '.').trim();
+    if (!cleaned || cleaned === '-' || cleaned === '–' || cleaned === '—') return true;
+    return isNaN(Number(cleaned));
+  }
+
+  function updateNumberPreserveDot(td, newNum) {
+    if (!td) return;
+    const orig = cleanCellText(td);
+    const hasDot = orig.endsWith('.');
+    td.textContent = hasDot ? `${newNum}.` : String(newNum);
+  }
+
+  function updateLetterPreserveFormat(cells, newLetter) {
+    const c0 = cleanCellText(cells[0]);
+    const c1 = cleanCellText(cells[1]);
+    if (/^[a-z]\.?$/i.test(c0)) {
+      const isUpper = c0.charAt(0) === c0.charAt(0).toUpperCase();
+      const ch = isUpper ? newLetter.toUpperCase() : newLetter.toLowerCase();
+      cells[0].textContent = c0.endsWith('.') ? `${ch}.` : ch;
+    } else if (c0 === '' && /^[a-z]\.\s+/i.test(c1)) {
+      const firstNode = cells[1].firstChild;
+      if (firstNode && firstNode.nodeType === 3) {
+        firstNode.nodeValue = firstNode.nodeValue.replace(/^(\s*)[a-z](\.\s+)/i, `$1${newLetter}$2`);
+      } else {
+        cells[1].textContent = c1.replace(/^[a-z](\.\s+)/i, `${newLetter}$1`);
+      }
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+     3. FILTER CETAK RAPOR UMUM (.rapor-table)
+     ----------------------------------------------------------------------- */
+  function filterSingleRaporUmumDoc(docEl) {
+    const result = { hiddenNames: [], allEmpty: false, totalChecked: 0, totalVisible: 0 };
+    if (!docEl) return result;
+
+    const tables = Array.from(docEl.querySelectorAll('table.rapor-table'));
+    const intraTable = tables.find(tbl => {
+      const theadTxt = cleanCellText(tbl.querySelector('thead')).toLowerCase();
+      return theadTxt.includes('mata pelajaran') && theadTxt.includes('nilai');
+    });
+    if (!intraTable) return result;
+
+    const rows = Array.from(intraTable.querySelectorAll('tbody tr'));
+    if (!rows.length) return result;
+
+    const meta = rows.map(tr => {
+      const cells = Array.from(tr.children).filter(el => el.tagName === 'TD' || el.tagName === 'TH');
+      return {
+        tr,
+        cells,
+        hasTh: !!tr.querySelector('th'),
+        col0: cleanCellText(cells[0]),
+        col1: cleanCellText(cells[1]),
+        col2: cleanCellText(cells[2]),
+        col3: cleanCellText(cells[3]),
+        type: 'unknown',
+        filled: false
+      };
+    });
+
+    for (let i = 0; i < meta.length; i++) {
+      const m = meta[i];
+      if (m.hasTh) {
+        m.type = 'table_header';
+        continue;
+      }
+      const nextM = meta[i + 1];
+      const nextIsSub = nextM && !nextM.hasTh && nextM.cells.length === 4 && (
+        /^[a-z]\.?$/i.test(nextM.col0) || (nextM.col0 === '' && /^[a-z]\.\s+/i.test(nextM.col1))
+      );
+
+      if (m.cells.length === 1 && Number(m.cells[0].getAttribute('colspan') || 1) >= 3) {
+        m.type = 'group_header';
+      } else if (m.cells.length === 2 && Number(m.cells[1].getAttribute('colspan') || 1) >= 2) {
+        m.type = /^\d+\.?$/.test(m.col0) ? 'seni_parent' : 'group_header';
+      } else if (m.tr.classList.contains('rapor-group-row')) {
+        m.type = 'group_header';
+      } else if (m.cells.length === 4) {
+        const isFourCellSeniParent = /^\d+\.?$/.test(m.col0) && isEmptyScoreCell(m.cells[2]) && m.col3 === '' && (/seni|prakarya/i.test(m.col1) || nextIsSub);
+        const isSeniChild = /^[a-z]\.?$/i.test(m.col0) || (m.col0 === '' && /^[a-z]\.\s+/i.test(m.col1));
+        if (isFourCellSeniParent) {
+          m.type = 'seni_parent';
+        } else if (isSeniChild) {
+          m.type = 'seni_child';
+          m.filled = !isEmptyScoreCell(m.cells[2]);
+        } else {
+          m.type = 'subject';
+          m.filled = !isEmptyScoreCell(m.cells[2]);
+        }
+      }
+    }
+
+    const gradeable = meta.filter(m => m.type === 'subject' || m.type === 'seni_child');
+    result.totalChecked = gradeable.length;
+    const filledCount = gradeable.filter(m => m.filled).length;
+    result.totalVisible = filledCount;
+
+    if (gradeable.length === 0 || filledCount === 0) {
+      result.allEmpty = gradeable.length > 0 && filledCount === 0;
+      return result;
+    }
+
+    const sections = [];
+    let currentSection = { header: null, items: [] };
+    sections.push(currentSection);
+
+    meta.forEach(m => {
+      if (m.type === 'table_header') {
+        m.tr.style.display = '';
+      } else if (m.type === 'group_header') {
+        currentSection = { header: m, items: [] };
+        sections.push(currentSection);
+      } else {
+        currentSection.items.push(m);
+      }
+    });
+
+    const visibleHeaders = [];
+
+    sections.forEach(sec => {
+      let seq = 1;
+      let secVisibleCount = 0;
+
+      for (let i = 0; i < sec.items.length; i++) {
+        const item = sec.items[i];
+
+        if (item.type === 'seni_parent') {
+          const children = [];
+          let j = i + 1;
+          while (j < sec.items.length && sec.items[j].type === 'seni_child') {
+            children.push(sec.items[j]);
+            j++;
+          }
+          const visibleChildren = [];
+          children.forEach(ch => {
+            if (ch.filled) {
+              visibleChildren.push(ch);
+            } else {
+              ch.tr.style.display = 'none';
+              ch.tr.dataset.hiddenEmptyMapel = '1';
+              const nm = ch.col1.replace(/^[a-z]\.\s+/i, '').trim();
+              if (nm) result.hiddenNames.push(nm);
+            }
+          });
+
+          if (visibleChildren.length === 0) {
+            item.tr.style.display = 'none';
+            item.tr.dataset.hiddenEmptyMapel = '1';
+          } else {
+            item.tr.style.display = '';
+            updateNumberPreserveDot(item.cells[0], seq++);
+            visibleChildren.forEach((ch, idx) => {
+              ch.tr.style.display = '';
+              updateLetterPreserveFormat(ch.cells, String.fromCharCode(97 + idx));
+            });
+            secVisibleCount += visibleChildren.length;
+          }
+          i = j - 1;
+        } else if (item.type === 'seni_child') {
+          if (item.filled) {
+            item.tr.style.display = '';
+            secVisibleCount++;
+          } else {
+            item.tr.style.display = 'none';
+            item.tr.dataset.hiddenEmptyMapel = '1';
+            const nm = item.col1.replace(/^[a-z]\.\s+/i, '').trim();
+            if (nm) result.hiddenNames.push(nm);
+          }
+        } else if (item.type === 'subject') {
+          if (item.filled) {
+            item.tr.style.display = '';
+            if (/^\d+\.?$/.test(item.col0)) updateNumberPreserveDot(item.cells[0], seq++);
+            secVisibleCount++;
+          } else {
+            item.tr.style.display = 'none';
+            item.tr.dataset.hiddenEmptyMapel = '1';
+            if (item.col1) result.hiddenNames.push(item.col1);
+          }
+        }
+      }
+
+      if (sec.header) {
+        if (secVisibleCount === 0) {
+          sec.header.tr.style.display = 'none';
+          sec.header.tr.dataset.hiddenEmptyMapel = '1';
+        } else {
+          sec.header.tr.style.display = '';
+          visibleHeaders.push(sec.header);
+        }
+      }
+    });
+
+    const letteredHeaders = visibleHeaders.filter(h => /^[A-Z]\.\s+/.test(cleanCellText(h.cells[0])));
+    if (letteredHeaders.length > 0 && letteredHeaders.length === visibleHeaders.length) {
+      letteredHeaders.forEach((h, idx) => {
+        const newChar = String.fromCharCode(65 + idx);
+        const targetCell = h.cells[0];
+        const firstTextNode = Array.from(targetCell.childNodes).find(n => n.nodeType === 3 && n.nodeValue.trim());
+        if (firstTextNode) {
+          firstTextNode.nodeValue = firstTextNode.nodeValue.replace(/^(\s*)[A-Z](\.\s+)/, `$1${newChar}$2`);
+        } else {
+          targetCell.textContent = cleanCellText(targetCell).replace(/^[A-Z](\.\s+)/, `${newChar}$1`);
+        }
+      });
+    }
+
+    return result;
+  }
+
+  function applyRaporUmumFilterToRoot(rootEl) {
+    const summary = { docsProcessed: 0, allEmptyDocs: 0, hiddenSet: new Set() };
+    if (!rootEl || !isHideEmptyMapelEnabled()) return summary;
+
+    const docs = Array.from(rootEl.querySelectorAll('.rapor-doc'));
+    const targets = docs.length > 0 ? docs : [rootEl];
+
+    targets.forEach(docEl => {
+      const res = filterSingleRaporUmumDoc(docEl);
+      if (res.totalChecked > 0) summary.docsProcessed++;
+      if (res.allEmpty) summary.allEmptyDocs++;
+      res.hiddenNames.forEach(nm => summary.hiddenSet.add(nm));
+    });
+
+    return summary;
+  }
+
+  /* -----------------------------------------------------------------------
+     4. FILTER CETAK RAPOR KEKHASAN KEISLAMAN (.rk-table)
+        Judul Bagian, Sub-Judul, Header Kolom (<thead> / <th>) & Judul
+        Subkelompok TETAP ADA — hanya baris elemen kosong yang disembunyikan.
+     ----------------------------------------------------------------------- */
+  function analyzeRkScoredTable(tbl) {
+    // Hapus baris placeholder lama jika filter dipanggil ulang (mis. saat klik Cetak)
+    tbl.querySelectorAll('tr[data-rk-empty-placeholder="1"]').forEach(el => el.remove());
+
+    let headerRow = null;
+    const theadRows = Array.from(tbl.querySelectorAll('thead tr'));
+    if (theadRows.length > 0) {
+      headerRow = theadRows[theadRows.length - 1];
+    } else {
+      const firstThRow = Array.from(tbl.querySelectorAll('tbody tr')).find(tr => tr.querySelector('th'));
+      if (firstThRow) headerRow = firstThRow;
+    }
+    if (!headerRow) return null;
+
+    const ths = Array.from(headerRow.children).filter(el => el.tagName === 'TH' || el.tagName === 'TD');
+    if (ths.length < 3) return null;
+
+    let scoreIdx = -1;
+    let elemIdx = -1;
+    let hasNoCol = false;
+    const totalColSpan = ths.reduce((acc, th) => acc + Number(th.getAttribute('colspan') || 1), 0) || ths.length;
+
+    ths.forEach((th, idx) => {
+      const txt = cleanCellText(th).toLowerCase();
+      if (idx === 0 && /^no\.?$/.test(txt)) hasNoCol = true;
+      if (scoreIdx === -1) {
+        const isScoreHdr = (
+          /\bnilai\b|\bskor\b|\bangka\b|persentase|kehadiran|\(%\)|%/.test(txt) &&
+          !/deskripsi|keterangan|catatan|target|hafalan|elemen|materi|aspek|kegiatan|predikat/.test(txt)
+        );
+        if (isScoreHdr) scoreIdx = idx;
+      }
+      if (elemIdx === -1) {
+        if (/elemen|materi|aspek|kegiatan|bidang|komponen|pembiasaan/.test(txt)) {
+          elemIdx = idx;
+        }
+      }
+    });
+
+    if (scoreIdx === -1) return null;
+    if (elemIdx === -1) elemIdx = hasNoCol ? 1 : 0;
+
+    const tbodyRows = Array.from(tbl.querySelectorAll('tbody tr'));
+    if (!tbodyRows.length) return null;
+
+    const rowInfos = tbodyRows.map(tr => {
+      // Baris header kolom (mengandung <th>) TIDAK PERNAH disembunyikan
+      if (tr === headerRow || tr.querySelector('th')) {
+        return { tr, cells: [], type: 'table_header', filled: false, elemName: '' };
+      }
+
+      const cells = Array.from(tr.children).filter(el => el.tagName === 'TD' || el.tagName === 'TH');
+      const firstSpan = cells[0] ? Number(cells[0].getAttribute('colspan') || 1) : 1;
+      const isGroupHeader = (cells.length === 1 && firstSpan >= 2) || (firstSpan >= 3) || (cells.length <= scoreIdx);
+
+      if (isGroupHeader) {
+        return { tr, cells, type: 'group_header', filled: false, elemName: '' };
+      }
+
+      const scoreCell = cells[scoreIdx];
+      const filled = !isEmptyScoreCell(scoreCell);
+      let elemName = '';
+      if (cells[elemIdx]) {
+        const cloneCell = cells[elemIdx].cloneNode(true);
+        cloneCell.querySelectorAll('.rk-elem-sub').forEach(sub => sub.remove());
+        elemName = cleanCellText(cloneCell) || cleanCellText(cells[elemIdx]);
+      }
+
+      return { tr, cells, type: 'item', filled, elemName };
+    });
+
+    return { tbl, scoreIdx, elemIdx, hasNoCol, totalColSpan, rowInfos };
+  }
+
+  function filterSingleRkDoc(docEl) {
+    const result = { hiddenNames: [], allEmpty: false, totalChecked: 0, totalVisible: 0 };
+    if (!docEl) return result;
+
+    // Pastikan seluruh judul bagian (.rk-section-title) & sub-label (.rk-sub-label) selalu tampil
+    docEl.querySelectorAll('.rk-section-title, .rk-sub-label').forEach(el => {
+      el.style.display = '';
+    });
+
+    const allTables = Array.from(docEl.querySelectorAll('table.rk-table'));
+    const analyzed = allTables.map(analyzeRkScoredTable).filter(Boolean);
+    if (!analyzed.length) return result;
+
+    analyzed.forEach(info => {
+      info.rowInfos.forEach(r => {
+        if (r.type === 'item') {
+          result.totalChecked++;
+          if (r.filled) result.totalVisible++;
+        }
+      });
+    });
+
+    // Pengaman: jika seluruh elemen Rapor Keislaman siswa masih 0 terisi, tampilkan utuh
+    if (result.totalChecked === 0 || result.totalVisible === 0) {
+      result.allEmpty = result.totalChecked > 0 && result.totalVisible === 0;
+      return result;
+    }
+
+    analyzed.forEach(info => {
+      const { tbl, hasNoCol, totalColSpan, rowInfos } = info;
+      tbl.style.display = ''; // Tabel dan header kolomnya TETAP ADA
+
+      const sections = [];
+      let curSec = { header: null, items: [] };
+      sections.push(curSec);
+
+      rowInfos.forEach(r => {
+        if (r.type === 'table_header') {
+          r.tr.style.display = '';
+        } else if (r.type === 'group_header') {
+          r.tr.style.display = ''; // Judul subkelompok TETAP ADA
+          curSec = { header: r, items: [] };
+          sections.push(curSec);
+        } else {
+          curSec.items.push(r);
+        }
+      });
+
+      const sectionsWithItems = sections.filter(s => s.items.length > 0);
+      const restartsPerSection = sectionsWithItems.length > 1 && sectionsWithItems.every(s => {
+        const firstNumTxt = cleanCellText(s.items[0].cells[0]);
+        return /^1\.?$/.test(firstNumTxt);
+      });
+
+      let globalSeq = 1;
+      let tableVisibleItems = 0;
+
+      sections.forEach(sec => {
+        let localSeq = 1;
+
+        sec.items.forEach(item => {
+          if (item.filled) {
+            item.tr.style.display = '';
+            if (hasNoCol && /^\d+\.?$/.test(cleanCellText(item.cells[0]))) {
+              updateNumberPreserveDot(item.cells[0], restartsPerSection ? localSeq++ : globalSeq++);
+            }
+            tableVisibleItems++;
+          } else {
+            item.tr.style.display = 'none';
+            item.tr.dataset.hiddenEmptyRk = '1';
+            if (item.elemName) result.hiddenNames.push(item.elemName);
+          }
+        });
+      });
+
+      // Jika seluruh elemen pada tabel ini kosong, pertahankan judul & header tabel
+      // dengan 1 baris keterangan rapi agar bingkai tabel tidak terputus
+      if (tableVisibleItems === 0) {
+        const tbody = tbl.querySelector('tbody');
+        if (tbody) {
+          const emptyTr = document.createElement('tr');
+          emptyTr.setAttribute('data-rk-empty-placeholder', '1');
+          emptyTr.innerHTML = `<td colspan="${totalColSpan}" class="rk-center" style="font-style:italic; color:#475569; padding:5px;">Belum terdapat penilaian pada semester ini.</td>`;
+          tbody.appendChild(emptyTr);
+        }
+      }
+    });
+
+    return result;
+  }
+
+  function applyKeislamanFilterToRoot(rootEl) {
+    const summary = { docsProcessed: 0, allEmptyDocs: 0, hiddenSet: new Set() };
+    if (!rootEl || !isHideEmptyKeislamanEnabled()) return summary;
+
+    const rkDocs = Array.from(rootEl.querySelectorAll('.rk-doc'));
+    const targets = rkDocs.length > 0 ? rkDocs : (rootEl.querySelector('table.rk-table') ? [rootEl] : []);
+
+    targets.forEach(docEl => {
+      const res = filterSingleRkDoc(docEl);
+      if (res.totalChecked > 0) summary.docsProcessed++;
+      if (res.allEmpty) summary.allEmptyDocs++;
+      res.hiddenNames.forEach(nm => summary.hiddenSet.add(nm));
+    });
+
+    return summary;
+  }
+
+  /* -----------------------------------------------------------------------
+     5. PANEL KENDALI & AUDIT (NO-PRINT) DI HALAMAN CETAK
+     ----------------------------------------------------------------------- */
+  function buildStatusChipsHtml(enabled, summary, emptyMsg, allFilledMsg, hiddenLabel) {
+    const hiddenArr = Array.from((summary && summary.hiddenSet) || []);
+    if (!enabled) {
+      return `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold"><i class="fa-solid fa-eye mr-1"></i>Menampilkan semua item (termasuk yang belum bernilai)</span>`;
+    }
+    if (summary && summary.allEmptyDocs > 0 && hiddenArr.length === 0) {
+      return `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>${emptyMsg}</span>`;
+    }
+    if (hiddenArr.length > 0) {
+      return `
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold">
+            <i class="fa-solid fa-filter mr-1"></i>${hiddenArr.length} ${hiddenLabel}:
+          </span>
+          ${hiddenArr.map(nm => `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 text-slate-700 font-medium">${escapeHtml(nm)}</span>`).join('')}
+        </div>
+      `;
+    }
+    return `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>${allFilledMsg}</span>`;
+  }
+
+  function injectPrintFilterBanner(container, mode, umumSummary, rkSummary) {
+    if (!container) return;
+    const oldBanner = document.getElementById('kelas_jauh_mapel_filter_banner');
+    if (oldBanner) oldBanner.remove();
+
+    const showUmum = (mode === 'umum' || mode === 'masal');
+    const showRk = (mode === 'keislaman' || mode === 'masal' || (mode === 'umum' && rkSummary && rkSummary.docsProcessed > 0));
+    const umumEnabled = isHideEmptyMapelEnabled();
+    const rkEnabled = isHideEmptyKeislamanEnabled();
+
+    const parts = [];
+
+    if (showUmum) {
+      parts.push(`
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" ${umumEnabled ? 'checked' : ''} onchange="toggleHideEmptyMapelOnPrint(this.checked)" class="w-4 h-4 rounded accent-emerald-700 cursor-pointer">
+              <span class="font-extrabold text-emerald-950">Rapor Umum: Sembunyikan Mapel Tanpa Nilai Saat Cetak <span class="font-semibold text-emerald-700">(Dukungan Kelas Jauh)</span></span>
+            </label>
+            <span class="text-[10.5px] text-slate-500">Nomor urut &amp; kelompok otomatis dirapikan</span>
+          </div>
+          <div>${buildStatusChipsHtml(
+            umumEnabled,
+            umumSummary,
+            'Belum ada nilai mapel terisi pada semester ini — tabel sementara tetap ditampilkan utuh.',
+            'Semua mapel aktif sudah terisi nilainya.',
+            'Mapel Kosong Disembunyikan'
+          )}</div>
+        </div>
+      `);
+    }
+
+    if (showRk) {
+      parts.push(`
+        <div class="space-y-1.5 ${showUmum ? 'pt-2.5 border-t border-emerald-200/70' : ''}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" ${rkEnabled ? 'checked' : ''} onchange="toggleHideEmptyKeislamanOnPrint(this.checked)" class="w-4 h-4 rounded accent-teal-700 cursor-pointer">
+              <span class="font-extrabold text-teal-950">Rapor Kekhasan Keislaman: Sembunyikan Elemen Tanpa Nilai Saat Cetak</span>
+            </label>
+            <span class="text-[10.5px] text-slate-500">Judul tabel &amp; header kolom tetap ditampilkan</span>
+          </div>
+          <div>${buildStatusChipsHtml(
+            rkEnabled,
+            rkSummary,
+            'Belum ada nilai elemen Kekhasan Keislaman terisi — tabel sementara tetap ditampilkan utuh.',
+            'Semua elemen Kekhasan Keislaman sudah terisi nilainya.',
+            'Elemen Kosong Disembunyikan'
+          )}</div>
+        </div>
+      `);
+    }
+
+    if (!parts.length) return;
+
+    const banner = document.createElement('div');
+    banner.id = 'kelas_jauh_mapel_filter_banner';
+    banner.className = 'no-print mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-white to-amber-50 border border-emerald-200 shadow-xs flex flex-col gap-2 text-xs';
+    banner.innerHTML = parts.join('');
+    container.insertBefore(banner, container.firstChild);
+  }
+
+  /* -----------------------------------------------------------------------
+     6. HOOK MENU CETAK (HANYA CETAK RAPOR, TIDAK MENYENTUH LEGER/BUKU INDUK)
+     ----------------------------------------------------------------------- */
+  if (typeof window.renderCetakRapor === 'function') {
+    const _origRenderCetakRapor = window.renderCetakRapor;
+    window.renderCetakRapor = function(container, sem) {
+      const res = _origRenderCetakRapor(container, sem);
+      const umumSum = applyRaporUmumFilterToRoot(container);
+      const rkSum = applyKeislamanFilterToRoot(container);
+      injectPrintFilterBanner(container, 'umum', umumSum, rkSum);
+      return res;
+    };
+  }
+
+  if (typeof window.renderCetakRaporKeislaman === 'function') {
+    const _origRenderCetakRK = window.renderCetakRaporKeislaman;
+    window.renderCetakRaporKeislaman = function(container) {
+      const res = _origRenderCetakRK(container);
+      const rkSum = applyKeislamanFilterToRoot(container);
+      injectPrintFilterBanner(container, 'keislaman', null, rkSum);
+      return res;
+    };
+  }
+
+  if (typeof window.renderCetakMasal === 'function') {
+    const _origRenderCetakMasal = window.renderCetakMasal;
+    window.renderCetakMasal = function(container) {
+      const res = _origRenderCetakMasal(container);
+      const umumSum = applyRaporUmumFilterToRoot(container);
+      const rkSum = applyKeislamanFilterToRoot(container);
+      injectPrintFilterBanner(container, 'masal', umumSum, rkSum);
+      return res;
+    };
+  }
+
+  const _origWindowPrint = window.print.bind(window);
+  window.print = function() {
+    const portal = document.getElementById('clean-print-portal');
+    const mainEl = document.getElementById('main-content');
+    if (portal) {
+      applyRaporUmumFilterToRoot(portal);
+      applyKeislamanFilterToRoot(portal);
+    }
+    if (mainEl) {
+      applyRaporUmumFilterToRoot(mainEl);
+      applyKeislamanFilterToRoot(mainEl);
+    }
+    return _origWindowPrint();
+  };
+
+  window.addEventListener('beforeprint', () => {
+    const portal = document.getElementById('clean-print-portal');
+    if (!portal) return;
+    applyRaporUmumFilterToRoot(portal);
+    applyKeislamanFilterToRoot(portal);
+  });
+})();
+</script>
 </body>
 </html>
