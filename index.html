@@ -19186,5 +19186,130 @@ function renderPenilaianKokurikuler(container) {
   });
 })();
 </script>
+  <!-- =========================================================================
+     PATCH PERBAIKAN AKSES MAPEL GURU (KKM, TP & NILAI INTRAKURIKULER)
+     Tempelkan tepat di atas tag </body> pada index (23).html
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__FIX_GURU_MAPEL_ACCESS_PATCH__) return;
+  window.__FIX_GURU_MAPEL_ACCESS_PATCH__ = true;
+
+  function normalizeMapelKeyAlias(rawKey) {
+    const k = String(rawKey || '').trim();
+    if (!k) return '';
+    const low = k.toLowerCase();
+    if (low === 'agama' || low === 'pai' || low === 'paibp') return 'agama_islam';
+    // Cocokkan langsung dengan key atau nama mapel di MAPEL_MASTER
+    const exact = MAPEL_MASTER.find(m => m.key.toLowerCase() === low);
+    if (exact) return exact.key;
+    const byName = MAPEL_MASTER.find(m =>
+      String(m.name || '').toLowerCase() === low ||
+      String(getMapelDisplayName(m.key) || '').toLowerCase() === low
+    );
+    return byName ? byName.key : k;
+  }
+
+  function extractValidGuruMapels(user) {
+    if (!user || user.role !== 'guru') return [];
+    const validKeys = new Set(MAPEL_MASTER.map(m => m.key));
+    const collected = new Set();
+
+    // 1. Ambil dari user.mapels
+    if (Array.isArray(user.mapels)) {
+      user.mapels.forEach(mk => {
+        const norm = normalizeMapelKeyAlias(mk);
+        if (validKeys.has(norm)) collected.add(norm);
+      });
+    } else if (typeof user.mapels === 'string' && user.mapels.trim()) {
+      user.mapels.split(',').forEach(mk => {
+        const norm = normalizeMapelKeyAlias(mk);
+        if (validKeys.has(norm)) collected.add(norm);
+      });
+    }
+
+    // 2. Gabungkan juga dari user.assignments agar tidak saling menghapus
+    if (user.assignments && typeof user.assignments === 'object') {
+      Object.keys(user.assignments).forEach(mk => {
+        const norm = normalizeMapelKeyAlias(mk);
+        if (validKeys.has(norm)) collected.add(norm);
+      });
+    }
+
+    return Array.from(collected);
+  }
+
+  // Perkuat normalizeState agar u.assignments tidak pernah mengosongkan u.mapels
+  if (typeof window.normalizeState === 'function') {
+    const _origNormalizeState = window.normalizeState;
+    window.normalizeState = function(parsed) {
+      const state = _origNormalizeState(parsed);
+      const rawUsers = (parsed && Array.isArray(parsed.users)) ? parsed.users : [];
+      const rawMap = new Map(rawUsers.map(u => [u && u.id, u]));
+
+      if (Array.isArray(state.users)) {
+        state.users.forEach(u => {
+          if (!u || u.role !== 'guru') return;
+          const rawU = rawMap.get(u.id) || u;
+          const mergedKeys = Array.from(new Set([
+            ...extractValidGuruMapels(u),
+            ...extractValidGuruMapels(rawU)
+          ]));
+          u.mapels = mergedKeys;
+          if (!u.assignments || typeof u.assignments !== 'object') u.assignments = {};
+          mergedKeys.forEach(mk => {
+            if (!Array.isArray(u.assignments[mk])) {
+              u.assignments[mk] = Array.isArray(u.classes) ? [...u.classes] : [];
+            }
+          });
+        });
+      }
+      return state;
+    };
+  }
+
+  // Perkuat getAllowedMapels agar selalu membaca data user terbaru & toleran terhadap alias key
+  window.getAllowedMapels = function() {
+    if (!CURRENT_USER) {
+      return MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
+    }
+    if (CURRENT_USER.role === 'guru') {
+      const freshUser = (APP_STATE && Array.isArray(APP_STATE.users))
+        ? (APP_STATE.users.find(u => u.id === CURRENT_USER.id || u.username === CURRENT_USER.username) || CURRENT_USER)
+        : CURRENT_USER;
+      const assigned = extractValidGuruMapels(freshUser);
+      const activeMatched = MAPEL_MASTER.filter(m => assigned.includes(m.key) && isMapelActiveInConfig(m.key));
+      if (activeMatched.length > 0) return activeMatched;
+      // Fallback: jika mapel sudah ditugaskan ke guru tetapi lupa dicentang aktif di Dashboard
+      const allAssigned = MAPEL_MASTER.filter(m => assigned.includes(m.key));
+      return allAssigned;
+    }
+    if (CURRENT_USER.role === 'walikelas') {
+      if (canEditMulokMapel(CURRENT_USER)) {
+        return MAPEL_MASTER.filter(m => m.group === 'mulok' && isMapelActiveInConfig(m.key));
+      }
+      return [];
+    }
+    return MAPEL_MASTER.filter(m => isMapelActiveInConfig(m.key));
+  };
+
+  // Pastikan ACTIVE_KKTP_MAPEL, ACTIVE_TP_MAPEL, ACTIVE_NILAI_MAPEL otomatis diarahkan ke mapel valid milik guru
+  if (typeof window.navigate === 'function') {
+    const _origNavigate = window.navigate;
+    window.navigate = function(viewId, skipAutoPull) {
+      if (CURRENT_USER && CURRENT_USER.role === 'guru') {
+        const allowed = getAllowedMapels();
+        if (allowed.length > 0) {
+          const allowedKeys = allowed.map(m => m.key);
+          if (!allowedKeys.includes(ACTIVE_KKTP_MAPEL)) ACTIVE_KKTP_MAPEL = allowedKeys[0];
+          if (!allowedKeys.includes(ACTIVE_TP_MAPEL)) ACTIVE_TP_MAPEL = allowedKeys[0];
+          if (!allowedKeys.includes(ACTIVE_NILAI_MAPEL)) ACTIVE_NILAI_MAPEL = allowedKeys[0];
+        }
+      }
+      return _origNavigate(viewId, skipAutoPull);
+    };
+  }
+})();
+</script>
 </body>
 </html>
