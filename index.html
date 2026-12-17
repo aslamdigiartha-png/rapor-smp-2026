@@ -19311,5 +19311,306 @@ function renderPenilaianKokurikuler(container) {
   }
 })();
 </script>
+  <!-- =========================================================================
+     PATCH MENU DATA SISWA: DOWNLOAD TEMPLATE OTOMATIS TERISI DATA EKSISTING
+     Tempelkan blok ini tepat di atas tag </body> pada index (24).html
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__SISWA_TEMPLATE_WITH_DATA_PATCH__) return;
+  window.__SISWA_TEMPLATE_WITH_DATA_PATCH__ = true;
+
+  let CACHED_ORIG_TEMPLATE_FN = null;
+
+  function normHeader(str) {
+    return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function mapHeaderToStudentValue(headerText, st, rowIndex) {
+    const h = normHeader(headerText);
+    if (!h) return '';
+    if (h === 'no' || h === 'no.') return rowIndex + 1;
+    if (h === 'id' || h === 'id siswa') return String(st.id || '');
+    if (h.includes('klaster')) return String(st.klasterKQT || '');
+
+    // 1. Cocokkan langsung dengan SISWA_COLUMNS (label atau key)
+    if (Array.isArray(SISWA_COLUMNS)) {
+      const exact = SISWA_COLUMNS.find(c =>
+        normHeader(c.label) === h || normHeader(c.key) === h
+      );
+      if (exact) {
+        const val = st[exact.key];
+        return (val === null || val === undefined) ? '' : String(val);
+      }
+    }
+
+    // 2. Fallback alias umum header Excel
+    const aliasMap = {
+      'rombel': 'kelas',
+      'nama': 'nama',
+      'nama lengkap': 'nama',
+      'nama murid': 'nama',
+      'nama peserta didik': 'nama',
+      'panggilan': 'panggilan',
+      'jenis kelamin': 'jk',
+      'kelamin': 'jk',
+      'tgl lahir': 'tanggalLahir',
+      'status keluarga': 'statusKeluarga',
+      'status': 'statusKeluarga',
+      'dusun': 'dusun',
+      'alamat': 'dusun',
+      'no telp': 'noTelp',
+      'telepon': 'noTelp',
+      'no hp': 'noTelp',
+      'pekerjaan ayah': 'kerjaAyah',
+      'pekerjaan ibu': 'kerjaIbu',
+      'pekerjaan wali': 'waliKerja'
+    };
+    const mappedKey = aliasMap[h];
+    if (mappedKey && st[mappedKey] !== undefined && st[mappedKey] !== null) {
+      return String(st[mappedKey]);
+    }
+    return '';
+  }
+
+  function dryRunCaptureOriginalTemplate(origFn) {
+    if (typeof origFn !== 'function' || typeof XLSX === 'undefined') return null;
+    const origWriteFile = XLSX.writeFile;
+    const origWriteFileXLSX = XLSX.writeFileXLSX;
+    const origToast = window.showToast;
+    let captured = null;
+
+    try {
+      XLSX.writeFile = function(wb, filename) {
+        captured = { wb, filename };
+      };
+      if (typeof origWriteFileXLSX === 'function') {
+        XLSX.writeFileXLSX = function(wb, filename) {
+          captured = { wb, filename };
+        };
+      }
+      window.showToast = function() {};
+      origFn();
+    } catch (e) {
+      console.warn('Dry-run template siswa fallback:', e);
+    } finally {
+      XLSX.writeFile = origWriteFile;
+      if (typeof origWriteFileXLSX === 'function') XLSX.writeFileXLSX = origWriteFileXLSX;
+      window.showToast = origToast;
+    }
+    return captured;
+  }
+
+  function findHeaderRowIndex(aoa) {
+    if (!Array.isArray(aoa)) return -1;
+    for (let i = 0; i < Math.min(aoa.length, 6); i++) {
+      const row = Array.isArray(aoa[i]) ? aoa[i].map(normHeader) : [];
+      const hasNis = row.includes('nis') || row.includes('nisn');
+      const hasNama = row.some(c => c === 'nama siswa' || c === 'nama' || c === 'nama murid' || c === 'nama peserta didik');
+      if (hasNis && hasNama) return i;
+    }
+    return aoa.length > 0 ? 0 : -1;
+  }
+
+  function getStudentsForTemplateScope(scope) {
+    const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+    const effectiveScope = (scope === 'semua' && isAdmin) ? 'semua' : 'kelas';
+
+    if (effectiveScope === 'semua') {
+      const classOrder = new Map(getClassesList().map((c, idx) => [c.nama, idx]));
+      return [...(APP_STATE.students || [])].sort((a, b) => {
+        const oa = classOrder.has(a.kelas) ? classOrder.get(a.kelas) : 999;
+        const ob = classOrder.has(b.kelas) ? classOrder.get(b.kelas) : 999;
+        return oa - ob;
+      });
+    }
+    return getActiveClassStudents();
+  }
+
+  function buildAutoColWidths(aoa) {
+    const colCount = aoa.reduce((m, r) => Math.max(m, Array.isArray(r) ? r.length : 0), 0);
+    const cols = [];
+    for (let c = 0; c < colCount; c++) {
+      let maxLen = 10;
+      for (let r = 0; r < aoa.length; r++) {
+        const cell = aoa[r] && aoa[r][c] !== undefined ? String(aoa[r][c]) : '';
+        if (cell.length + 2 > maxLen) maxLen = cell.length + 2;
+      }
+      cols.push({ wch: Math.min(34, Math.max(10, maxLen)) });
+    }
+    return cols;
+  }
+
+  window.downloadTemplateSiswaTerisi = function(scope = 'kelas') {
+    if (typeof XLSX === 'undefined') {
+      if (typeof showToast === 'function') showToast('Library Excel (SheetJS) belum siap.', 'error');
+      return;
+    }
+
+    // Pastikan seluruh perubahan yang baru diketik di tabel Data Siswa ikut tersimpan ke state
+    if (typeof collectVisibleInputsIntoState === 'function') {
+      collectVisibleInputsIntoState();
+    }
+
+    const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+    const effectiveScope = (scope === 'semua' && isAdmin) ? 'semua' : 'kelas';
+    const students = getStudentsForTemplateScope(effectiveScope);
+    const activeClsName = getActiveClassName();
+    const safeCls = String(activeClsName || 'Kelas').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    // Deteksi struktur workbook & header persis dari fungsi template bawaan
+    const captured = dryRunCaptureOriginalTemplate(CACHED_ORIG_TEMPLATE_FN);
+
+    let wb = null;
+    let firstSheetName = 'Data_Siswa';
+    let prefixRows = [];
+    let headers = SISWA_COLUMNS.map(c => c.label);
+    let sampleFallbackRows = [];
+
+    if (captured && captured.wb && Array.isArray(captured.wb.SheetNames) && captured.wb.SheetNames.length > 0) {
+      wb = captured.wb;
+      firstSheetName = wb.SheetNames[0];
+      const origWs = wb.Sheets[firstSheetName];
+      const origAoa = XLSX.utils.sheet_to_json(origWs, { header: 1, defval: '' });
+      const hdrIdx = findHeaderRowIndex(origAoa);
+      if (hdrIdx >= 0 && Array.isArray(origAoa[hdrIdx]) && origAoa[hdrIdx].length >= 5) {
+        prefixRows = origAoa.slice(0, hdrIdx);
+        headers = origAoa[hdrIdx].map(h => String(h || '').trim());
+        sampleFallbackRows = origAoa.slice(hdrIdx + 1).filter(r => Array.isArray(r) && r.some(v => String(v || '').trim() !== ''));
+      }
+    }
+
+    if (!wb) {
+      wb = XLSX.utils.book_new();
+    }
+
+    let dataRows = [];
+    if (students.length > 0) {
+      dataRows = students.map((st, idx) =>
+        headers.map(h => mapHeaderToStudentValue(h, st, idx))
+      );
+    } else if (sampleFallbackRows.length > 0) {
+      // Kelas masih 0 siswa: gunakan baris contoh agar format tetap jelas
+      dataRows = sampleFallbackRows;
+    } else {
+      dataRows = [
+        headers.map(h => {
+          const low = normHeader(h);
+          if (low === 'no' || low === 'no.') return 1;
+          if (low === 'kelas') return activeClsName || 'VII-A';
+          if (low === 'agama') return 'Islam';
+          if (low === 'l/p') return 'L';
+          return '';
+        })
+      ];
+    }
+
+    const finalAoa = [...prefixRows, headers, ...dataRows];
+    const newWs = XLSX.utils.aoa_to_sheet(finalAoa);
+    newWs['!cols'] = buildAutoColWidths(finalAoa);
+
+    // Paksa sel teks (type 's') untuk NIS, NISN, RT, RW, No Telp agar nol di depan tidak hilang
+    const headerRowPos = prefixRows.length;
+    const textColIndices = new Set();
+    headers.forEach((h, ci) => {
+      const low = normHeader(h);
+      if (/nis|nisn|rt|rw|telp|hp|tanggal|tgl|kode/.test(low)) textColIndices.add(ci);
+    });
+    for (let r = headerRowPos + 1; r < finalAoa.length; r++) {
+      textColIndices.forEach(c => {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        if (newWs[addr] && newWs[addr].v !== '' && newWs[addr].v !== null && newWs[addr].v !== undefined) {
+          newWs[addr].t = 's';
+          newWs[addr].v = String(newWs[addr].v);
+        }
+      });
+    }
+
+    if (wb.SheetNames.includes(firstSheetName)) {
+      wb.Sheets[firstSheetName] = newWs;
+    } else {
+      XLSX.utils.book_append_sheet(wb, newWs, firstSheetName);
+    }
+
+    const tgl = new Date().toISOString().slice(0, 10);
+    const outFilename = effectiveScope === 'semua'
+      ? `Template_Data_Siswa_Semua_Kelas_${tgl}.xlsx`
+      : `Template_Data_Siswa_${safeCls}_${tgl}.xlsx`;
+
+    XLSX.writeFile(wb, outFilename);
+
+    if (typeof showToast === 'function') {
+      if (students.length > 0) {
+        const labelScope = effectiveScope === 'semua'
+          ? `semua kelas (${students.length} siswa)`
+          : `Kelas ${formatKelasDisplayLabel(activeClsName)} (${students.length} siswa)`;
+        showToast(`Template Excel berhasil diunduh beserta data ${labelScope}!`);
+      } else {
+        showToast(`Kelas ${formatKelasDisplayLabel(activeClsName)} masih kosong — diunduh template dengan baris contoh.`, 'info');
+      }
+    }
+  };
+
+  // Bungkus fungsi global template siswa jika ada di window
+  ['downloadTemplateSiswa', 'downloadSiswaTemplate', 'exportTemplateSiswa', 'downloadExcelTemplateSiswa'].forEach(fnName => {
+    if (typeof window[fnName] === 'function') {
+      if (!CACHED_ORIG_TEMPLATE_FN) CACHED_ORIG_TEMPLATE_FN = window[fnName];
+      window[fnName] = function() {
+        return window.downloadTemplateSiswaTerisi('kelas');
+      };
+    }
+  });
+
+  function enhanceSiswaTemplateButtons(container) {
+    if (!container) return;
+    const buttons = Array.from(container.querySelectorAll('button, a'));
+    const tplBtn = buttons.find(el => {
+      const txt = (el.textContent || '').trim().toLowerCase();
+      const onclk = (el.getAttribute('onclick') || '').toLowerCase();
+      return (txt.includes('template') || txt.includes('templet') || onclk.includes('template'));
+    });
+    if (!tplBtn || tplBtn.dataset.siswaTplEnhanced === '1') return;
+    tplBtn.dataset.siswaTplEnhanced = '1';
+
+    // Simpan referensi fungsi asli dari atribut onclick sebelum diganti
+    const rawOnclick = (tplBtn.getAttribute('onclick') || '').trim();
+    const matchFn = rawOnclick.match(/([a-zA-Z0-9_$]+)\s*\(/);
+    if (matchFn && typeof window[matchFn[1]] === 'function' && !CACHED_ORIG_TEMPLATE_FN) {
+      const candidate = window[matchFn[1]];
+      if (candidate !== window.downloadTemplateSiswaTerisi) {
+        CACHED_ORIG_TEMPLATE_FN = candidate;
+      }
+    }
+
+    const clsCnt = getActiveClassStudents().length;
+    const dispCls = formatKelasDisplayLabel(getActiveClassName());
+    tplBtn.setAttribute('onclick', "downloadTemplateSiswaTerisi('kelas')");
+    tplBtn.title = `Unduh Template Excel yang otomatis terisi data siswa Kelas ${dispCls} (${clsCnt} siswa)`;
+
+    // Tambahkan tombol "Template Semua Kelas" khusus Admin jika memiliki > 1 kelas
+    const isAdmin = CURRENT_USER && CURRENT_USER.role === 'admin';
+    if (isAdmin && getClassesList().length > 1 && !document.getElementById('btn-tpl-siswa-all-classes')) {
+      const allBtn = document.createElement('button');
+      allBtn.id = 'btn-tpl-siswa-all-classes';
+      allBtn.type = 'button';
+      allBtn.className = 'px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition';
+      allBtn.title = `Unduh Template Excel terisi seluruh siswa semua kelas (${(APP_STATE.students || []).length} siswa)`;
+      allBtn.innerHTML = `<i class="fa-solid fa-file-excel"></i> Template Semua Kelas (${(APP_STATE.students || []).length})`;
+      allBtn.onclick = () => window.downloadTemplateSiswaTerisi('semua');
+      tplBtn.parentNode.insertBefore(allBtn, tplBtn.nextSibling);
+    }
+  }
+
+  // Hook Menu 1 (renderDataSiswa)
+  if (typeof window.renderDataSiswa === 'function') {
+    const _origRenderDataSiswa = window.renderDataSiswa;
+    window.renderDataSiswa = function(container) {
+      const res = _origRenderDataSiswa(container);
+      enhanceSiswaTemplateButtons(container);
+      return res;
+    };
+  }
+})();
+</script>
 </body>
 </html>
