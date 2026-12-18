@@ -19613,4 +19613,519 @@ function renderPenilaianKokurikuler(container) {
 })();
 </script>
 </body>
+  <!-- =========================================================================
+     PATCH ANTI-HILANG NILAI & ANTI-LEPAS MAPEL MULOK (ATOMIC CAS SYNC v1.0)
+     Tempelkan blok ini tepat di atas tag </body> pada index (26).html
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__ATOMIC_CAS_SYNC_PATCH_V1__) return;
+  window.__ATOMIC_CAS_SYNC_PATCH_V1__ = true;
+
+  /* -----------------------------------------------------------------------
+     1. PELACAKAN VERSI PER DIRTY KEY (CEGAH NILAI BARU TERHAPUS SAAT PUSH)
+     ----------------------------------------------------------------------- */
+  const DIRTY_KEY_SEQ = new Map();
+  let GLOBAL_DIRTY_TICK = 0;
+
+  if (typeof DIRTY_KEYS !== 'undefined' && DIRTY_KEYS && typeof DIRTY_KEYS.add === 'function') {
+    const _origDirtyAdd = DIRTY_KEYS.add.bind(DIRTY_KEYS);
+    DIRTY_KEYS.add = function(key) {
+      const k = String(key);
+      DIRTY_KEY_SEQ.set(k, ++GLOBAL_DIRTY_TICK);
+      return _origDirtyAdd(k);
+    };
+    DIRTY_KEYS.forEach(k => DIRTY_KEY_SEQ.set(String(k), ++GLOBAL_DIRTY_TICK));
+  }
+
+  function isPrivilegedMapelConfigEditor() {
+    if (!CURRENT_USER) return false;
+    if (CURRENT_USER.role === 'admin') return true;
+    if (typeof canEditMulokMapel === 'function' && canEditMulokMapel(CURRENT_USER)) return true;
+    return false;
+  }
+
+  // Cegah toggle cetak rapor dari Wali Kelas menimpa seluruh objek mapelConfig (Mulok)
+  if (typeof window.toggleHideEmptyMapelOnPrint === 'function') {
+    window.toggleHideEmptyMapelOnPrint = function(checked) {
+      if (!APP_STATE.mapelConfig) APP_STATE.mapelConfig = {};
+      APP_STATE.mapelConfig.hideEmptyMapelOnPrint = !!checked;
+      DIRTY_KEYS.add('mapelConfig.hideEmptyMapelOnPrint');
+      if (typeof saveState === 'function') saveState();
+      if (typeof navigate === 'function' && typeof CURRENT_VIEW !== 'undefined') navigate(CURRENT_VIEW);
+      if (typeof showToast === 'function') {
+        showToast(
+          checked
+            ? 'Cetak Rapor Umum: Mapel tanpa nilai otomatis disembunyikan.'
+            : 'Cetak Rapor Umum: Semua mapel aktif ditampilkan meski kosong.',
+          'info'
+        );
+      }
+    };
+  }
+
+  /* -----------------------------------------------------------------------
+     2. MERGE BUNDLE SEMESTER YANG AMAN UNTUK SEMUA MAPEL (TERMASUK MULOK EXTRA)
+     ----------------------------------------------------------------------- */
+  function safeMergeSemBundle(cloudSem, localSem, sKey, dirtySet) {
+    const merged = cloneObj(cloudSem);
+    const allMapelKeys = new Set([
+      ...MAPEL_MASTER.map(m => m.key),
+      ...Object.keys((cloudSem && cloudSem.scores) || {}),
+      ...Object.keys((localSem && localSem.scores) || {})
+    ]);
+
+    JENJANG_LIST.forEach(j => {
+      if (!merged.tpByJenjang[j]) merged.tpByJenjang[j] = createEmptyTP();
+      allMapelKeys.forEach(mk => {
+        if (dirtySet.has(`sem.${sKey}.tp.${j}.${mk}`)) {
+          const lArr = (localSem.tpByJenjang && localSem.tpByJenjang[j] && Array.isArray(localSem.tpByJenjang[j][mk]))
+            ? localSem.tpByJenjang[j][mk]
+            : Array(10).fill('');
+          merged.tpByJenjang[j][mk] = [...lArr];
+        }
+      });
+    });
+
+    if (!merged.tpByClass || typeof merged.tpByClass !== 'object') merged.tpByClass = {};
+    if (!merged.tpPmStageByClass || typeof merged.tpPmStageByClass !== 'object') merged.tpPmStageByClass = {};
+    if (dirtySet.has(`sem.${sKey}.tpClassAll`)) {
+      merged.tpByClass = cloneObj(localSem.tpByClass || {});
+      merged.tpPmStageByClass = cloneObj(localSem.tpPmStageByClass || {});
+    } else {
+      const classKeysToCheck = new Set([
+        ...Object.keys(localSem.tpByClass || {}),
+        ...Object.keys(localSem.tpPmStageByClass || {})
+      ]);
+      classKeysToCheck.forEach(cn => {
+        allMapelKeys.forEach(mk => {
+          if (dirtySet.has(`sem.${sKey}.tpClass.${cn}.${mk}`)) {
+            if (localSem.tpByClass && localSem.tpByClass[cn] && Array.isArray(localSem.tpByClass[cn][mk])) {
+              if (!merged.tpByClass[cn]) merged.tpByClass[cn] = {};
+              merged.tpByClass[cn][mk] = [...localSem.tpByClass[cn][mk]];
+            }
+            if (localSem.tpPmStageByClass && localSem.tpPmStageByClass[cn] && Array.isArray(localSem.tpPmStageByClass[cn][mk])) {
+              if (!merged.tpPmStageByClass[cn]) merged.tpPmStageByClass[cn] = {};
+              merged.tpPmStageByClass[cn][mk] = [...localSem.tpPmStageByClass[cn][mk]];
+            }
+          }
+        });
+      });
+    }
+
+    allMapelKeys.forEach(mk => {
+      if (!merged.scores[mk]) merged.scores[mk] = {};
+      const lMap = (localSem.scores && localSem.scores[mk]) ? localSem.scores[mk] : {};
+      Object.keys(lMap).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.score.${mk}.${sid}`)) {
+          merged.scores[mk][sid] = cloneObj(lMap[sid]);
+        }
+      });
+    });
+
+    if (dirtySet.has(`sem.${sKey}.kokuConfig`) && localSem.kokurikulerConfig) {
+      merged.kokurikulerConfig = cloneObj(localSem.kokurikulerConfig);
+    }
+    if (localSem.kokurikulerByJenjang) {
+      if (!merged.kokurikulerByJenjang) merged.kokurikulerByJenjang = createDefaultKokurikulerByJenjang(merged.kokurikulerConfig);
+      JENJANG_LIST.forEach(j => {
+        if (dirtySet.has(`sem.${sKey}.kokuConfig.${j}`) && localSem.kokurikulerByJenjang[j]) {
+          merged.kokurikulerByJenjang[j] = cloneObj(localSem.kokurikulerByJenjang[j]);
+        }
+      });
+    }
+    if (localSem.tpPmStageByJenjang) {
+      JENJANG_LIST.forEach(j => {
+        if (!merged.tpPmStageByJenjang) merged.tpPmStageByJenjang = { VII: createEmptyTPStages(), VIII: createEmptyTPStages(), IX: createEmptyTPStages() };
+        if (!merged.tpPmStageByJenjang[j]) merged.tpPmStageByJenjang[j] = createEmptyTPStages();
+        allMapelKeys.forEach(mk => {
+          if (dirtySet.has(`sem.${sKey}.tp.${j}.${mk}`) && localSem.tpPmStageByJenjang[j] && Array.isArray(localSem.tpPmStageByJenjang[j][mk])) {
+            merged.tpPmStageByJenjang[j][mk] = [...localSem.tpPmStageByJenjang[j][mk]];
+          }
+        });
+      });
+    }
+
+    if (localSem.kokurikulerNilai) {
+      Object.keys(localSem.kokurikulerNilai).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.koku.${sid}`)) {
+          merged.kokurikulerNilai[sid] = cloneObj(localSem.kokurikulerNilai[sid]);
+        }
+      });
+    }
+
+    if (localSem.kehadiran) {
+      Object.keys(localSem.kehadiran).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.kehadiran.${sid}`)) {
+          merged.kehadiran[sid] = cloneObj(localSem.kehadiran[sid]);
+        }
+      });
+    }
+
+    const maxEkSlot = Math.max(5, (merged.ekskulTP || []).length, (localSem.ekskulTP || []).length, (APP_STATE && APP_STATE.ekskulNames ? APP_STATE.ekskulNames.length : 5));
+    for (let slot = 0; slot < maxEkSlot; slot++) {
+      const lTpSlot = (localSem.ekskulTP && Array.isArray(localSem.ekskulTP[slot])) ? localSem.ekskulTP[slot] : ['', '', ''];
+      if (dirtySet.has(`sem.${sKey}.ekskulTP.${slot}`)) {
+        merged.ekskulTP[slot] = [...lTpSlot];
+      }
+    }
+
+    if (localSem.ekskulPredikat) {
+      Object.keys(localSem.ekskulPredikat).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.ekskul.${sid}`)) {
+          merged.ekskulPredikat[sid] = cloneObj(localSem.ekskulPredikat[sid]);
+        }
+      });
+    }
+
+    if (localSem.ekskulNilai) {
+      Object.keys(localSem.ekskulNilai).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.ekskul.${sid}`)) {
+          merged.ekskulNilai[sid] = cloneObj(localSem.ekskulNilai[sid]);
+        }
+      });
+    }
+
+    if (!merged.keislamanNilai || typeof merged.keislamanNilai !== 'object') merged.keislamanNilai = {};
+    if (localSem.keislamanNilai && typeof localSem.keislamanNilai === 'object') {
+      Object.keys(localSem.keislamanNilai).forEach(sid => {
+        if (dirtySet.has(`sem.${sKey}.keislaman.${sid}`)) {
+          merged.keislamanNilai[sid] = cloneObj(localSem.keislamanNilai[sid]);
+        }
+      });
+    }
+
+    return merged;
+  }
+
+  /* -----------------------------------------------------------------------
+     3. MERGE CLOUD + LOKAL DENGAN PROTEKSI KETAT MAPEL MULOK
+     ----------------------------------------------------------------------- */
+  window.mergeCloudWithLocal = function(cloudRaw, localState, customDirtySet, customDeletedSet) {
+    const dirtySet = customDirtySet || DIRTY_KEYS;
+    const deletedSet = customDeletedSet || DELETED_STUDENT_IDS;
+
+    const cloud = normalizeState(cloudRaw);
+    if (dirtySet.has('__FULL_REPLACE__')) {
+      const localFull = normalizeState(localState);
+      syncExtraMuloksToMaster(localFull.mapelConfig && localFull.mapelConfig.extraMuloks);
+      return localFull;
+    }
+
+    if (dirtySet.size === 0 && deletedSet.size === 0) {
+      syncExtraMuloksToMaster(cloud.mapelConfig && cloud.mapelConfig.extraMuloks);
+      return cloud;
+    }
+
+    const local = normalizeState(localState);
+    const merged = cloneObj(cloud);
+    const allowMapelCfgWrite = dirtySet.has('mapelConfig') && isPrivilegedMapelConfigEditor();
+
+    const targetExtraMuloks = allowMapelCfgWrite
+      ? (local.mapelConfig && local.mapelConfig.extraMuloks)
+      : (cloud.mapelConfig && cloud.mapelConfig.extraMuloks);
+    syncExtraMuloksToMaster(targetExtraMuloks);
+
+    if (dirtySet.has('sekolah')) merged.sekolah = cloneObj(local.sekolah);
+    if (dirtySet.has('periodik')) merged.periodik = cloneObj(local.periodik);
+
+    // Proteksi mapelConfig: non-Admin/non-Mulok TIDAK boleh menimpa centang Mulok di Cloud!
+    if (allowMapelCfgWrite) {
+      merged.mapelConfig = { ...merged.mapelConfig, ...cloneObj(local.mapelConfig) };
+    } else if (dirtySet.has('mapelConfig.hideEmptyMapelOnPrint') || dirtySet.has('mapelConfig')) {
+      if (local.mapelConfig && typeof local.mapelConfig.hideEmptyMapelOnPrint === 'boolean') {
+        merged.mapelConfig.hideEmptyMapelOnPrint = local.mapelConfig.hideEmptyMapelOnPrint;
+      }
+    }
+
+    if (dirtySet.has('bobotNilai')) merged.bobotNilai = cloneObj(local.bobotNilai);
+    if (dirtySet.has('kokuConfig')) merged.kokurikulerConfig = cloneObj(local.kokurikulerConfig);
+    if (dirtySet.has('ekskulNames')) merged.ekskulNames = [...local.ekskulNames];
+    if (dirtySet.has('keislamanConfig')) merged.keislamanConfig = cloneObj(local.keislamanConfig);
+    if (dirtySet.has('classes')) merged.classes = cloneObj(local.classes);
+    if (dirtySet.has('users')) merged.users = cloneObj(local.users);
+    if (dirtySet.has('lockedClasses')) merged.lockedClasses = cloneObj(local.lockedClasses);
+    if (dirtySet.has('archiveHistory')) merged.archiveHistory = cloneObj(local.archiveHistory);
+
+    {
+      const cClear = String(cloud.auditLogsClearedAt || '');
+      const lClear = String(local.auditLogsClearedAt || '');
+      const latestClearedAt = (lClear && (!cClear || lClear >= cClear)) ? lClear : cClear;
+      merged.auditLogsClearedAt = latestClearedAt;
+      if (dirtySet.has('auditLogs_clear')) {
+        merged.auditLogs = [];
+      } else if (dirtySet.has('auditLogs')) {
+        const logMap = new Map();
+        [...(Array.isArray(cloud.auditLogs) ? cloud.auditLogs : []), ...(Array.isArray(local.auditLogs) ? local.auditLogs : [])].forEach(item => {
+          if (!item || !item.id) return;
+          if (latestClearedAt && String(item.timestamp || '') <= latestClearedAt) return;
+          logMap.set(item.id, item);
+        });
+        merged.auditLogs = Array.from(logMap.values())
+          .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+          .slice(0, MAX_AUDIT_LOGS);
+      }
+    }
+
+    if (dirtySet.has('kktp')) merged.kktp = cloneObj(local.kktp);
+    if (dirtySet.has('kktpCustomizedMapels')) merged.kktpCustomizedMapels = cloneObj(local.kktpCustomizedMapels || {});
+    MAPEL_MASTER.forEach(m => {
+      if (dirtySet.has(`kktp.${m.key}`) && local.kktpByMapel && Array.isArray(local.kktpByMapel[m.key])) {
+        merged.kktpByMapel[m.key] = cloneObj(local.kktpByMapel[m.key]);
+      }
+    });
+
+    if (dirtySet.has('students')) {
+      merged.students = cloneObj(local.students);
+      const combinedDeleted = new Set([
+        ...(Array.isArray(cloud.deletedStudentIds) ? cloud.deletedStudentIds : []),
+        ...(Array.isArray(local.deletedStudentIds) ? local.deletedStudentIds : []),
+        ...Array.from(deletedSet)
+      ]);
+      merged.deletedStudentIds = Array.from(combinedDeleted);
+    } else {
+      const combinedDeleted = new Set([
+        ...(Array.isArray(cloud.deletedStudentIds) ? cloud.deletedStudentIds : []),
+        ...(Array.isArray(local.deletedStudentIds) ? local.deletedStudentIds : []),
+        ...Array.from(deletedSet)
+      ]);
+      merged.deletedStudentIds = Array.from(combinedDeleted);
+      const cloudMap = new Map(merged.students.map(s => [s.id, s]));
+      local.students.forEach(ls => {
+        if (combinedDeleted.has(ls.id)) return;
+        if (!dirtySet.has(`student.${ls.id}`)) return;
+        if (!cloudMap.has(ls.id)) {
+          merged.students.push(cloneObj(ls));
+        } else {
+          const idx = merged.students.findIndex(x => x.id === ls.id);
+          if (idx !== -1) merged.students[idx] = cloneObj(ls);
+        }
+      });
+      if (combinedDeleted.size > 0) {
+        merged.students = merged.students.filter(s => !combinedDeleted.has(s.id));
+      }
+    }
+
+    merged.semesterData = {
+      '1': safeMergeSemBundle(cloud.semesterData['1'], local.semesterData['1'], '1', dirtySet),
+      '2': safeMergeSemBundle(cloud.semesterData['2'], local.semesterData['2'], '2', dirtySet)
+    };
+
+    const activeSem = String(merged.periodik.semester || '1 (Ganjil)').trim().startsWith('2') ? '2' : '1';
+    const curB = merged.semesterData[activeSem];
+    merged.tpByJenjang = curB.tpByJenjang;
+    merged.tpByClass = curB.tpByClass || {};
+    merged.scores = curB.scores;
+    merged.kokurikulerConfig = curB.kokurikulerConfig;
+    merged.tpPmStageByJenjang = curB.tpPmStageByJenjang;
+    merged.tpPmStageByClass = curB.tpPmStageByClass || {};
+    merged.kokurikulerNilai = curB.kokurikulerNilai;
+    merged.kehadiran = curB.kehadiran;
+    merged.ekskulNilai = curB.ekskulNilai;
+    merged.ekskulPredikat = curB.ekskulPredikat;
+    merged.ekskulTP = curB.ekskulTP;
+    merged.keislamanNilai = curB.keislamanNilai;
+    syncExtraMuloksToMaster(merged.mapelConfig && merged.mapelConfig.extraMuloks);
+
+    return merged;
+  };
+
+  /* -----------------------------------------------------------------------
+     4. ATOMIC PUSH (COMPARE-AND-SWAP DENGAN AUTO-RETRY ANTI LOST-UPDATE)
+     ----------------------------------------------------------------------- */
+  window.pushToSupabase = async function(showNotif = false) {
+    if (!SUPABASE_CLIENT) return false;
+    if (getSupabaseConfig().mode === 'modular') {
+      return await pushToSupabaseModular(showNotif);
+    }
+    if (IS_PUSHING_CLOUD) {
+      PENDING_CLOUD_PUSH = true;
+      return true;
+    }
+    IS_PUSHING_CLOUD = true;
+
+    try {
+      updateCloudStatusUI('syncing', 'Menyimpan...');
+      const MAX_RETRIES = 6;
+
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        // 1. Ambil versi terbaru dari Cloud + cek error (WAJIB sukses sebelum menulis!)
+        const { data: latestRow, error: readErr } = await SUPABASE_CLIENT
+          .from(SUPABASE_TABLE)
+          .select('data, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (readErr) {
+          throw new Error('Gagal membaca versi Cloud: ' + readErr.message);
+        }
+
+        // 2. Snapshot dirty keys + versi saat ini agar ketikan baru selama proses tidak hilang
+        const snapVersions = new Map();
+        const snapDirtySet = new Set();
+        DIRTY_KEYS.forEach(k => {
+          snapDirtySet.add(k);
+          snapVersions.set(k, DIRTY_KEY_SEQ.get(k) || 0);
+        });
+        const snapDeletedSet = new Set(DELETED_STUDENT_IDS);
+
+        // Jika tidak ada yang berubah dan baris Cloud sudah ada, cukup perbarui state lokal
+        if (snapDirtySet.size === 0 && snapDeletedSet.size === 0 && latestRow && latestRow.data) {
+          APP_STATE = window.mergeCloudWithLocal(latestRow.data, APP_STATE, snapDirtySet, snapDeletedSet);
+          syncActiveSemesterPointers();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+          if (latestRow.updated_at) LAST_KNOWN_CLOUD_ISO = String(latestRow.updated_at);
+          SUPABASE_CONNECTED = true;
+          updateCloudStatusUI('connected', 'Tersinkron');
+          return true;
+        }
+
+        const mergedState = (latestRow && latestRow.data)
+          ? window.mergeCloudWithLocal(latestRow.data, APP_STATE, snapDirtySet, snapDeletedSet)
+          : cloneObj(APP_STATE);
+
+        const nowIso = new Date().toISOString();
+        let writeErr = null;
+        let updatedCount = 0;
+
+        if (!latestRow) {
+          const { error: insErr } = await SUPABASE_CLIENT
+            .from(SUPABASE_TABLE)
+            .insert({ id: SUPABASE_ROW_ID, data: mergedState, updated_at: nowIso });
+          writeErr = insErr;
+          updatedCount = insErr ? 0 : 1;
+        } else {
+          // Compare-And-Swap: hanya update jika updated_at belum berubah oleh guru/admin lain
+          let query = SUPABASE_CLIENT
+            .from(SUPABASE_TABLE)
+            .update({ data: mergedState, updated_at: nowIso })
+            .eq('id', SUPABASE_ROW_ID);
+
+          if (latestRow.updated_at) query = query.eq('updated_at', latestRow.updated_at);
+          else query = query.is('updated_at', null);
+
+          const { data: updRows, error: updErr } = await query.select('updated_at');
+          writeErr = updErr;
+          updatedCount = Array.isArray(updRows) ? updRows.length : 0;
+        }
+
+        if (writeErr) {
+          if (String(writeErr.code || '') === '23505' && attempt < MAX_RETRIES) {
+            await new Promise(r => setTimeout(r, 200 + Math.random() * 350));
+            continue;
+          }
+          throw writeErr;
+        }
+
+        if (updatedCount === 0) {
+          // Konflik paralel: ada pengguna lain yang baru menyimpan milidetik sebelumnya -> ulangi baca + gabung!
+          updateCloudStatusUI('syncing', `Gabung data (${attempt})...`);
+          if (attempt < MAX_RETRIES) {
+            await new Promise(r => setTimeout(r, 250 + Math.random() * 450));
+            continue;
+          }
+          PENDING_CLOUD_PUSH = true;
+          updateCloudStatusUI('syncing', 'Antre ulang...');
+          return false;
+        }
+
+        // 3. Sukses atomik! Pertahankan ketikan baru yang masuk di tengah proses push
+        const newerDirty = new Set();
+        DIRTY_KEYS.forEach(k => {
+          const curVer = DIRTY_KEY_SEQ.get(k) || 0;
+          if (!snapVersions.has(k) || curVer !== snapVersions.get(k)) {
+            newerDirty.add(k);
+          }
+        });
+
+        if (newerDirty.size > 0) {
+          APP_STATE = window.mergeCloudWithLocal(mergedState, APP_STATE, newerDirty, DELETED_STUDENT_IDS);
+          PENDING_CLOUD_PUSH = true;
+        } else {
+          APP_STATE = mergedState;
+        }
+
+        syncActiveSemesterPointers();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+
+        // Bersihkan HANYA dirty keys yang sudah pasti terkirim
+        snapVersions.forEach((snapVer, k) => {
+          if ((DIRTY_KEY_SEQ.get(k) || 0) === snapVer) {
+            DIRTY_KEYS.delete(k);
+          }
+        });
+        snapDeletedSet.forEach(id => DELETED_STUDENT_IDS.delete(id));
+        persistPendingSyncMeta();
+
+        LAST_PUSH_ISO = nowIso;
+        LAST_KNOWN_CLOUD_ISO = nowIso;
+        SUPABASE_CONNECTED = true;
+        updateCloudStatusUI('connected', DIRTY_KEYS.size > 0 ? 'Menyimpan lanjutan...' : 'Tersinkron');
+        if (showNotif) showToast('Seluruh data berhasil disimpan aman ke Supabase Cloud!');
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error('Atomic Supabase push error:', err);
+      updateCloudStatusUI('error', 'Sync Tertunda');
+      if (showNotif) showToast('Sinkronisasi tertunda (data tetap aman di browser): ' + (err.message || 'Cek koneksi'), 'error');
+      // Jadwalkan coba ulang otomatis saat koneksi kembali stabil
+      PENDING_CLOUD_PUSH = true;
+      return false;
+    } finally {
+      IS_PUSHING_CLOUD = false;
+      if (PENDING_CLOUD_PUSH || DIRTY_KEYS.size > 0) {
+        PENDING_CLOUD_PUSH = false;
+        clearTimeout(SUPABASE_SYNC_TIMER);
+        SUPABASE_SYNC_TIMER = setTimeout(() => {
+          SUPABASE_SYNC_TIMER = null;
+          if (SUPABASE_CONNECTED && SUPABASE_CLIENT && DIRTY_KEYS.size > 0) {
+            window.pushToSupabase(false);
+          }
+        }, 1200);
+      }
+    }
+  };
+
+  /* -----------------------------------------------------------------------
+     5. MATIKAN TIMPA-BUTA SAAT PINDAH TAB / TUTUP BROWSER (flushPendingPushOnHide)
+     ----------------------------------------------------------------------- */
+  window.flushPendingPushOnHide = function() {
+    if (!SUPABASE_CONNECTED || !SUPABASE_CLIENT) return;
+    try {
+      collectVisibleInputsIntoState();
+      syncActiveSemesterPointers();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_STATE));
+      persistPendingSyncMeta();
+    } catch (e) {}
+
+    if (DIRTY_KEYS.size === 0 && !HAS_UNSAVED_CHANGES && !SUPABASE_SYNC_TIMER) return;
+    clearTimeout(SUPABASE_SYNC_TIMER);
+    SUPABASE_SYNC_TIMER = null;
+    // Gunakan pushToSupabase atomik (CAS) — DILARANG mengirim raw fetch POST tanpa merge!
+    window.pushToSupabase(false);
+  };
+
+  /* -----------------------------------------------------------------------
+     6. CEGAH POLLER 6 DETIK MENIMPA SAAT GURU SEDANG INPUT NILAI
+     ----------------------------------------------------------------------- */
+  document.addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (!el) return;
+    if (el.hasAttribute('data-nilai-sid') || el.hasAttribute('data-keis-sid') || el.hasAttribute('data-tp-idx')) {
+      if (typeof markUnsaved === 'function') markUnsaved();
+    }
+  }, true);
+
+  if (typeof window.checkCloudForUpdates === 'function') {
+    const _origCheckCloud = window.checkCloudForUpdates;
+    window.checkCloudForUpdates = async function(forceFullPull = false) {
+      if (DIRTY_KEYS.size > 0 || HAS_UNSAVED_CHANGES || IS_PUSHING_CLOUD || PENDING_CLOUD_PUSH || SUPABASE_SYNC_TIMER) {
+        return false;
+      }
+      return await _origCheckCloud(forceFullPull);
+    };
+  }
+})();
+</script>
 </html>
