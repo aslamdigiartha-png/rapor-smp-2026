@@ -20279,72 +20279,73 @@ function renderPenilaianKokurikuler(container) {
   }
 })();
 </script>
-  <!-- =========================================================================
-     PATCH CETAK RAPOR: OTOMATIS SEMBUNYIKAN MAPEL TANPA NILAI (DEFAULT ON)
-     Tempelkan blok ini tepat di atas tag </body> pada index (44).html
+<!-- =========================================================================
+     PATCH CETAK RAPOR v2: SEMBUNYIKAN MAPEL TANPA NILAI (AUTO-HEAL CLOUD)
+     Tempelkan blok ini tepat di atas tag </body>
      ========================================================================= -->
-<style id="patch-hide-empty-mapel-css">
-  .rapor-empty-mapel-hidden {
+<style id="patch-hide-empty-mapel-css-v2">
+  tr.rapor-empty-mapel-hidden {
     display: none !important;
   }
 </style>
 <script>
 (function() {
-  if (window.__PATCH_HIDE_EMPTY_MAPEL_RAPOR_V1__) return;
-  window.__PATCH_HIDE_EMPTY_MAPEL_RAPOR_V1__ = true;
+  if (window.__PATCH_HIDE_EMPTY_MAPEL_RAPOR_V2__) return;
+  window.__PATCH_HIDE_EMPTY_MAPEL_RAPOR_V2__ = true;
 
-  const PREF_STORAGE_KEY = 'RAPOR_KMPM_HIDE_EMPTY_MAPEL_PREF';
+  const PREF_V2_KEY = 'RAPOR_KMPM_HIDE_EMPTY_MAPEL_V2';
 
-  function getHideEmptyPref() {
-    if (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.mapelConfig) {
-      if (typeof APP_STATE.mapelConfig.hideEmptyMapelOnPrint === 'boolean') {
-        return APP_STATE.mapelConfig.hideEmptyMapelOnPrint;
-      }
-    }
+  function getHideEmptyPrefV2() {
     try {
-      const saved = localStorage.getItem(PREF_STORAGE_KEY);
+      const saved = localStorage.getItem(PREF_V2_KEY);
       if (saved === 'false') return false;
       if (saved === 'true') return true;
     } catch (e) {}
-    return true; // Default aktif: mapel kosong tidak muncul di cetak rapor
+    return true; // Default WAJIB AKTIF (mengabaikan status false lama dari Cloud)
   }
 
-  function ensureDefaultFlagInState() {
-    if (typeof APP_STATE === 'undefined' || !APP_STATE) return;
-    if (!APP_STATE.mapelConfig || typeof APP_STATE.mapelConfig !== 'object') {
-      APP_STATE.mapelConfig = {};
-    }
-    if (typeof APP_STATE.mapelConfig.hideEmptyMapelOnPrint !== 'boolean') {
-      APP_STATE.mapelConfig.hideEmptyMapelOnPrint = getHideEmptyPref();
-    }
-  }
-
-  // Pastikan setelah normalizeState(), default hideEmptyMapelOnPrint tetap terjaga
-  if (typeof window.normalizeState === 'function') {
-    const _origNormalize = window.normalizeState;
-    window.normalizeState = function(parsed) {
-      const res = _origNormalize(parsed);
-      if (res && res.mapelConfig && typeof res.mapelConfig.hideEmptyMapelOnPrint !== 'boolean') {
-        res.mapelConfig.hideEmptyMapelOnPrint = getHideEmptyPref();
+  function syncFlagToState(forceSave) {
+    const val = getHideEmptyPrefV2();
+    if (typeof APP_STATE !== 'undefined' && APP_STATE) {
+      if (!APP_STATE.mapelConfig || typeof APP_STATE.mapelConfig !== 'object') {
+        APP_STATE.mapelConfig = {};
       }
+      if (APP_STATE.mapelConfig.hideEmptyMapelOnPrint !== val) {
+        APP_STATE.mapelConfig.hideEmptyMapelOnPrint = val;
+        if (forceSave) {
+          if (typeof DIRTY_KEYS !== 'undefined' && DIRTY_KEYS && typeof DIRTY_KEYS.add === 'function') {
+            DIRTY_KEYS.add('mapelConfig.hideEmptyMapelOnPrint');
+          }
+          if (typeof saveState === 'function') saveState();
+        }
+      }
+    }
+    return val;
+  }
+
+  // Cegah pull Supabase Cloud membalikkan pengaturan kembali ke false
+  if (typeof window.applyIncomingCloudData === 'function') {
+    const _origApplyCloud = window.applyIncomingCloudData;
+    window.applyIncomingCloudData = function(rawCloudData) {
+      const res = _origApplyCloud(rawCloudData);
+      syncFlagToState(false);
       return res;
     };
   }
 
   function isEmptyScoreText(raw) {
-    const t = String(raw || '').replace(/\u00A0/g, ' ').trim();
+    const t = String(raw || '').replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ').trim();
     if (!t) return true;
-    if (/^[-–—]+$/.test(t)) return true;
+    if (/^[-–—−]+$/.test(t)) return true;
     const low = t.toLowerCase();
-    return low === 'null' || low === 'nan' || low === 'undefined';
+    return low === 'null' || low === 'nan' || low === 'undefined' || low === 'belum dinilai';
   }
 
   function isMapelReportTable(tbl) {
     if (!tbl || !tbl.matches('table.rapor-table')) return false;
     const thead = tbl.querySelector('thead');
-    if (!thead) return false;
-    const hText = (thead.textContent || '').toLowerCase();
-    return hText.includes('mata pelajaran') && hText.includes('nilai');
+    const hdrText = (thead ? thead.textContent : (tbl.querySelector('tr')?.textContent || '')).toLowerCase();
+    return hdrText.includes('mata pelajaran') && hdrText.includes('nilai');
   }
 
   function isSubMapelRow(tr) {
@@ -20359,9 +20360,10 @@ function renderPenilaianKokurikuler(container) {
     if (tr.classList.contains('rapor-group-row')) return true;
     const tds = tr.querySelectorAll(':scope > td, :scope > th');
     if (tds.length === 0) return false;
-    if (tds.length <= 2) {
-      const colSpan = Number(tds[0].getAttribute('colspan') || 1);
-      if (colSpan >= 3 || tds.length === 1) return true;
+    if (tds.length === 1) return true;
+    if (tds.length === 2 && (tds[0].textContent || '').trim() === '') {
+      const span1 = Number(tds[1].getAttribute('colspan') || 1);
+      if (span1 >= 2) return true;
     }
     if (tds.length >= 3) {
       const c0 = (tds[0].textContent || '').trim();
@@ -20374,65 +20376,54 @@ function renderPenilaianKokurikuler(container) {
     return false;
   }
 
-  function setHidden(el, hidden) {
-    if (!el) return;
-    if (el.classList.contains('rapor-empty-mapel-hidden') !== !!hidden) {
-      el.classList.toggle('rapor-empty-mapel-hidden', !!hidden);
+  function setRowHidden(tr, hidden) {
+    if (!tr) return;
+    tr.classList.toggle('rapor-empty-mapel-hidden', !!hidden);
+    if (hidden) {
+      tr.style.setProperty('display', 'none', 'important');
+    } else {
+      tr.style.removeProperty('display');
     }
   }
 
   function setCellNo(cell, value) {
     if (!cell) return;
-    if (cell.dataset.origMapelNo === undefined) {
-      cell.dataset.origMapelNo = cell.textContent;
-    }
-    const nextText = String(value);
-    if (cell.textContent !== nextText) {
-      cell.textContent = nextText;
-    }
+    if (cell.dataset.origMapelNo === undefined) cell.dataset.origMapelNo = cell.textContent;
+    const next = String(value);
+    if (cell.textContent !== next) cell.textContent = next;
   }
 
   function restoreCellNo(cell) {
     if (!cell || cell.dataset.origMapelNo === undefined) return;
-    if (cell.textContent !== cell.dataset.origMapelNo) {
-      cell.textContent = cell.dataset.origMapelNo;
-    }
+    if (cell.textContent !== cell.dataset.origMapelNo) cell.textContent = cell.dataset.origMapelNo;
   }
 
   function setSubLetter(cell, letter) {
     if (!cell) return;
-    if (cell.dataset.origSubHtml === undefined) {
-      cell.dataset.origSubHtml = cell.innerHTML;
-    }
+    if (cell.dataset.origSubHtml === undefined) cell.dataset.origSubHtml = cell.innerHTML;
     const nextHtml = cell.dataset.origSubHtml.replace(/^(\s*(?:<[^>]+>\s*)*)[a-z]\.\s+/i, `$1${letter}. `);
-    if (cell.innerHTML !== nextHtml) {
-      cell.innerHTML = nextHtml;
-    }
+    if (cell.innerHTML !== nextHtml) cell.innerHTML = nextHtml;
   }
 
   function restoreSubLetter(cell) {
     if (!cell || cell.dataset.origSubHtml === undefined) return;
-    if (cell.innerHTML !== cell.dataset.origSubHtml) {
-      cell.innerHTML = cell.dataset.origSubHtml;
-    }
+    if (cell.innerHTML !== cell.dataset.origSubHtml) cell.innerHTML = cell.dataset.origSubHtml;
   }
 
   function processMapelTable(tbl, hideEmpty) {
     const rows = Array.from(tbl.querySelectorAll('tbody > tr'));
-    if (!rows.length) return;
+    if (!rows.length) return 0;
 
-    // Jika mode sembunyikan dimatikan: tampilkan semua & pulihkan nomor asli
     if (!hideEmpty) {
       rows.forEach(tr => {
-        setHidden(tr, false);
+        setRowHidden(tr, false);
         const tds = tr.querySelectorAll(':scope > td');
         if (tds[0]) restoreCellNo(tds[0]);
         if (tds[1]) restoreSubLetter(tds[1]);
       });
-      return;
+      return 0;
     }
 
-    // Kelompokkan baris per grup (Wajib, Pilihan, Mulok)
     const groups = [];
     let currentGroup = { header: null, entries: [] };
     groups.push(currentGroup);
@@ -20448,10 +20439,13 @@ function renderPenilaianKokurikuler(container) {
         continue;
       }
 
-      // Cek apakah baris ini adalah induk sub-mapel (mis. "10 | Seni, Budaya, dan Prakarya | |")
       const tds = tr.querySelectorAll(':scope > td');
       const nextTr = rows[i + 1];
-      if (tds.length >= 3 && isEmptyScoreText(tds[2].textContent) && nextTr && isSubMapelRow(nextTr)) {
+      const isParentRow = nextTr && isSubMapelRow(nextTr) && (
+        tds.length === 2 || (tds.length >= 3 && isEmptyScoreText(tds[2].textContent))
+      );
+
+      if (isParentRow) {
         const subRows = [];
         let j = i + 1;
         while (j < rows.length && isSubMapelRow(rows[j])) {
@@ -20463,12 +20457,11 @@ function renderPenilaianKokurikuler(container) {
         continue;
       }
 
-      // Baris mapel normal
       currentGroup.entries.push({ type: 'normal', row: tr });
       i++;
     }
 
-    // Terapkan penyaringan & penomoran ulang di tiap grup
+    let hiddenCount = 0;
     groups.forEach(g => {
       let visibleCount = 0;
 
@@ -20479,8 +20472,10 @@ function renderPenilaianKokurikuler(container) {
           entry.subRows.forEach(sr => {
             const sTds = sr.querySelectorAll(':scope > td');
             const empty = !sTds[2] || isEmptyScoreText(sTds[2].textContent);
-            setHidden(sr, empty);
-            if (!empty) {
+            setRowHidden(sr, empty);
+            if (empty) {
+              hiddenCount++;
+            } else {
               setSubLetter(sTds[1], letters[visibleSubs] || 'a');
               visibleSubs++;
             }
@@ -20488,23 +20483,25 @@ function renderPenilaianKokurikuler(container) {
 
           if (visibleSubs > 0) {
             visibleCount++;
-            setHidden(entry.row, false);
+            setRowHidden(entry.row, false);
             const pTds = entry.row.querySelectorAll(':scope > td');
             if (pTds[0] && (pTds[0].dataset.origMapelNo || pTds[0].textContent.trim())) {
               setCellNo(pTds[0], visibleCount);
             }
           } else {
-            setHidden(entry.row, true);
+            setRowHidden(entry.row, true);
           }
         } else {
           const nTds = entry.row.querySelectorAll(':scope > td');
           if (nTds.length < 3) {
-            setHidden(entry.row, false);
+            setRowHidden(entry.row, false);
             return;
           }
           const empty = isEmptyScoreText(nTds[2].textContent);
-          setHidden(entry.row, empty);
-          if (!empty) {
+          setRowHidden(entry.row, empty);
+          if (empty) {
+            hiddenCount++;
+          } else {
             visibleCount++;
             if (nTds[0] && (nTds[0].dataset.origMapelNo || nTds[0].textContent.trim())) {
               setCellNo(nTds[0], visibleCount);
@@ -20514,118 +20511,135 @@ function renderPenilaianKokurikuler(container) {
       });
 
       if (g.header) {
-        setHidden(g.header, visibleCount === 0);
+        setRowHidden(g.header, visibleCount === 0);
       }
     });
+
+    return hiddenCount;
   }
 
-  let IS_APPLYING_FILTER = false;
+  let IS_RUNNING = false;
 
-  function applyHideEmptyMapelFilter(root) {
-    if (IS_APPLYING_FILTER) return;
-    IS_APPLYING_FILTER = true;
+  function applyHideEmptyMapelV2(root) {
+    if (IS_RUNNING) return;
+    IS_RUNNING = true;
     try {
-      ensureDefaultFlagInState();
-      const hideEmpty = getHideEmptyPref();
+      const hideEmpty = syncFlagToState(false);
       const scope = root || document;
-      scope.querySelectorAll('.rapor-doc table.rapor-table, #clean-print-portal table.rapor-table').forEach(tbl => {
+      let totalHidden = 0;
+
+      scope.querySelectorAll('table.rapor-table').forEach(tbl => {
         if (isMapelReportTable(tbl)) {
-          processMapelTable(tbl, hideEmpty);
+          totalHidden += processMapelTable(tbl, hideEmpty);
         }
       });
 
-      // Sinkronkan status checkbox jika sudah ada di halaman
-      document.querySelectorAll('input[data-hide-empty-mapel-toggle="1"], input[onchange*="toggleHideEmptyMapelOnPrint"]').forEach(cb => {
+      document.querySelectorAll('input[data-hide-empty-v2="1"], input[onchange*="toggleHideEmptyMapelOnPrint"]').forEach(cb => {
         if (cb.checked !== hideEmpty) cb.checked = hideEmpty;
       });
+
+      const badge = document.getElementById('patch-hide-empty-v2-count');
+      if (badge) {
+        badge.textContent = hideEmpty
+          ? (totalHidden > 0 ? `(${totalHidden} mapel kosong disembunyikan)` : '(Aktif)')
+          : '(Nonaktif)';
+      }
     } finally {
-      IS_APPLYING_FILTER = false;
+      IS_RUNNING = false;
     }
   }
 
   window.toggleHideEmptyMapelOnPrint = function(checked) {
-    ensureDefaultFlagInState();
     const val = !!checked;
-    APP_STATE.mapelConfig.hideEmptyMapelOnPrint = val;
-    try { localStorage.setItem(PREF_STORAGE_KEY, String(val)); } catch (e) {}
-    if (typeof DIRTY_KEYS !== 'undefined' && DIRTY_KEYS && typeof DIRTY_KEYS.add === 'function') {
-      DIRTY_KEYS.add('mapelConfig.hideEmptyMapelOnPrint');
-    }
-    if (typeof saveState === 'function') saveState();
-    applyHideEmptyMapelFilter(document);
+    try { localStorage.setItem(PREF_V2_KEY, String(val)); } catch (e) {}
+    syncFlagToState(true);
+    applyHideEmptyMapelV2(document);
     if (typeof showToast === 'function') {
       showToast(
         val
-          ? 'Mapel yang belum diisi nilainya otomatis disembunyikan saat cetak rapor.'
-          : 'Semua mapel aktif ditampilkan di rapor (termasuk yang nilainya masih kosong).',
+          ? 'Mapel yang belum ada nilainya otomatis disembunyikan dari cetak rapor.'
+          : 'Semua mapel aktif ditampilkan di rapor (termasuk yang masih kosong).',
         'info'
       );
     }
   };
 
-  function injectToolbarToggleIfMissing() {
+  function injectToolbarToggleV2() {
     if (typeof CURRENT_VIEW === 'undefined' || !['rapor1', 'rapor2', 'cetakmasal'].includes(CURRENT_VIEW)) return;
     const main = document.getElementById('main-content');
     if (!main) return;
 
-    // Jika aplikasi asli sudah menampilkan checkbox toggleHideEmptyMapelOnPrint, cukup sinkronkan statusnya
-    const existing = main.querySelector('input[onchange*="toggleHideEmptyMapelOnPrint"], #patch-hide-empty-mapel-wrap');
-    if (existing) {
-      const cb = existing.tagName === 'INPUT' ? existing : existing.querySelector('input[type="checkbox"]');
-      if (cb) cb.checked = getHideEmptyPref();
-      return;
+    const oldV1 = document.getElementById('patch-hide-empty-mapel-wrap');
+    if (oldV1) oldV1.remove();
+
+    let wrap = document.getElementById('patch-hide-empty-v2-wrap');
+    if (!wrap) {
+      const toolbar = main.querySelector('.no-print');
+      if (!toolbar) return;
+
+      // Jika sudah ada checkbox bawaan, sinkronkan saja tanpa duplikasi
+      const builtInCb = toolbar.querySelector('input[onchange*="toggleHideEmptyMapelOnPrint"]');
+      if (builtInCb) {
+        builtInCb.checked = getHideEmptyPrefV2();
+        return;
+      }
+
+      wrap = document.createElement('label');
+      wrap.id = 'patch-hide-empty-v2-wrap';
+      wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer select-none mt-2';
+      wrap.innerHTML = `
+        <input type="checkbox" data-hide-empty-v2="1" ${getHideEmptyPrefV2() ? 'checked' : ''} onchange="toggleHideEmptyMapelOnPrint(this.checked)" class="w-3.5 h-3.5 rounded accent-emerald-700 cursor-pointer">
+        <span>Sembunyikan Mapel Tanpa Nilai</span>
+        <span id="patch-hide-empty-v2-count" class="text-[10px] font-semibold text-emerald-700"></span>
+      `;
+      toolbar.appendChild(wrap);
     }
-
-    const toolbar = main.querySelector('.no-print');
-    if (!toolbar) return;
-
-    const wrap = document.createElement('label');
-    wrap.id = 'patch-hide-empty-mapel-wrap';
-    wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold cursor-pointer select-none mt-2';
-    wrap.innerHTML = `
-      <input type="checkbox" data-hide-empty-mapel-toggle="1" ${getHideEmptyPref() ? 'checked' : ''} onchange="toggleHideEmptyMapelOnPrint(this.checked)" class="w-3.5 h-3.5 rounded accent-emerald-700 cursor-pointer">
-      <span>Sembunyikan Mapel Tanpa Nilai</span>
-    `;
-    toolbar.appendChild(wrap);
   }
 
-  // Jalankan saat pindah halaman, sebelum print, dan saat DOM rapor berubah (termasuk Cetak Masal)
-  if (typeof window.navigate === 'function') {
-    const _origNavigate = window.navigate;
-    window.navigate = function(viewId, skipAutoPull) {
-      ensureDefaultFlagInState();
-      const res = _origNavigate(viewId, skipAutoPull);
-      injectToolbarToggleIfMissing();
-      applyHideEmptyMapelFilter(document);
-      return res;
-    };
+  function scheduleRun() {
+    injectToolbarToggleV2();
+    applyHideEmptyMapelV2(document);
+    setTimeout(() => {
+      injectToolbarToggleV2();
+      applyHideEmptyMapelV2(document);
+    }, 120);
   }
 
-  const _origPrint = window.print;
-  if (typeof _origPrint === 'function') {
+  // Hook render & navigasi utama
+  ['navigate', 'renderCetakRapor', 'renderCetakMasal'].forEach(fnName => {
+    if (typeof window[fnName] === 'function') {
+      const _orig = window[fnName];
+      window[fnName] = function() {
+        const res = _orig.apply(this, arguments);
+        scheduleRun();
+        return res;
+      };
+    }
+  });
+
+  if (typeof window.print === 'function') {
+    const _origPrint = window.print;
     window.print = function() {
-      applyHideEmptyMapelFilter(document);
-      return _origPrint.apply(window, arguments);
+      applyHideEmptyMapelV2(document);
+      return _origPrint.apply(this, arguments);
     };
   }
+  window.addEventListener('beforeprint', () => applyHideEmptyMapelV2(document));
 
-  window.addEventListener('beforeprint', () => applyHideEmptyMapelFilter(document));
-
-  let filterTimer = null;
+  let obsTimer = null;
   const observer = new MutationObserver(() => {
-    if (IS_APPLYING_FILTER) return;
-    clearTimeout(filterTimer);
-    filterTimer = setTimeout(() => {
-      injectToolbarToggleIfMissing();
-      applyHideEmptyMapelFilter(document);
-    }, 30);
+    if (IS_RUNNING) return;
+    clearTimeout(obsTimer);
+    obsTimer = setTimeout(() => {
+      injectToolbarToggleV2();
+      applyHideEmptyMapelV2(document);
+    }, 40);
   });
 
   if (document.body) {
-    ensureDefaultFlagInState();
+    syncFlagToState(true);
     observer.observe(document.body, { childList: true, subtree: true });
-    injectToolbarToggleIfMissing();
-    applyHideEmptyMapelFilter(document);
+    scheduleRun();
   }
 })();
 </script>
