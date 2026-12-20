@@ -20877,6 +20877,279 @@ function renderPenilaianKokurikuler(container) {
   }
 })();
 </script>
+<!-- =========================================================================
+     PATCH REVISI KETERANGAN DIRI MURID & STANDARISASI ISTILAH "MURID" (EYD)
+     Tempelkan blok ini tepat di atas tag </body>
+     ========================================================================= -->
+<script>
+(function() {
+  if (window.__PATCH_KETDIRI_ALAMAT_DAN_MURID_EYD_V1__) return;
+  window.__PATCH_KETDIRI_ALAMAT_DAN_MURID_EYD_V1__ = true;
+
+  /* =========================================================================
+     1. HELPER FORMAT ALAMAT (NO. 8, NO. 9, NO. 12 & ALAMAT WALI)
+     ========================================================================= */
+  function cleanAddrPart(val) {
+    const s = String(val || '').replace(/\s+/g, ' ').trim().replace(/,+$/g, '').trim();
+    return (!s || s === '-') ? '' : s;
+  }
+
+  function formatRtRw(rt, rw) {
+    const r = cleanAddrPart(rt).replace(/^rt\.?\s*/i, '').trim();
+    const w = cleanAddrPart(rw).replace(/^rw\.?\s*/i, '').trim();
+    if (r && w) return `RT ${r}/RW ${w}`;
+    if (r) return `RT ${r}`;
+    if (w) return `RW ${w}`;
+    return '';
+  }
+
+  function formatDesaWithPrefix(raw) {
+    const v = cleanAddrPart(raw);
+    if (!v) return '';
+    if (/^(kelurahan|kel\.?)\s+/i.test(v)) return v.replace(/^(kelurahan|kel\.?)\s+/i, 'Kelurahan ');
+    if (/^(desa|ds\.?)\s+/i.test(v)) return v.replace(/^(desa|ds\.?)\s+/i, 'Desa ');
+    return 'Desa ' + v;
+  }
+
+  function formatKecamatanBare(raw) {
+    const v = cleanAddrPart(raw).replace(/^(kecamatan|kec\.?)\s+/i, '').trim();
+    return v || '-';
+  }
+
+  function formatKecamatanWithPrefix(raw) {
+    const v = cleanAddrPart(raw);
+    if (!v) return '';
+    if (/^(kecamatan|kec\.?)\s+/i.test(v)) return v.replace(/^(kecamatan|kec\.?)\s+/i, 'Kecamatan ');
+    return 'Kecamatan ' + v;
+  }
+
+  function formatKabupatenWithPrefix(raw) {
+    const v = cleanAddrPart(raw);
+    if (!v) return '';
+    if (/^kota\s+/i.test(v)) return v.replace(/^kota\s+/i, 'Kota ');
+    if (/^(kabupaten|kab\.?)\s+/i.test(v)) return v.replace(/^(kabupaten|kab\.?)\s+/i, 'Kabupaten ');
+    return 'Kabupaten ' + v;
+  }
+
+  function buildAddressParts(dusun, rt, rw, desa, kec, kab, includeKecKab) {
+    const parts = [];
+    const dsn = cleanAddrPart(dusun);
+    if (dsn) parts.push(dsn);
+
+    const hasRtRwInDusun = /\brt\b/i.test(dsn) && /\brw\b/i.test(dsn);
+    const rtRw = hasRtRwInDusun ? '' : formatRtRw(rt, rw);
+    if (rtRw) parts.push(rtRw);
+
+    const ds = formatDesaWithPrefix(desa);
+    if (ds) parts.push(ds);
+
+    if (includeKecKab) {
+      const kc = formatKecamatanWithPrefix(kec);
+      if (kc) parts.push(kc);
+      const kb = formatKabupatenWithPrefix(kab);
+      if (kb) parts.push(kb);
+    }
+    return parts.length ? parts.join(', ') : '-';
+  }
+
+  function formatAlamatMuridNo8(st) {
+    if (!st) return '-';
+    return buildAddressParts(st.dusun, st.rt, st.rw, st.desa, '', '', false);
+  }
+
+  function formatAlamatOrtuNo12(st) {
+    if (!st) return '-';
+    return buildAddressParts(st.ortuDusun, st.ortuRt, st.ortuRw, st.ortuDesa, st.ortuKec, st.ortuKab, true);
+  }
+
+  function formatAlamatWaliNo12(st) {
+    if (!st) return '-';
+    return buildAddressParts(st.waliDusun, st.waliRt, st.waliRw, st.waliDesa, st.waliKec, st.waliKab, true);
+  }
+
+  /* =========================================================================
+     2. HELPER PENGUBAH ISTILAH "SISWA" & "PESERTA DIDIK" -> "MURID" (EYD)
+     ========================================================================= */
+  const TERM_REGEX = /(?<![A-Za-z0-9_.\-/])(?:peserta\s+didik|siswa(?:\s*[-/]\s*siswi|\/i)?)(?![A-Za-z0-9_.\-/])/gi;
+  const STOP_LOWER_EYD = new Set([
+    'dan', 'atau', 'di', 'ke', 'dari', 'pada', 'dalam', 'untuk', 'tentang',
+    'yang', 'per', 's.d.', 'sd', 'sebagai', 'dengan', 'oleh', 'bagi', 'serta'
+  ]);
+
+  function isTitleCasePhrase(text) {
+    const clean = String(text || '').replace(/[()\[\]{}0-9.,:;/\-–—•|+&!?*]/g, ' ').trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    if (words.length === 0 || words.length > 9) return false;
+    let contentWords = 0;
+    let capWords = 0;
+    words.forEach((w, idx) => {
+      const low = w.toLowerCase();
+      if (idx > 0 && STOP_LOWER_EYD.has(low)) return;
+      contentWords++;
+      if (/^[A-ZÀ-ÖØ-Þ]/.test(w)) capWords++;
+    });
+    return contentWords > 0 && capWords === contentWords;
+  }
+
+  function replaceSiswaWithMuridEYD(str, hasPrevInlineSibling) {
+    if (!str || !/(?:peserta\s+didik|siswa)/i.test(str)) return str;
+    const isShortTitle = isTitleCasePhrase(str);
+
+    const replaced = str.replace(TERM_REGEX, (match, offset, full) => {
+      // 1. ALL CAPS -> MURID
+      if (match === match.toUpperCase() && /[A-Z]/.test(match)) {
+        return 'MURID';
+      }
+
+      const before = full.slice(0, offset);
+      const beforeTrim = before.trim();
+
+      // 2. Awal kalimat / setelah tanda titik, tanya, seru, atau baris baru
+      if (beforeTrim === '') {
+        if (!hasPrevInlineSibling) {
+          // Awal teks yang berdiri sendiri
+          if (/^[A-Z]/.test(match) || isShortTitle) return 'Murid';
+          return 'murid';
+        }
+        // Ada elemen sebelumnya (mis. "<strong>12 / 25</strong> siswa") -> tengah kalimat
+        return 'murid';
+      }
+
+      if (/[.!?]\s*$/.test(before) \vert{}\vert{} /\n\s*$/.test(before)) {
+        return 'Murid';
+      }
+
+      // 3. Judul / label / tombol / nama menu (Title Case)
+      if (isShortTitle) {
+        return 'Murid';
+      }
+
+      // 4. Label singkat setelah nomor atau titik dua yang kata sebelumnya kapital (mis. "1. Nama Peserta Didik", "Data Siswa:")
+      const prevWordMatch = beforeTrim.match(/([A-Za-zÀ-ÖØ-Þ]+)\s*[:\/(]*$/);
+      if (prevWordMatch) {
+        const prevWord = prevWordMatch[1];
+        const afterTrim = full.slice(offset + match.length).trim();
+        const isLabelEnding = afterTrim === '' || /^[:()0-9\s\-–—]+$/.test(afterTrim) || /^\([^)]*\)$/.test(afterTrim);
+        if (/^[A-ZÀ-ÖØ-Þ]/.test(prevWord) && !STOP_LOWER_EYD.has(prevWord.toLowerCase()) && isLabelEnding) {
+          return 'Murid';
+        }
+      }
+
+      // 5. Tengah kalimat biasa -> huruf kecil sesuai EYD
+      return 'murid';
+    });
+
+    // Cegah duplikasi jika ada teks seperti "Murid/Siswa" -> "Murid/Murid"
+    return replaced
+      .replace(/\bMURID\s*\/\s*MURID\b/g, 'MURID')
+      .replace(/\bMurid\s*\/\s*Murid\b/g, 'Murid')
+      .replace(/\bmurid\s*\/\s*murid\b/g, 'murid');
+  }
+
+  /* =========================================================================
+     3. PENERAPAN REVISI PADA LEMBAR CETAK "KETERANGAN DIRI MURID"
+     ========================================================================= */
+  function isKetDiriSheet(el) {
+    if (!el) return false;
+    const txt = (el.textContent || '');
+    if (/keterangan\s+(?:tentang\s+)?diri\s+(?:peserta\s+didik|siswa|murid)/i.test(txt)) return true;
+    if (typeof CURRENT_VIEW !== 'undefined' && CURRENT_VIEW === 'ketdiri' && el.querySelector('table')) return true;
+    return false;
+  }
+
+  function normName(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function findStudentForKetDiriSheet(sheetEl, singleFallback) {
+    const allStudents = (typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.students))
+      ? APP_STATE.students
+      : [];
+    if (!allStudents.length) return null;
+
+    const classStudents = (typeof getActiveClassStudents === 'function') ? getActiveClassStudents() : allStudents;
+    const pool = [...classStudents, ...allStudents.filter(s => !classStudents.includes(s))];
+
+    let extractedNisNisn = '';
+    let extractedNama = '';
+
+    sheetEl.querySelectorAll('tr').forEach(tr => {
+      const tds = Array.from(tr.querySelectorAll(':scope > td'));
+      if (tds.length < 2) return;
+      const lbl = (tds.length >= 4 ? tds[1].textContent : (tds[1].textContent.trim() === ':' ? tds[0].textContent : tds[1].textContent)) || '';
+      const val = (tds[tds.length - 1].textContent || '').replace(/^:\s*/, '').trim();
+      if (!val || val === '-') return;
+
+      if (!extractedNama && /nama\s+(?:lengkap|peserta\s+didik|siswa|murid)/i.test(lbl) && !/orang\s+tua|ayah|ibu|wali|sekolah|kepala/i.test(lbl)) {
+        extractedNama = val;
+      }
+      if (!extractedNisNisn && /(?:nis|nisn|nomor\s+induk)/i.test(lbl)) {
+        extractedNisNisn = val;
+      }
+    });
+
+    if (extractedNisNisn) {
+      const tokens = extractedNisNisn.split(/[\/\s,|-]+/).map(x => x.trim()).filter(x => x.length >= 3);
+      const byId = pool.find(st =>
+        (st.nisn && tokens.includes(String(st.nisn).trim())) ||
+        (st.nis && tokens.includes(String(st.nis).trim()))
+      );
+      if (byId) return byId;
+    }
+
+    if (extractedNama) {
+      const target = normName(extractedNama);
+      const byName = pool.find(st => normName(st.nama) === target);
+      if (byName) return byName;
+    }
+
+    if (singleFallback && typeof SELECTED_STUDENT_IDX !== 'undefined') {
+      return classStudents[SELECTED_STUDENT_IDX] || classStudents[0] || null;
+    }
+    return null;
+  }
+
+  function setTdValuePreserveColon(td, newVal) {
+    if (!td) return;
+    const orig = td.textContent || '';
+    const hasLeadingColon = /^\s*:\s*/.test(orig);
+    const finalText = hasLeadingColon ? `: ${newVal}` : String(newVal);
+    if (td.textContent !== finalText) {
+      td.textContent = finalText;
+    }
+  }
+
+  function setLabelTextSafe(td, newLabel) {
+    if (!td) return;
+    const orig = (td.textContent || '').trim();
+    const numPrefix = orig.match(/^(\d+\.?\s+)/);
+    const finalText = numPrefix ? `${numPrefix[1]}${newLabel}` : newLabel;
+    if (td.textContent.trim() !== finalText) {
+      td.textContent = finalText;
+    }
+  }
+
+  function patchSingleKetDiriSheet(sheetEl, singleFallback) {
+    const st = findStudentForKetDiriSheet(sheetEl, singleFallback);
+    if (!st) return;
+
+    const rows = Array.from(sheetEl.querySelectorAll('tr'));
+    rows.forEach(tr => {
+      const tds = Array.from(tr.querySelectorAll(':scope > td'));
+      if (tds.length < 2) return;
+
+      let noText = '';
+      let labelCell = null;
+      let valCell = tds[tds.length - 1];
+
+      if (tds.length >= 4) {
+        noText = (tds[0].textContent || '').trim();
+        labelCell = tds[1];
+      } else if (tds.length === 3) {
+        if ((tds[1].textContent || '').trim() === ':') {
+          labelCell = tds[0];
+        } else {
+          no
 </body>
  </script>
 </html>
