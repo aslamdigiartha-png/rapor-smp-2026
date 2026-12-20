@@ -19612,8 +19612,7 @@ function renderPenilaianKokurikuler(container) {
   }
 })();
 </script>
-</body>
-  <!-- =========================================================================
+   <!-- =========================================================================
      PATCH ANTI-HILANG NILAI & ANTI-LEPAS MAPEL MULOK (ATOMIC CAS SYNC v1.0)
      Tempelkan blok ini tepat di atas tag </body> pada index (26).html
      ========================================================================= -->
@@ -20127,5 +20126,159 @@ function renderPenilaianKokurikuler(container) {
     };
   }
 })();
+<!-- =========================================================================
+     PATCH CETAK RAPOR: GARIS HITAM SOLID SEMUA KOLOM TABEL
+     (Pemisah tengah 2 deskripsi capaian mapel tetap titik-titik)
+     Tempelkan blok ini tepat di atas tag </body> pada index (44).html
+     ========================================================================= -->
+<style id="patch-rapor-black-grid">
+  /* 1. Stabilkan border lintas halaman cetak (anti garis hilang saat page break) */
+  .rapor-doc table.rapor-table,
+  #clean-print-portal table.rapor-table,
+  .rk-doc table.rk-table,
+  #clean-print-portal table.rk-table {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border-top: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-left: 1px solid #000000 !important;
+  }
+
+  /* 2. Paksa semua kolom (th & td) memiliki garis hitam solid di kanan & bawah */
+  .rapor-doc table.rapor-table th,
+  .rapor-doc table.rapor-table td,
+  #clean-print-portal table.rapor-table th,
+  #clean-print-portal table.rapor-table td,
+  .rk-doc table.rk-table th,
+  .rk-doc table.rk-table td,
+  #clean-print-portal table.rk-table th,
+  #clean-print-portal table.rk-table td {
+    border-top: none !important;
+    border-left: none !important;
+    border-right: 1px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  /* 3. Garis atas hitam solid untuk baris pertama header (tercetak ulang di tiap halaman) */
+  .rapor-doc table.rapor-table > thead > tr:first-child > th,
+  .rapor-doc table.rapor-table > thead > tr:first-child > td,
+  #clean-print-portal table.rapor-table > thead > tr:first-child > th,
+  #clean-print-portal table.rapor-table > thead > tr:first-child > td,
+  .rk-doc table.rk-table > thead > tr:first-child > th,
+  .rk-doc table.rk-table > thead > tr:first-child > td,
+  #clean-print-portal table.rk-table > thead > tr:first-child > th,
+  #clean-print-portal table.rk-table > thead > tr:first-child > td {
+    border-top: 1px solid #000000 !important;
+  }
+
+  /* 4. Garis atas hitam solid untuk tabel tanpa <thead> (mis. Ketidakhadiran, Catatan, Kokurikuler) */
+  .rapor-doc table.rapor-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > th,
+  .rapor-doc table.rapor-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > td,
+  #clean-print-portal table.rapor-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > th,
+  #clean-print-portal table.rapor-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > td,
+  .rk-doc table.rk-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > th,
+  .rk-doc table.rk-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > td,
+  #clean-print-portal table.rk-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > th,
+  #clean-print-portal table.rk-table:not(:has(thead tr)) > tbody:first-of-type > tr:first-child > td {
+    border-top: 1px solid #000000 !important;
+  }
+
+  /* 5. Pertahankan garis ganda hitam di bawah header tabel Rapor Umum */
+  .rapor-doc table.rapor-table > thead > tr:last-child > th,
+  #clean-print-portal table.rapor-table > thead > tr:last-child > th {
+    border-bottom: 3px double #000000 !important;
+  }
+
+  /* 6. PENGECUALIAN: Pemisah tengah 2 deskripsi nilai mapel tetap titik-titik (dotted) */
+  .rapor-doc table.rapor-table td.capaian-cell,
+  #clean-print-portal table.rapor-table td.capaian-cell {
+    padding: 0 !important;
+    vertical-align: top !important;
+  }
+  .rapor-doc .capaian-top,
+  #clean-print-portal .capaian-top {
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 1px dotted #000000 !important;
+  }
+  .rapor-doc .capaian-top.no-bottom,
+  #clean-print-portal .capaian-top.no-bottom {
+    border-bottom: none !important;
+  }
+  .rapor-doc .capaian-bottom,
+  #clean-print-portal .capaian-bottom {
+    border: none !important;
+  }
+
+  /* 7. Pastikan kotak catatan & keterangan juga bergaris hitam pekat */
+  .rk-catatan-box,
+  .rk-keterangan-box {
+    border: 1px solid #000000 !important;
+  }
+
+  /* 8. Jaga tabel pembungkus cetak & tabel identitas murid tetap TANPA garis */
+  table.rapor-print-shell,
+  table.rapor-print-shell > tbody > tr > td,
+  table.rapor-print-shell > tfoot > tr > td,
+  table.rapor-identitas-box,
+  table.rapor-identitas-box td,
+  table.rk-print-shell,
+  table.rk-print-shell > tbody > tr > td,
+  table.rk-print-shell > tfoot > tr > td,
+  table.rk-identitas-table,
+  table.rk-identitas-table td {
+    border: none !important;
+  }
+
+  @media print {
+    .rapor-doc table.rapor-table,
+    #clean-print-portal table.rapor-table,
+    .rk-doc table.rk-table,
+    #clean-print-portal table.rk-table {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+<script>
+(function() {
+  if (window.__PATCH_RAPOR_BLACK_GRID_HELPER__) return;
+  window.__PATCH_RAPOR_BLACK_GRID_HELPER__ = true;
+
+  const DATA_TABLE_KEYWORDS = /(mata pelajaran|kokurikuler|ekstrakurikuler|ketidakhadiran|catatan wali kelas|tanggapan orang tua)/i;
+  const EXCLUDE_KEYWORDS = /(mengetahui|kepala sekolah|nip\.|niy\.|nama murid|nis\s*\/\s*nisn)/i;
+
+  function ensureDataTablesHaveClass(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.rapor-doc table, #clean-print-portal .rapor-doc table').forEach(tbl => {
+      if (
+        tbl.classList.contains('rapor-table') ||
+        tbl.classList.contains('rapor-print-shell') ||
+        tbl.classList.contains('rapor-identitas-box') ||
+        tbl.classList.contains('rk-table') ||
+        tbl.classList.contains('rk-print-shell') ||
+        tbl.classList.contains('rk-identitas-table')
+      ) return;
+      const txt = (tbl.textContent || '').trim();
+      if (DATA_TABLE_KEYWORDS.test(txt) && !EXCLUDE_KEYWORDS.test(txt)) {
+        tbl.classList.add('rapor-table');
+      }
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    ensureDataTablesHaveClass(document.body);
+  });
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+    ensureDataTablesHaveClass(document.body);
+  }
+})();
 </script>
+</body>
+ </script>
 </html>
