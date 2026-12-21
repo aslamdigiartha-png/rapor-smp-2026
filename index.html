@@ -21015,7 +21015,7 @@ function renderPenilaianKokurikuler(container) {
         return 'murid';
       }
 
-      if (/[.!?]\s*$/.test(before) \vert{}\vert{} /\n\s*$/.test(before)) {
+      if (/[.!?]\s*$/.test(before) || /\n\s*$/.test(before)) {
         return 'Murid';
       }
 
